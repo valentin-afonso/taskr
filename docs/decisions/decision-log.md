@@ -1,0 +1,370 @@
+# Journal des décisions
+
+> Statuts : voir [../INDEX.md](../INDEX.md#statuts-utilisés-partout).
+>
+> **Sources** : session de grilling du 2026-11-14 ([../history/2026-11-14-grilling-session.md](../history/2026-11-14-grilling-session.md)).
+> Les décisions **D-01 à D-32** correspondent une à une aux questions **Q1 à Q32** posées au porteur. Chacune a été
+> tranchée explicitement par le choix d'une option (ou par une réponse libre, signalée comme telle).
+> Le texte des options choisies fait partie de la décision.
+>
+> **Approbation globale** : le 2026-11-14, le porteur a répondu au plan d'architecture complet :
+> « yes and use auto mode mais n'implémente rien pour le moment ». Cette approbation porte sur la **direction
+> générale**. Elle **ne transforme pas** les propositions P-xx en décisions.
+>
+> **Règles** : ne jamais écraser une entrée. Pour changer une décision, ajouter une entrée avec `Remplace : D-xx`
+> et compléter l'ancienne avec `Remplacée par : D-yy`.
+> Identifiants des options rejetées : `R-<n° de question><lettre>`.
+
+---
+
+## Partie A — Décisions validées (D-01 à D-32)
+
+### D-01 — Tasks et issues : une seule entité, version optionnelle
+- **Statut** : VALIDATED (Q1, option recommandée choisie)
+- **Contexte** : le porteur demandait si « tasks » et « issues » sont la même chose avec un type différent. Le brief
+  impose aussi que « les tasks sont systématiquement attribuées à une version ».
+- **Problème** : une issue signalée n'a souvent encore ni version ni assigné. Imposer une version empêche le triage.
+- **Alternatives** :
+  - ✅ une table `task` + `type`, version optionnelle ;
+  - R-01a — version obligatoire avec une version « Unreleased » par défaut : REJECTED, il faut réassigner les tasks à chaque sortie ;
+  - R-01b — deux entités `issue` / `task` avec conversion : REJECTED, plus de code et de jointures, peu d'intérêt.
+- **Raisons** : modèle de Linear (« tout est une issue ») ; la différence réelle entre task et issue est le cycle de vie, pas la nature.
+- **Conséquences** : `task.version_id` nullable ; backlog = tasks sans version ; le changelog ne reprend que les tasks
+  **terminées ET versionnées**. **Remplace la règle du brief** « tasks systématiquement attribuées à une version » (C-01).
+
+### D-02 — Tenancy : workspaces → projets
+- **Statut** : VALIDATED (Q2). ⚠️ Le porteur a choisi **contre la recommandation de Claude**.
+- **Contexte** : le brief ne mentionne que des projets avec des membres.
+- **Problème** : savoir s'il faut une couche d'organisation au-dessus des projets.
+- **Alternatives** :
+  - ✅ workspaces (plugin `organization` de Better-auth : une organisation contient les projets) ;
+  - R-02a — projets + membres seuls, sans workspace (recommandation de Claude : plus simple, droits en une jointure) : REJECTED.
+- **Raisons** : le porteur n'a pas donné de justification explicite. Texte de l'option : « Plus "SaaS", mais ajoute une
+  couche de droits et une organisation active à gérer en session ».
+- **Conséquences** : deux niveaux de rôles (D-09), invitations au niveau workspace (D-10), onboarding (D-29),
+  URLs `/w/$workspace/…` (D-29). La gestion de l'organisation active en session est contournée par P-13 (PROPOSED).
+
+### D-03 — Démo : sandbox personnelle éphémère
+- **Statut** : VALIDATED (Q3, option recommandée)
+- **Contexte** : showcase sans vrais utilisateurs ; un visiteur doit pouvoir tester sans s'inscrire.
+- **Problème** : rendre l'application testable sans que les visiteurs se gênent entre eux.
+- **Alternatives** :
+  - ✅ plugin `anonymous` de Better-auth, projet de démo copié par visiteur, purge après 24 h par Cron Trigger ;
+  - R-03a — compte démo partagé : REJECTED, les visiteurs voient et cassent les données des autres ;
+  - R-03b — pas de démo : REJECTED, gros frein pour un recruteur.
+- **Raisons** : isolation entre visiteurs ; nettoyage automatique ; service gratuit.
+- **Conséquences** : cron de purge (P-15), seed riche (D-24), anti-abus (D-30), risque de quota (C-10).
+
+### D-04 — Authentification v1 : email / mot de passe seul, sans vérification ; GitHub en v2
+- **Statut** : VALIDATED (Q4, **réponse libre** du porteur : « Simple email / mdp sans vérification d'email, on ajoutera
+  la possibilité de connexion via github dans une v2 »)
+- **Contexte** : le plan Workers Free limite le CPU à 10 ms (H-01), et le hash scrypt par défaut de Better-auth risque de dépasser cette limite (H-02).
+- **Alternatives** :
+  - option recommandée par Claude : GitHub + email / mot de passe en PBKDF2, **non retenue telle quelle** (GitHub reporté en v2, PBKDF2 tranché séparément en D-11) ;
+  - R-04a — GitHub OAuth seul : REJECTED ;
+  - R-04b — email / mot de passe avec emails transactionnels (Resend) : REJECTED pour v1 ;
+  - R-04c — passer sur Workers Paid (5 $/mois) : REJECTED, contraire à l'objectif de coût.
+- **Raisons** : simplicité et coût nul (pas de service d'email).
+- **Conséquences** : pas de vérification d'email. La **réinitialisation du mot de passe** n'est pas tranchée (O-01) :
+  l'option recommandée mentionnait « pas de reset en v1 », mais la réponse libre du porteur ne l'évoque pas.
+
+### D-05 — Statuts : colonnes personnalisables avec catégorie
+- **Statut** : VALIDATED (Q5, option recommandée)
+- **Problème** : le changelog et les grids doivent savoir ce qu'est « done », même si les colonnes sont renommées.
+- **Alternatives** : ✅ colonnes par projet avec une `category` todo / in_progress / done ; R-05a — enum fixe
+  (backlog, todo, in_progress, review, done) : REJECTED, moins flexible.
+- **Raisons** : modèle de Jira / Linear ; flexibilité sans ambiguïté sur « done ».
+- **Conséquences** : table `task_status(project_id, name, color, category, position)` ; colonnes par défaut **Backlog,
+  Todo, In progress, Review, Done** ; tout ce qui dépend de « done » se fonde sur la catégorie.
+
+### D-06 — Sub-tasks : checklist simple
+- **Statut** : VALIDATED (Q6, option recommandée)
+- **Alternatives** : ✅ `subtask(task_id, title, done, position)` ; R-06a — vraies tasks enfants (`parent_id`, un niveau) :
+  REJECTED, il faudrait décider de leur place dans le kanban, le Gantt et le changelog.
+- **Raisons** : rapide, sans ambiguïté pour le kanban.
+- **Conséquences** : barre de progression = cochées / total ; pas de statut, d'assigné ni de dates propres.
+
+### D-07 — Dates : start, due et completed_at
+- **Statut** : VALIDATED (Q7, option recommandée)
+- **Contexte** : le brief prévoit « une date de création et une date de fin (optionnel) ».
+- **Problème** : le Gantt a besoin d'une date de début *planifiée* ; utiliser `created_at` refléterait la date de saisie, pas le planning.
+- **Alternatives** : ✅ `start_date` + `due_date` optionnelles + `completed_at` automatique ; R-07a — barre de
+  `created_at` à `due_date` : REJECTED.
+- **Conséquences** : le Gantt affiche les tasks datées, les autres vont dans une section « non planifiées » ; versions
+  en jalons ; `completed_at` alimente les grids. **Étend le brief** (C-02). Date de jalon d'une version planned : P-27.
+
+### D-08 — Un seul assigné ; crédit à l'assigné au moment du passage en done
+- **Statut** : VALIDATED (Q8, option recommandée)
+- **Contexte** : le brief définit l'activité d'un user comme « le nombre de tasks attribuées au user qu'il a effectuées (passées à done) ».
+- **Alternatives** : ✅ un assigné, crédit figé dans l'événement ; R-08a — plusieurs assignés (table `task_assignee`) :
+  REJECTED ; R-08b — crédit à la personne qui déplace la task : REJECTED.
+- **Conséquences** : `task.assignee_id` nullable ; l'événement `completed` enregistre `credited_user_id` ; la grid ne
+  change pas si on réassigne après coup.
+
+### D-09 — Droits workspace × projet
+- **Statut** : VALIDATED (Q9, option recommandée)
+- **Problème** : combiner les rôles du workspace (D-02) et la règle du brief « les membres attribués pourront voir le projet ».
+- **Alternatives** :
+  - ✅ owner / admin du workspace voient tout ; un member du workspace ne voit que ses projets (`project_member`, rôle admin / member) ;
+  - R-09a — tout le workspace voit tout : REJECTED, contredit le brief ;
+  - R-09b — accès strictement par projet, même pour les admins : REJECTED.
+- **Conséquences** : rôle effectif = **max(rôle workspace, rôle projet)**.
+
+### D-10 — Invitations par lien copiable
+- **Statut** : VALIDATED (Q10, option recommandée)
+- **Contexte** : aucun service d'email en v1 (D-04).
+- **Alternatives** : ✅ lien copiable avec rôle prédéfini, expiration 7 j, via les invitations du plugin `organization`
+  (`sendInvitationEmail` sans effet, l'UI affiche le lien) ; R-10a — ajout direct par email d'un utilisateur inscrit :
+  REJECTED, permet de savoir si un email a un compte (énumération).
+- **Conséquences** : l'admin transmet le lien lui-même.
+
+### D-11 — Hash des mots de passe en PBKDF2 WebCrypto
+- **Statut** : VALIDATED (Q11, option recommandée)
+- **Problème** : avec scrypt, « une connexion sur deux risque l'erreur 1102 » sur le plan Free (H-02).
+- **Alternatives** : ✅ override de `password.hash` / `verify` en PBKDF2-SHA256 via WebCrypto (natif), itérations
+  calibrées sur le budget CPU ; R-11a — garder scrypt et aviser en prod : REJECTED.
+- **Conséquences** : le nombre d'itérations sera probablement inférieur à la recommandation OWASP (tension C-11,
+  détails en P-17). L'hypothèse H-03 doit être vérifiée par benchmark.
+
+### D-12 — Confidentialité de la grid utilisateur
+- **Statut** : VALIDATED (Q12, option recommandée)
+- **Problème** : les compteurs d'activité sur des projets privés révéleraient des métadonnées.
+- **Alternatives** : ✅ grid filtrée sur les projets auxquels le viewer a accès, et grid complète pour soi-même
+  (filtrable par workspace ou projet) ; R-12a — grid user privée : REJECTED ; R-12b — grid publique complète façon
+  GitHub : REJECTED (fuite de métadonnées).
+- **Conséquences** : la requête de la grid user prend en paramètre la liste des projets accessibles au viewer.
+
+### D-13 — Changelog : mapping fixe des types
+- **Statut** : VALIDATED (Q13, option recommandée)
+- **Contexte** : le brief dit « uniquement certains types de task seront affichés, ex : feat, fix ».
+- **Alternatives** : ✅ mapping fixe feat → Features, fix → Bug fixes, perf → Performance, autres masqués ; types =
+  **enum Postgres aligné sur les Conventional Commits** ; R-13a — types visibles configurables par projet : REJECTED.
+- **Raisons** : pas de configuration à coder, comportement prévisible.
+- **Conséquences** : liste exacte de l'enum = P-26 (PROPOSED).
+
+### D-14 — Cycle de vie des versions ; verrouillage à la release
+- **Statut** : VALIDATED (Q14, option recommandée)
+- **Alternatives** : ✅ `planned` → `released` (avec date), semver validé par Zod, tri numérique major / minor / patch,
+  version released **verrouillée** (on ne peut plus y ajouter de task ni rouvrir celles qui y sont), un admin peut
+  « dé-publier » ; R-14a — toujours modifiable : REJECTED, l'historique du changelog pourrait changer après coup.
+- **Raisons** : un changelog publié ne doit plus jamais changer ; pour corriger, on crée une nouvelle version (ex. 1.0.2).
+- **Conséquences** : changelog = versions released + section « À venir / Upcoming ». Portée exacte du verrou sur les
+  autres champs : O-09 / P-31.
+
+### D-15 — Changelog public via un interrupteur par projet
+- **Statut** : VALIDATED (Q15, option recommandée)
+- **Alternatives** : ✅ interrupteur « changelog public » (désactivé par défaut), URL accessible sans connexion, rendu
+  SSR + Cache-Control **et invalidation à chaque release**, exemple d'URL `/c/$workspace/$project` ; R-15a — toujours privé : REJECTED.
+- **Raisons** : bon showcase SEO et performance.
+- **Conséquences** : ⚠️ deux détails du texte validé sont **contredits par le plan** : invalidation contre TTL (C-05),
+  `/c/…` contre `/changelog/…` (C-06). Non résolu.
+
+### D-16 — Grid projet : tasks distinctes par jour, à partir de `task_event`
+- **Statut** : VALIDATED (Q16, option recommandée)
+- **Contexte** : le brief dit « pour la grid d'un projet, une activité correspondra à une tâche réalisée ou modifiée ».
+- **Alternatives** : ✅ `COUNT(DISTINCT task_id)` par jour sur `task_event` (créées, modifiées, déplacées,
+  commentées, terminées) ; R-16a — nombre brut d'événements : REJECTED, gonflé par les petites éditions ;
+  R-16b — seulement les tasks créées et terminées : REJECTED.
+- **Conséquences** : table `task_event` **append-only**, qui sert aussi d'historique de la task. Inclure les
+  commentaires et créations **élargit** le brief (C-03). Liste exacte des événements comptés : O-12.
+
+### D-17 — Rôles dans un projet
+- **Statut** : VALIDATED (Q17, option recommandée)
+- **Alternatives** :
+  - ✅ member : créer, modifier et déplacer toutes les tasks, commenter, supprimer ses commentaires et ses tasks ;
+    admin : en plus, versions (publication comprise), tags, colonnes, membres, réglages, suppression de tout ;
+  - R-17a — ajouter un rôle viewer (lecture et commentaires) : REJECTED ;
+  - R-17b — un member ne modifie que ses tasks (créées ou assignées) : REJECTED.
+- **Raisons** : assez souple pour une équipe de devs.
+- **Conséquences** : matrice codée **une seule fois** dans `can(role, action)`, testée unitairement. Voir la matrice
+  dans [../specs/functional-spec.md](../specs/functional-spec.md#12-matrice-des-droits--validated-d-09-d-17).
+
+### D-18 — Commentaires : polling léger en v1
+- **Statut** : VALIDATED (Q18, option recommandée)
+- **Alternatives** : ✅ envoi optimiste + rafraîchissement ~5 s quand le panneau est ouvert et au retour sur l'onglet
+  (TanStack Query `refetchInterval`) ; R-18a — Durable Objects + WebSocket dès la v1 : REJECTED pour v1 (beaucoup plus de code).
+- **Conséquences** : temps réel envisagé « en v2 si besoin » (P-25).
+
+### D-19 — Contenu en Markdown
+- **Statut** : VALIDATED (Q19, option recommandée)
+- **Alternatives** : ✅ Markdown (textarea + aperçu), rendu `react-markdown` sans HTML brut ; R-19a — rich text Tiptap :
+  REJECTED, bundle plus lourd et JSON à valider côté serveur.
+- **Raisons** : naturel pour des devs (blocs de code), léger, sûr contre le XSS.
+
+### D-20 — Clé de projet + numéro de task
+- **Statut** : VALIDATED (Q20, option recommandée)
+- **Alternatives** : ✅ clé courte (ex. TSK) + numéro séquentiel par projet (TSK-42), compteur `project.task_seq`
+  incrémenté de façon atomique (`UPDATE … RETURNING`), exemple d'URL `/w/acme/p/TSK/tasks/42` ; R-20a — UUID seul :
+  REJECTED, URLs illisibles.
+- **Raisons** : très « outil de dev », citable dans les commits.
+- **Conséquences** : ⚠️ l'exemple d'URL est contredit par le plan (`?task=42`) : C-07.
+
+### D-21 — Release avec des tasks non terminées
+- **Statut** : VALIDATED (Q21, option recommandée)
+- **Alternatives** : ✅ la fenêtre de release liste les tasks non terminées et les déplace vers la prochaine version
+  planned (par défaut) ou le backlog, en lot atomique (`db.batch()`) avec un événement par task ; R-21a — bloquer la
+  release : REJECTED ; R-21b — les laisser dans la version verrouillée : REJECTED (ambigu).
+- **Conséquences** : un changelog publié ne contient que des tasks terminées.
+
+### D-22 — Suppression : soft delete des tasks
+- **Statut** : VALIDATED (Q22, option recommandée)
+- **Alternatives** : ✅ `deleted_at` + index partiels + toast « Annuler » + purge définitive à 30 j par le cron ;
+  workspace et projet supprimés en cascade ; R-22a — hard delete : REJECTED, l'activité passée disparaîtrait des grids.
+- **Conséquences** : « les grids ne changent pas après une suppression ». Cela impose que la purge à 30 j n'efface pas
+  les événements : résolu par P-09 (PROPOSED, C-08).
+
+### D-23 — Fuseau horaire des grids
+- **Statut** : VALIDATED (Q23, option recommandée)
+- **Alternatives** : ✅ fuseau du viewer (`user.timezone` détecté par le navigateur, modifiable),
+  `date_trunc('day', created_at AT TIME ZONE $tz)` ; R-23a — UTC partout : REJECTED, cases décalées loin d'UTC.
+
+### D-24 — Seed de la démo : bots partagés et un an d'historique
+- **Statut** : VALIDATED (Q24, option recommandée)
+- **Alternatives** : ✅ 4 coéquipiers fictifs (`is_bot`, sans connexion possible, partagés par toutes les sandboxes)
+  + environ un an d'activité antidatée, seed déterministe (~300 tasks, ~3 000 événements, « quelques Mo » par sandbox),
+  plafond de sandboxes actives ; R-24a — seed minimal : REJECTED, grids presque vides.
+- **Conséquences** : mécanisme de clonage P-14 ; risque de stockage C-10.
+
+### D-25 — Contrôle d'accès dans l'application
+- **Statut** : VALIDATED (Q25, option recommandée)
+- **Alternatives** : ✅ middleware TanStack Start `requireProject(role)` (session + projet + rôle effectif en une
+  requête) et couche d'accès aux données limitée au projet, tests d'intégration par rôle ; R-25a — RLS Postgres :
+  REJECTED, incompatible en pratique avec `neon-http` (`set_config` par transaction), complexité élevée.
+
+### D-26 — UI en anglais seul
+- **Statut** : VALIDATED (Q26, option recommandée)
+- **Alternatives** : ✅ anglais, textes centralisés ; R-26a — français seul : REJECTED ; R-26b — traduction FR / EN dès
+  la v1 (Paraglide / i18next) : REJECTED.
+
+### D-27 — Extras en v1 : palette ⌘K et raccourcis uniquement
+- **Statut** : VALIDATED (Q27, choix multiple : seule l'option recommandée a été cochée)
+- **Alternatives non cochées** : R-27a — dépendances entre tasks (flèches Gantt) ; R-27b — pièces jointes (R2) ;
+  R-27c — notifications in-app. Toutes REJECTED **pour la v1** ; aucune décision pour la suite.
+- **Conséquences** : `cmdk` via shadcn ; liste des raccourcis = P-20.
+
+### D-28 — Barre de progression et statistiques du projet
+- **Statut** : VALIDATED (Q28, option recommandée)
+- **Alternatives** : ✅ progression de la version courante (= prochaine version planned) + une barre par version +
+  répartition statut / type, tasks en retard, vélocité sur 12 semaines, en SQL agrégé ; R-28a — progression du projet
+  entier : REJECTED (« un projet n'est jamais fini ») ; R-28b — ajouter un burn-up chart : REJECTED pour v1.
+
+### D-29 — Onboarding créer / rejoindre ; préfixe d'URL
+- **Statut** : VALIDATED (Q29, option recommandée)
+- **Alternatives** : ✅ onboarding « Create a workspace » (nom + slug) ou « Join via invite link », URLs
+  `/w/$workspace/p/$KEY/…` ; R-29a — workspace personnel créé automatiquement : REJECTED (workspaces fantômes chez les invités).
+
+### D-30 — Anti-abus
+- **Statut** : VALIDATED (Q30, option recommandée)
+- **Contexte** : « sans ça, un bot peut remplir ta base Neon en quelques minutes ».
+- **Alternatives** : ✅ Turnstile (plugin captcha de Better-auth) sur le bouton démo et l'inscription, vérifié dans la
+  server function de la démo ; plafond d'environ 200 sandboxes actives (au-delà, la plus ancienne est supprimée) ;
+  rate limit de Better-auth stocké en base ; R-30a — rate limit seul : REJECTED, insuffisant face à un bot qui change d'IP.
+
+### D-31 — Environnements et migrations
+- **Statut** : VALIDATED (Q31, option recommandée)
+- **Alternatives** : ✅ branches Neon `main` (prod) et `dev` (local + previews), migrations `drizzle-kit generate`
+  versionnées, `migrate` en CI avant le déploiement, **jamais de `db:push` en prod** ; R-31a — `db:push` partout :
+  REJECTED (aucun historique, risque de perte de données).
+
+### D-32 — Qualité et CI
+- **Statut** : VALIDATED (Q32, option recommandée)
+- **Alternatives** : ✅ Biome, `tsc --noEmit`, Vitest (unitaires + intégration sur la branche Neon dev), Playwright
+  (démo, kanban, release → changelog), GitHub Actions, déploiement auto sur `main`, previews Cloudflare par PR, tests
+  de droits prioritaires ; R-32a — ESLint + Prettier : REJECTED ; R-32b — pipeline minimal : REJECTED.
+- **Conséquences** : la gratuité de la CI suppose un repo public (H-17, O-18).
+
+---
+
+## Partie B — Propositions (P-01 à P-31) — statut PROPOSED
+
+> Proposées par Claude (réponses initiales aux 4 questions du brief, puis rédaction du plan). Elles sont incluses
+> dans le plan approuvé globalement, mais **aucune n'a été validée individuellement**. Elles deviennent VALIDATED
+> seulement sur confirmation explicite (nouvelle entrée D-xx).
+
+| ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
+|---|---|---|---|---|---|
+| P-01 | Driver `drizzle-orm/neon-http` ; suppression de `pg` et `src/db.ts` ; atomicité via `db.batch()` ou CTE | Deux clients concurrents dans le scaffold ; client TCP global inadapté à Workers (H-08) | `node-postgres` actuel | Sans état, compatible Workers. `db.batch()` est cité dans D-21 et la compatibilité `neon-http` dans D-25. | Pas de transaction interactive (H-09) |
+| P-02 | Remise au propre du scaffold (phase 0) : passage à pnpm, retrait de `vite-plugin-neon-new` / `neon-vite-plugin.ts` / `db/init.sql` / `todos`, `drizzle-kit` en devDependencies, wrangler `name: taskr`, `drizzleAdapter` | Constats du §2 de l'architecture | — | Aligner le repo sur la stack (pnpm) et sur la propre base Neon du porteur | Résout C-04 |
+| P-03 | Bibliothèques : TanStack Query (+ SSR query), TanStack Table, TanStack Form, `date-fns`, `drizzle-zod` | Réponse de Claude à « améliorations de la stack ? » | react-hook-form (non discuté) | Écosystème TanStack cohérent, cache, mises à jour optimistes | — |
+| P-04 | Kanban : `@dnd-kit` + `fractional-indexing` ; `moveTask` recalcule la clé côté serveur à partir des voisins ; « load more » au-delà de 100 cartes | Réponse de Claude à « comment implémenter le kanban ? » | — | Accessible au clavier ; un déplacement ne modifie qu'une ligne | — |
+| P-05 | Gantt **fait maison** (CSS grid, zoom, pointer events, losange pour une task qui n'a qu'une échéance) | Réponse de Claude à « comment implémenter le Gantt ? » | Libs (lourdes ou GPL, H-22) | Léger, montre mieux les compétences | Charge de dev plus élevée |
+| P-06 | Route unique `/tasks?view=…` avec filtres partagés dans l'URL ; détail de task en Sheet via `?task=` ; profil `/u/$userId` ; changelog public `/changelog/$ws/$KEY` | Rédaction du plan | Exemples d'URL de D-15 et D-20 | URL partageable, board qui reste monté | **Conflits C-06, C-07** |
+| P-07 | IDs du domaine en uuid v7 générés côté application ; `text` pour Better-auth ; `timestamptz` | — | serial, nanoid | Index ordonnés dans le temps | — |
+| P-08 | Détail du schéma (colonnes, contraintes, index, enum des événements dont `reopened`) | Rédaction du plan | — | — | Voir [../architecture/data-model.md](../architecture/data-model.md) |
+| P-09 | `task_event.task_id` **sans FK** | La purge à 30 j des tasks soft-deleted effacerait les événements par cascade, contrairement à D-22 | FK `SET NULL` (casse `COUNT(DISTINCT)`) | Garde les grids stables | Résout C-08 |
+| P-10 | Progression des sub-tasks calculée par agrégat (pas de compteurs dénormalisés) | — | Compteurs sur `task` | Pas de risque d'incohérence à cette échelle | — |
+| P-11 | Allocation du numéro de task par une CTE (`UPDATE … RETURNING` → `INSERT`) | `neon-http` sans transaction interactive | Deux requêtes | Atomique en une instruction | H-19 |
+| P-12 | Validation Zod partagée, bornes de longueur (titre 200, description 20 k, commentaire 5 k), réponse **404** pour un projet inaccessible, couche d'accès `repos/*` avec `ctx` | Sécurité | 403 | Ne révèle pas l'existence d'un projet | — |
+| P-13 | Workspace actif déduit de l'URL, pas de `session.activeOrganizationId` | Le plugin `organization` gère une organisation active en session (mentionné en D-02) | Organisation active en session | Plusieurs onglets ou workspaces sans conflit | — |
+| P-14 | Démo : fonction PL/pgSQL `clone_demo_workspace(user_id)` qui copie un workspace modèle en décalant les dates ; modèle généré par `pnpm db:seed-template` | Générer ~3 000 lignes dans le Worker dépasserait le budget CPU (H-01, H-23) | Génération dans le Worker | Un seul aller-retour, le travail est fait par Postgres | — |
+| P-15 | Cron horaire `0 * * * *` ; point d'entrée `src/server.ts` qui exporte `fetch` + `scheduled` | D-03, D-22, invitations | — | — | H-15 |
+| P-16 | Changelog public : `Cache-Control: public, s-maxage=60, stale-while-revalidate=600` **sans purge** | Le Cache API est local à chaque datacenter (H-11) | Purge à la release (texte de D-15) | Simplicité | **Conflit C-05** ; domaine requis (O-17) |
+| P-17 | Format de hash versionné `pbkdf2$<iter>$<salt>$<hash>` ; itérations calibrées par benchmark ; compromis OWASP documenté dans le README | D-11 | — | Pouvoir augmenter les itérations plus tard | C-11, O-23 |
+| P-18 | Sécurité complémentaire : headers (CSP, nosniff, Referrer-Policy, `frame-ancestors 'none'`), liens Markdown en `rel="noopener nofollow"` sans `rehype-raw`, cookies httpOnly / Secure / SameSite=Lax, `trustedOrigins`, Turnstile **aussi sur la connexion** | Objectif « sécurisé » | — | Bonnes pratiques | — |
+| P-19 | Grid : SVG 53 × 7, 5 niveaux (quantiles), accessibilité ; **fenêtre d'un an glissant** | — | Sélecteur d'année façon GitHub | — | O-14 |
+| P-20 | Raccourcis : `c`, `/`, `g k` / `g l` / `g g` | D-27 | — | — | — |
+| P-21 | Arborescence cible (`server/`, `shared/`, `features/`…) | — | — | Séparer clairement serveur / client | — |
+| P-22 | Ordre d'implémentation en phases 0 à 10 | — | — | Droits et schéma d'abord ; Gantt et démo plus tard | — |
+| P-23 | Vérification : branche Neon **éphémère** en CI, tests de droits par rôle, scénarios Playwright, `wrangler deploy --dry-run`, Lighthouse ≥ 95, suivi du CPU | D-32 parle d'une « branche Neon dev » | Branche dev partagée | Isolation des tests | H-20 |
+| P-24 | Performance : découpage du code par route, Gantt et aperçu Markdown en lazy, `defaultPreload: 'intent'` | Objectif « rapide » | — | — | — |
+| P-25 | Temps réel via Durable Objects + WebSocket en **v2 « si besoin »** | Texte de l'option D-18 | — | — | H-12 |
+| P-26 | Enum `task_type` : feat, fix, perf, refactor, chore, docs, style, test, ci | Le brief cite « feat, fix, chore, style, test, etc. » | Ajouter build, revert… | Conventional Commits | — |
+| P-27 | `version.target_date` pour placer les versions planned en jalons dans le Gantt | D-07 parle de « date de release », qui n'existe pas pour une version planned | — | — | Comble un manque de D-07 |
+| P-28 | Contraintes : regex de la clé projet, au moins une colonne done, tag unique insensible à la casse, `start_date ≤ due_date` | — | — | Intégrité | — |
+| P-29 | Thème clair / sombre (shadcn) | — | — | — | — |
+| P-30 | Supprimer une version → ses tasks passent au backlog (`ON DELETE SET NULL`) | Non discuté | Interdire la suppression d'une version non vide | — | O-08 |
+| P-31 | Une task d'une version released refuse **toute** modification | D-14 ne vise que l'ajout de tasks et la réouverture | Verrou limité à ce que dit D-14 | Changelog immuable | O-09 |
+
+---
+
+## Partie C — Récapitulatif des options rejetées
+
+| ID | Option rejetée | Décision | Raison principale |
+|---|---|---|---|
+| R-01a | Version obligatoire + version « Unreleased » par défaut | D-01 | Réassignation à chaque sortie |
+| R-01b | Deux entités issue / task | D-01 | Code et jointures en plus |
+| R-02a | Projets + membres sans workspace (*recommandation de Claude*) | D-02 | Choix du porteur |
+| R-03a | Compte démo partagé | D-03 | Les visiteurs se gênent |
+| R-03b | Pas de démo | D-03 | Frein pour un recruteur |
+| R-04a | GitHub OAuth seul | D-04 | Impose un compte GitHub |
+| R-04b | Emails transactionnels (Resend) en v1 | D-04 | Dépendance en plus |
+| R-04c | Workers Paid (5 $/mois) | D-04 | Coût |
+| R-05a | Enum de statuts fixe | D-05 | Moins flexible |
+| R-06a | Sub-tasks = vraies tasks enfants | D-06 | Ambiguïté kanban / Gantt / changelog |
+| R-07a | Barre Gantt de `created_at` à `due_date` | D-07 | Ne reflète pas le planning |
+| R-08a | Plusieurs assignés | D-08 | — |
+| R-08b | Crédit à la personne qui déplace | D-08 | — |
+| R-09a | Tout le workspace voit tout | D-09 | Contredit le brief |
+| R-09b | Accès strictement par projet | D-09 | — |
+| R-10a | Ajout direct par email | D-10 | Énumération des comptes |
+| R-11a | Garder scrypt | D-11 | Erreurs 1102 probables |
+| R-12a | Grid user privée | D-12 | — |
+| R-12b | Grid publique complète | D-12 | Fuite de métadonnées |
+| R-13a | Types de changelog configurables par projet | D-13 | Configuration à coder |
+| R-14a | Versions toujours modifiables | D-14 | Changelog instable |
+| R-15a | Changelog toujours privé | D-15 | — |
+| R-16a | Nombre brut d'événements | D-16 | Gonflé par les petites éditions |
+| R-16b | Seulement créées + terminées | D-16 | — |
+| R-17a | Rôle viewer | D-17 | — |
+| R-17b | Members limités à leurs tasks | D-17 | — |
+| R-18a | Durable Objects dès la v1 | D-18 | Beaucoup plus de code |
+| R-19a | Rich text (Tiptap) | D-19 | Bundle, validation JSON |
+| R-20a | UUID seul dans les URLs | D-20 | Illisible |
+| R-21a | Bloquer la release | D-21 | — |
+| R-21b | Laisser les tasks dans la version verrouillée | D-21 | Ambigu |
+| R-22a | Hard delete | D-22 | Les grids perdent l'historique |
+| R-23a | UTC partout | D-23 | Cases décalées |
+| R-24a | Seed minimal | D-24 | Grids vides |
+| R-25a | RLS Postgres | D-25 | Complexité, `neon-http` |
+| R-26a | UI en français seul | D-26 | — |
+| R-26b | Traduction dès la v1 | D-26 | Travail et bundle en plus |
+| R-27a | Dépendances entre tasks (v1) | D-27 | Complexe |
+| R-27b | Pièces jointes R2 (v1) | D-27 | Quotas et modération |
+| R-27c | Notifications in-app (v1) | D-27 | — |
+| R-28a | Progression du projet entier | D-28 | Peu parlant |
+| R-28b | Burn-up chart (v1) | D-28 | — |
+| R-29a | Workspace personnel automatique | D-29 | Workspaces fantômes |
+| R-30a | Rate limit seul | D-30 | Insuffisant face aux bots |
+| R-31a | `db:push` partout | D-31 | Pas d'historique, risque de perte |
+| R-32a | ESLint + Prettier | D-32 | Plus lent et verbeux |
+| R-32b | Pipeline minimal | D-32 | — |

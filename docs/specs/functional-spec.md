@@ -1,0 +1,196 @@
+# Spécification fonctionnelle et règles métier
+
+> Statuts : voir [../INDEX.md](../INDEX.md#statuts-utilisés-partout). Chaque règle porte un identifiant `BR-xxx`, un statut
+> et une référence (brief initial, D-xx validée, P-xx proposée, O-xx ouverte).
+> Le *pourquoi* est dans [../decisions/decision-log.md](../decisions/decision-log.md). Le schéma est dans
+> [../architecture/data-model.md](../architecture/data-model.md).
+
+## 1. Workspaces
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-001 | Un workspace contient des projets. Il est implémenté comme une *organization* Better-auth (nom, slug unique). | VALIDATED | D-02 |
+| BR-002 | Rôles du workspace : `owner`, `admin`, `member`. | VALIDATED | D-09 |
+| BR-003 | Un owner ou admin du workspace **voit tous les projets** du workspace. | VALIDATED | D-09 |
+| BR-004 | Un simple member du workspace ne voit **que** les projets où il figure dans `project_member`. | VALIDATED | D-09, brief |
+| BR-005 | Les invitations se font par **lien copiable** (rôle prédéfini, expiration 7 j), sans email. L'admin transmet le lien lui-même. | VALIDATED | D-10 |
+| BR-006 | Une personne invitée qui ouvre le lien rejoint directement le bon workspace (après inscription si besoin). | VALIDATED | D-29 |
+| BR-007 | Après inscription : onboarding « créer un workspace » ou « rejoindre via lien ». Pas de workspace personnel automatique. | VALIDATED | D-29 |
+| BR-008 | URLs préfixées par le workspace : `/w/$workspace/p/$KEY/…` | VALIDATED | D-29 |
+| BR-009 | Le workspace actif est déduit de l'URL, et non de `session.activeOrganizationId`. | PROPOSED | P-13 |
+| BR-010 | Quels rôles du workspace peuvent créer un projet ? | OPEN | O-04 |
+| BR-011 | Retrait d'un membre : sort de ses tasks assignées et de ses rôles projet ? | OPEN | O-06 |
+| BR-012 | Supprimer un workspace supprime en cascade ses projets et tout leur contenu. | VALIDATED | D-22 |
+
+## 2. Projets
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-020 | Un projet a un titre et une description. | VALIDATED | brief |
+| BR-021 | Un projet a des **membres attribués**, qui peuvent voir le projet, créer et voir ses tasks. | VALIDATED | brief |
+| BR-022 | Rôles du projet : `admin`, `member` (table `project_member`). | VALIDATED | D-09 |
+| BR-023 | **Rôle effectif** sur un projet = max(rôle workspace, rôle projet). | VALIDATED | D-09 |
+| BR-024 | Un projet a une **clé** courte (ex. `TSK`), unique dans le workspace. | VALIDATED | D-20 |
+| BR-025 | Format de clé `^[A-Z][A-Z0-9]{1,5}$`. | PROPOSED | P-28 |
+| BR-026 | Un projet peut rendre son changelog **public** (interrupteur, **désactivé par défaut**). | VALIDATED | D-15 |
+| BR-027 | Un projet affiche une barre de progression et des statistiques (voir §9). | VALIDATED | brief, D-28 |
+| BR-028 | Un projet affiche une grid de contribution (voir §8). | VALIDATED | brief, D-16 |
+| BR-029 | Pour être ajouté à un projet, il faut être membre du workspace. | PROPOSED | O-05 |
+| BR-030 | Le projet affiche-t-il une « version actuelle » (ex. dernière released) ? Le brief dit « on peut lui attribuer une version (ex : 1.0.1) ». | OPEN | O-11 |
+
+## 3. Versions
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-040 | Un projet a plusieurs versions au format **semver** (ex. 1.1.2), validé par Zod. | VALIDATED | brief, D-14 |
+| BR-041 | Tri des versions par major / minor / patch (numérique, pas lexical). | VALIDATED | D-14 |
+| BR-042 | Cycle de vie : `planned` → `released` (avec date de release). | VALIDATED | D-14 |
+| BR-043 | Une version **released est verrouillée** : on ne peut plus y ajouter de task ni rouvrir celles qui y sont. Pour corriger, on crée une nouvelle version (ex. 1.0.2). | VALIDATED | D-14 |
+| BR-044 | Un **admin** peut « dé-publier » une version en cas d'erreur. | VALIDATED | D-14 |
+| BR-045 | À la release, une fenêtre liste les tasks **non terminées** de la version et les déplace vers la **prochaine version planned** (choix par défaut) ou vers le **backlog**. Le déplacement est atomique, avec un événement par task. | VALIDATED | D-21 |
+| BR-046 | Le changelog publié ne contient donc que des tasks terminées. | VALIDATED | D-21 |
+| BR-047 | Les autres modifications (titre, description…) d'une task d'une version released sont-elles aussi interdites ? Le plan propose de refuser **toute** modification. | OPEN | P-31, O-09 |
+| BR-048 | Supprimer une version planned renvoie ses tasks au backlog (`version_id` à NULL). | PROPOSED | P-30, O-08 |
+| BR-049 | Une version planned peut avoir une date cible (`target_date`), affichée en jalon dans le Gantt. | PROPOSED | P-27 |
+| BR-050 | Versions pre-release (`1.0.0-beta.1`) ? | OPEN | O-03 |
+| BR-051 | Seuls les admins du projet gèrent les versions, publication comprise. | VALIDATED | D-17 |
+
+## 4. Tasks
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-060 | Tasks et issues forment **une seule entité** `task`, distinguée par son `type`. | VALIDATED | D-01 |
+| BR-061 | Champs : titre, description, commentaires, statut, tags, type, sub-tasks, dates, version, assigné. | VALIDATED | brief, D-07, D-08 |
+| BR-062 | La version est **optionnelle**. Une task sans version est dans le **backlog / triage**. *Cela remplace la règle du brief « les tasks sont systématiquement attribuées à une version » (voir C-01).* | VALIDATED | D-01 |
+| BR-063 | Une task attribuée à la version X apparaît dans la section X du changelog si elle est terminée et de type visible. | VALIDATED | brief, D-13 |
+| BR-064 | `type` ∈ enum Conventional Commits. Liste exacte proposée : feat, fix, perf, refactor, chore, docs, style, test, ci. | VALIDATED (principe) / PROPOSED (liste exacte) | D-13, P-26 |
+| BR-065 | Dates : `start_date` et `due_date` **optionnelles**, plus `completed_at` renseignée automatiquement au passage en done. `created_at` reste technique. | VALIDATED | D-07 |
+| BR-066 | `start_date` ≤ `due_date` quand les deux existent. | PROPOSED | P-28 |
+| BR-067 | **Un seul assigné** (nullable). | VALIDATED | D-08 |
+| BR-068 | Chaque task a un **numéro séquentiel par projet**, affiché `KEY-number` (ex. `TSK-42`), alloué de façon atomique. | VALIDATED | D-20 |
+| BR-069 | Description et commentaires en **Markdown**, rendus sans HTML brut. | VALIDATED | D-19 |
+| BR-070 | Tags : propres au projet, créés et gérés par les **admins du projet**. Une task peut avoir plusieurs tags. Nom unique par projet, insensible à la casse (PROPOSED). | VALIDATED (principe) | brief, D-17, P-28 |
+| BR-071 | Une task supprimée est **soft-deleted** (`deleted_at`) : toast « Annuler », puis purge définitive après 30 j par le cron. | VALIDATED | D-22 |
+| BR-072 | Une suppression ne modifie pas les grids passées. | VALIDATED | D-22 (mécanisme P-09, voir C-08) |
+| BR-073 | Limites de longueur proposées : titre ≤ 200, description ≤ 20 000, commentaire ≤ 5 000 caractères. | PROPOSED | P-12 |
+
+### 4.1 Sub-tasks
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-080 | Une sub-task est un élément de **checklist** : titre, coché ou non, position. Pas de statut, d'assigné ni de dates propres. | VALIDATED | D-06 |
+| BR-081 | Si une task a des sub-tasks, une **barre de progression** s'affiche : cochées / total. | VALIDATED | brief, D-06 |
+
+### 4.2 Commentaires (« petit chat »)
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-090 | Envoi optimiste ; rafraîchissement toutes les ~5 s **uniquement quand le panneau est ouvert**, et au retour sur l'onglet. Pas de temps réel en v1. | VALIDATED | D-18 |
+| BR-091 | Un member supprime **ses** commentaires ; un admin peut supprimer tous les commentaires. | VALIDATED | D-17 |
+| BR-092 | Peut-on éditer un commentaire ? Le plan prévoit `edited_at`, sans validation. | OPEN | O-16 |
+| BR-093 | Mentions `@` ? | OPEN | O-27 |
+
+## 5. Statuts (colonnes du kanban)
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-100 | Les colonnes sont **personnalisables par projet** (nom, couleur, ordre). | VALIDATED | D-05 |
+| BR-101 | Chaque colonne a une **catégorie** fixe : `todo`, `in_progress` ou `done`. | VALIDATED | D-05 |
+| BR-102 | Colonnes créées par défaut : Backlog, Todo, In progress, Review, Done. | VALIDATED | D-05 |
+| BR-103 | Une task est « terminée » si sa colonne est de catégorie **done**, quel que soit le nom de la colonne. Le changelog, les grids et les stats reposent sur cette catégorie. | VALIDATED | D-05 |
+| BR-104 | Passage vers une colonne done : `completed_at = now()` + événement `completed` qui crédite **l'assigné du moment**. Retour hors done : `completed_at = NULL` + événement `reopened`. | VALIDATED (crédit, D-08) / PROPOSED (événement `reopened`, P-08) | D-07, D-08 |
+| BR-105 | Un projet doit garder au moins une colonne de catégorie done. | PROPOSED | P-28 |
+| BR-106 | Suppression d'une colonne contenant des tasks ? | OPEN | O-07 |
+| BR-107 | Seuls les admins du projet gèrent les colonnes. | VALIDATED | D-17 |
+
+## 6. Changelog
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-120 | Chaque projet génère une page changelog. | VALIDATED | brief |
+| BR-121 | Pour chaque version, le changelog liste les tasks **terminées** (catégorie done), **non supprimées** et **versionnées**. | VALIDATED | brief, D-01, D-05 |
+| BR-122 | **Mapping fixe**, identique pour tous les projets : `feat` → « Features », `fix` → « Bug fixes », `perf` → « Performance ». Les autres types sont masqués. | VALIDATED | D-13 |
+| BR-123 | Affichage : versions **released** (triées par semver), puis une section « Upcoming » pour les versions planned. | VALIDATED | D-14 |
+| BR-124 | Changelog **public** optionnel (interrupteur par projet, désactivé par défaut), accessible sans connexion. | VALIDATED | D-15 |
+| BR-125 | URL publique : `/c/$workspace/$project` (exemple donné dans la question validée) ou `/changelog/$ws/$KEY` (plan) ? | OPEN | C-06 |
+| BR-126 | Fraîcheur du changelog public : invalidation à chaque release (formulation de D-15) ou TTL de 60 s (plan) ? | OPEN | C-05 |
+| BR-127 | Notes de release libres par version ? | OPEN | O-10 |
+
+## 7. Vues
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-140 | Les tasks d'un projet s'affichent en **kanban**, **gantt** ou **liste**. | VALIDATED | brief |
+| BR-141 | Gantt : affiche les tasks qui ont des dates ; les autres vont dans une section « non planifiées / Unscheduled ». Les versions apparaissent en jalons. | VALIDATED | D-07 |
+| BR-142 | Gantt : une task avec seulement une `due_date` s'affiche en losange. | PROPOSED | P-05 |
+| BR-143 | Les filtres (statut, type, tag, assigné, version) sont partagés par les trois vues et placés dans l'URL. | PROPOSED | P-06 |
+| BR-144 | Le détail d'une task s'ouvre-t-il via un chemin `/tasks/42` (exemple de D-20) ou via `?task=42` en Sheet (plan) ? | OPEN | C-07 |
+
+## 8. Grids de contribution
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-160 | **Grid projet** : une case = nombre de **tasks distinctes** touchées ce jour-là (créées, modifiées, déplacées, commentées, terminées). 20 modifications de la même task le même jour comptent pour 1. | VALIDATED | D-16 |
+| BR-161 | La source des grids est la table d'événements **`task_event`** (append-only), qui sert aussi d'historique de la task. | VALIDATED | D-16 |
+| BR-162 | **Grid user** : nombre de tasks **assignées à l'utilisateur** qu'il a menées à done. Le crédit va à l'assigné **au moment** de la transition, peu importe qui a déplacé la task, et ne change pas en cas de réassignation ultérieure. | VALIDATED | brief, D-08 |
+| BR-163 | La grid user couvre tous les projets **ou** un projet / workspace spécifique (filtre). | VALIDATED | brief, D-12 |
+| BR-164 | **Confidentialité** : quand A consulte la grid de B, il ne voit que l'activité de B sur les projets auxquels **A a aussi accès**. Chacun voit sa propre grid complète. | VALIDATED | D-12 |
+| BR-165 | Les jours sont calculés dans le **fuseau du viewer** (`user.timezone`, détecté par le navigateur, modifiable). | VALIDATED | D-23 |
+| BR-166 | Fenêtre : un an glissant (365 jours). | PROPOSED | P-19, O-14 |
+| BR-167 | Événements qui comptent exactement (sub-task modifiée, suppression, restauration ?) | OPEN | O-12 |
+| BR-168 | Une task terminée, rouverte puis terminée de nouveau un autre jour compte-t-elle deux fois ? | OPEN | O-13 |
+| BR-169 | Visibilité de la page profil pour un utilisateur sans workspace commun ? | OPEN | O-15 |
+
+## 9. Statistiques du projet
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-180 | La barre de progression principale suit la **version courante** = la **prochaine version planned** (terminées / total). | VALIDATED | D-28 |
+| BR-181 | Chaque version a sa propre barre dans la liste des versions. | VALIDATED | D-28 |
+| BR-182 | Statistiques : répartition par statut et par type, tasks **en retard** (`due_date` passée et pas done), **vélocité** (tasks terminées par semaine sur 12 semaines). | VALIDATED | D-28 |
+| BR-183 | Calcul en SQL agrégé, une requête par bloc. | VALIDATED (texte de l'option D-28) | D-28 |
+
+## 10. Démo
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-200 | Le bouton « Try demo » crée un utilisateur **anonyme** et une **sandbox personnelle** copiée d'un modèle. | VALIDATED | D-03 |
+| BR-201 | Sandbox **purgée après 24 h** (cron), avec l'utilisateur anonyme. | VALIDATED | D-03 |
+| BR-202 | La sandbox contient **4 bots** partagés (`is_bot`, sans connexion possible) et environ **un an d'activité antidatée** (seed déterministe, ~300 tasks, ~3 000 événements). | VALIDATED | D-24 |
+| BR-203 | Protection par **Turnstile**. **Plafond d'environ 200 sandboxes actives** : au-delà, la plus ancienne est supprimée. | VALIDATED | D-30 |
+| BR-204 | Mécanisme : fonction PL/pgSQL qui clone un workspace modèle en décalant les dates. | PROPOSED | P-14 |
+| BR-205 | Conversion d'une sandbox en compte réel ? | OPEN | O-02 |
+
+## 11. Authentification
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-220 | v1 : email / mot de passe **uniquement**, **sans vérification d'email**. | VALIDATED | D-04 |
+| BR-221 | GitHub OAuth en **v2**. | VALIDATED | D-04 |
+| BR-222 | Mots de passe hachés en **PBKDF2-SHA256 (WebCrypto)**, nombre d'itérations calibré sur le budget CPU. | VALIDATED | D-11 |
+| BR-223 | Inscription protégée par Turnstile ; rate limit de Better-auth stocké en base. | VALIDATED | D-30 |
+| BR-224 | Réinitialisation du mot de passe sans email ? | OPEN | O-01 |
+
+## 12. Matrice des droits — VALIDATED (D-09, D-17)
+
+Rôle effectif sur un projet = max(rôle workspace, rôle projet). Owner et admin du workspace sont traités comme
+**admin** sur tous les projets du workspace. La matrice est codée **une seule fois** dans `can(role, action)`
+et testée unitairement (D-17).
+
+| Action | Non-membre | Member du projet | Admin du projet (ou owner / admin du workspace) |
+|---|---|---|---|
+| Voir le projet et ses tasks | ❌ (réponse **404**, P-12) | ✅ | ✅ |
+| Créer une task | ❌ | ✅ | ✅ |
+| Modifier / déplacer **n'importe quelle** task | ❌ | ✅ | ✅ |
+| Supprimer **ses** tasks | ❌ | ✅ | ✅ |
+| Supprimer les tasks **des autres** | ❌ | ❌ | ✅ |
+| Commenter | ❌ | ✅ | ✅ |
+| Supprimer **ses** commentaires | ❌ | ✅ | ✅ |
+| Supprimer les commentaires des autres | ❌ | ❌ | ✅ |
+| Gérer les versions (créer, publier, dé-publier) | ❌ | ❌ | ✅ |
+| Gérer les tags | ❌ | ❌ | ✅ |
+| Gérer les colonnes | ❌ | ❌ | ✅ |
+| Gérer les membres du projet | ❌ | ❌ | ✅ |
+| Réglages du projet (dont changelog public) | ❌ | ❌ | ✅ |
+| Lire le changelog **public** (si activé) | ✅ | ✅ | ✅ |
+
+Rejetés (Q17) : rôle `viewer` (R-17a) ; members limités à leurs propres tasks (R-17b).
+Droits au niveau workspace (créer un projet, inviter) : en partie OPEN (O-04). L'invitation est réservée aux admins du workspace (BR-005).

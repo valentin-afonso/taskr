@@ -1,0 +1,251 @@
+# Architecture technique
+
+> Statuts : voir [../INDEX.md](../INDEX.md#statuts-utilisés-partout). Schéma de données :
+> [data-model.md](data-model.md). Justifications : [../decisions/decision-log.md](../decisions/decision-log.md).
+>
+> ⚠️ La majorité des choix d'implémentation ci-dessous sont **PROPOSED**. Ils font partie du plan approuvé
+> globalement le 2026-11-14, mais n'ont pas été validés individuellement.
+
+## 1. Contraintes de stack (brief initial) — VALIDATED
+
+| Technologie | Statut dans le brief |
+|---|---|
+| TanStack Start **déployé sur Cloudflare** | **non optionnel** |
+| Better-auth | **non optionnel** |
+| PostgreSQL avec **Neon** | **non optionnel** |
+| TailwindCSS + shadcn/ui | listé (pas marqué « non optionnel ») |
+| Zod (validation) | listé |
+| TypeScript | listé |
+| DrizzleORM | listé |
+| pnpm | listé |
+
+> Seuls les trois premiers éléments ont été marqués « non optionnel » par le porteur. Les autres sont des choix
+> exprimés, mais n'ont pas été déclarés intangibles.
+
+Contraintes transverses (VALIDATED) : coût minimal (plan Workers **Free**, Workers Paid REJECTED à Q4), objectifs
+« optimisé, rapide, sécurisé, bonnes pratiques ».
+
+## 2. État du repo au 2026-11-14 (constats, commit `c2ede62 chore: init project`)
+
+Faits observés en lisant les fichiers. Ce ne sont pas des décisions.
+
+| Constat | Fichier(s) | Conséquence proposée |
+|---|---|---|
+| Le repo utilise **npm** (`package-lock.json`, pas de `pnpm-lock.yaml`) alors que la stack demande pnpm. Le README décrit les commandes npm du template. | `package-lock.json`, `README.md` | Migrer vers pnpm (P-02). Conflit C-04. |
+| `package.json` contient déjà un bloc `pnpm.onlyBuiltDependencies` et un champ `"intent": { "skills": ["*"] }`. | `package.json` | — |
+| **Deux clients DB concurrents** : `src/db.ts` (`@neondatabase/serverless`, client HTTP, inutilisé) et `src/db/index.ts` (`drizzle-orm/node-postgres` + `pg`, client global au module). | `src/db.ts`, `src/db/index.ts` | Un seul client `drizzle-orm/neon-http` (P-01). Justification H-08. |
+| **Better-auth sans adapter DB** : `betterAuth({ emailAndPassword: { enabled: true }, plugins: [tanstackStartCookies()] })`. Aucun utilisateur n'est enregistré. | `src/lib/auth.ts` | Ajouter `drizzleAdapter` + plugins (§5). |
+| `vite-plugin-neon-new` crée une base **jetable** (Neon Launchpad) et la remplit avec `db/init.sql` (todos). | `neon-vite-plugin.ts`, `vite.config.ts`, `db/init.sql` | À retirer (P-02) : le porteur a sa propre base Neon. |
+| Schéma de démo `todos` uniquement. | `src/db/schema.ts` | À remplacer (data-model.md). |
+| `drizzle-kit` est dans `dependencies` au lieu de `devDependencies`. | `package.json` | P-02. |
+| `wrangler.jsonc` : `name: "tanstack-start-app"`, `compatibility_date: "2025-09-02"`, `nodejs_compat`, `main: "@tanstack/react-start/server-entry"`. | `wrangler.jsonc` | Renommer en `taskr`, ajouter un cron et un point d'entrée custom (P-02, P-15). |
+| Router : `defaultPreload: 'intent'`, `defaultPreloadStaleTime: 0`, `scrollRestoration: true`. | `src/router.tsx` | Compatible avec TanStack Query (P-03). |
+| La route `/api/auth/$` délègue GET / POST à `auth.handler`. | `src/routes/api/auth/$.ts` | À conserver. |
+| `.cursorrules` : installer les composants shadcn avec `pnpm dlx shadcn@latest add <comp>`. | `.cursorrules` | À respecter. |
+| **L'outil `intent` exigé par `AGENTS.md` n'est pas installé** : `npm exec --no -- intent list` → `npm error could not determine executable to run`. | `AGENTS.md` | Dépendance manquante à signaler (C-13, O-24). |
+| Il n'existe pas de `CLAUDE.md`. `AGENTS.md` sert d'instructions d'agent. | — | Pointeur vers `docs/INDEX.md` ajouté dans `AGENTS.md`. |
+| Skills d'agent installés : `.claude/skills/grill-me` (source `mattpocock/skills`, via `skills-lock.json`) et `.claude/skills/grilling`. Leurs fichiers `agents/openai.yaml` sont des métadonnées **OpenAI Codex**, ignorées par Claude Code. | `.claude/skills/*`, `skills-lock.json` | — |
+
+## 3. Runtime Cloudflare : contraintes et hypothèses
+
+| Sujet | Contenu | Statut |
+|---|---|---|
+| Plan | Workers **Free** | VALIDATED (coût) |
+| CPU | 10 ms CPU par requête sur le plan Free. Cela conditionne le hash des mots de passe, le SSR et le seed de la démo. | HYPOTHESIS H-01 |
+| Bundle | ≤ 3 Mo compressé (plan Free) | HYPOTHESIS H-16 |
+| Connexions DB | Réutiliser une connexion TCP d'une requête à l'autre est interdit sur Workers | HYPOTHESIS H-08 |
+| Cache | Le Cache API est local à chaque datacenter et inopérant sur `*.workers.dev` | HYPOTHESIS H-11 |
+| Cron | Cron Triggers gratuits ; TanStack Start permet un point d'entrée exportant `fetch` + `scheduled` | HYPOTHESIS H-15 |
+| Observabilité | Suivi du CPU time via Workers Observability | PROPOSED (P-23) |
+
+## 4. Accès aux données
+
+| Élément | Statut | Réf. |
+|---|---|---|
+| Driver `drizzle-orm/neon-http` (une requête HTTP par query, sans état, utilisable au niveau module). Suppression de `pg`, `@types/pg` et `src/db.ts`. | PROPOSED | P-01 |
+| Atomicité : `neon-http` ne gère pas les transactions interactives → `db.batch([...])` (transaction non interactive) ou une **CTE** quand une instruction dépend du résultat d'une autre. | PROPOSED (mais `db.batch()` est cité dans l'option validée D-21) | P-01, H-09, H-19 |
+| Branches Neon `main` (prod) et `dev` (local + previews). | VALIDATED | D-31 |
+| Migrations générées par `drizzle-kit generate`, versionnées dans `drizzle/`, appliquées par `migrate` en CI avant le déploiement. **Jamais de `db:push` en prod.** | VALIDATED | D-31 |
+| Schémas Zod dérivés du schéma Drizzle (`drizzle-zod`) et partagés entre client et serveur. | PROPOSED | P-03, P-12 |
+| IDs du domaine en `uuid` v7 générés côté application ; IDs Better-auth en `text` ; dates en `timestamptz`. | PROPOSED | P-07 |
+
+## 5. Authentification (Better-auth)
+
+| Élément | Statut | Réf. |
+|---|---|---|
+| Email / mot de passe seul, sans vérification d'email (v1) | VALIDATED | D-04 |
+| GitHub OAuth (v2) | VALIDATED (report) | D-04 |
+| `drizzleAdapter` + tables générées par la CLI Better-auth | PROPOSED (nécessaire, cf. §2) | P-02 |
+| Plugin `organization` (workspaces, membres, invitations) | VALIDATED | D-02, D-10 |
+| Invitations : callback `sendInvitationEmail` sans effet, l'UI affiche le lien ; expiration 7 j | VALIDATED | D-10 |
+| Plugin `anonymous` (démo) | VALIDATED | D-03 |
+| Plugin `captcha` avec Cloudflare Turnstile sur l'**inscription** et la **démo** | VALIDATED | D-30 |
+| Turnstile également sur la **connexion** | PROPOSED (pas mentionné dans D-30) | P-18 |
+| `rateLimit.storage = 'database'` (le stockage mémoire est inopérant sur Workers) | VALIDATED | D-30, H-10 |
+| Override `password.hash` / `verify` en **PBKDF2-SHA256 WebCrypto**, itérations calibrées sur le budget CPU | VALIDATED | D-11 |
+| Format de hash versionné `pbkdf2$<iter>$<salt>$<hash>` pour pouvoir augmenter les itérations plus tard ; compromis OWASP documenté dans le README | PROPOSED | P-17, C-11 |
+| Workspace actif déduit de l'URL, pas de `session.activeOrganizationId` | PROPOSED | P-13 |
+| Cookies httpOnly, Secure, SameSite=Lax ; `trustedOrigins` configurés | PROPOSED | P-18 |
+
+## 6. Back-end : logique serveur
+
+### 6.1 Server functions et validation
+- `createServerFn` + validation Zod de chaque entrée (longueurs bornées, ids validés en uuid). PROPOSED (P-12).
+
+### 6.2 Contrôle d'accès — VALIDATED dans son principe (D-25)
+- Contrôle **applicatif** (pas de RLS Postgres). RLS REJECTED (R-25a) : il faudrait transmettre l'identité à chaque requête, ce qui se marie mal avec `neon-http`.
+- `authMiddleware` : session via `auth.api.getSession({ headers })`. PROPOSED (détail).
+- `requireProject(role)` / `projectMiddleware` : résout session + projet + rôle effectif **en une seule requête** et injecte le contexte. VALIDATED (texte de l'option D-25).
+- Projet inaccessible → **404** (pas 403) pour ne pas révéler son existence. PROPOSED (P-12).
+- `can(role, action)` : matrice pure, testée unitairement. VALIDATED (D-17).
+- Couche d'accès aux données (`repos/*`) : chaque fonction reçoit `ctx { userId, projectId, role }` et filtre **toujours** par `project_id`. PROPOSED (P-12).
+
+### 6.3 Opérations clés (PROPOSED, sauf mention)
+| Opération | Logique |
+|---|---|
+| Création de task | Une CTE : `UPDATE project SET task_seq = task_seq + 1 RETURNING` → `INSERT task` → `INSERT task_event`. Le compteur atomique `UPDATE … RETURNING` est **VALIDATED** (D-20) ; la CTE est P-11. |
+| Mise à jour de task | Calcul du diff → batch [update task, insert des événements]. Refus si la task appartient à une version released (portée exacte : O-09 / P-31). |
+| `moveTask({taskId, statusId, beforeId, afterId})` | Le serveur relit les positions des voisins et génère la clé fractionnaire (`generateKeyBetween`). Passage en done → `completed_at` + événement `completed` avec `credited_user_id = assignee_id` (crédit **VALIDATED** D-08). Sortie de done → `completed_at = NULL` + `reopened`. (P-04) |
+| `releaseVersion` (admin) | Batch atomique : déplace les tasks non terminées (version cible ou backlog), passe la version en released, écrit les événements. **VALIDATED** (D-21). |
+| Grids | Agrégation SQL sur `task_event` (data-model.md §3). **VALIDATED** (D-16, D-12, D-23). |
+| Statistiques | Agrégats `COUNT … FILTER`, une requête par bloc. **VALIDATED** (D-28). |
+
+### 6.4 Démo
+- Bouton démo → vérification Turnstile → utilisateur anonyme → clonage de la sandbox. **VALIDATED** (D-03, D-30).
+- Plafond d'environ 200 sandboxes : au-delà, la plus ancienne est supprimée. **VALIDATED** (D-30).
+- Mécanisme : fonction PL/pgSQL `clone_demo_workspace(user_id)` qui copie un **workspace modèle** en décalant
+  toutes les dates de (now − ancre du modèle), en **un seul aller-retour** pour économiser le CPU du Worker.
+  Modèle généré une fois par `pnpm db:seed-template` (script Node, déterministe). **PROPOSED** (P-14, H-23).
+
+### 6.5 Cron (Cloudflare Cron Trigger)
+- Purges : sandboxes de plus de 24 h (D-03), tasks soft-deleted de plus de 30 j (D-22), invitations expirées. **VALIDATED** sur le fond.
+- Fréquence horaire (`0 * * * *`) et point d'entrée custom `src/server.ts` exportant `fetch` + `scheduled`. **PROPOSED** (P-15).
+
+### 6.6 Sécurité transverse
+| Mesure | Statut | Réf. |
+|---|---|---|
+| Markdown rendu par `react-markdown` **sans HTML brut** | VALIDATED | D-19 |
+| Sans `rehype-raw` ; liens en `rel="noopener nofollow"` | PROPOSED | P-18 |
+| Headers : CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'` | PROPOSED | P-18 |
+| Grids filtrées par accès commun | VALIDATED | D-12 |
+| Anti-abus : Turnstile, plafond de sandboxes, rate limit | VALIDATED | D-30 |
+
+### 6.7 Changelog public : cache
+- SSR + mise en cache : **VALIDATED** (D-15). Formulation de D-15 : « Cache-Control et invalidation à chaque release ».
+- Le plan propose `Cache-Control: public, s-maxage=60, stale-while-revalidate=600` **sans purge**, parce que le Cache API est local à chaque datacenter (H-11). **PROPOSED** (P-16). **Conflit non résolu : C-05.**
+- Un cache edge effectif nécessiterait un domaine personnalisé (H-11, O-17).
+
+## 7. Front-end
+
+### 7.1 Bibliothèques
+| Bibliothèque | Usage | Statut |
+|---|---|---|
+| shadcn/ui + Tailwind | Composants et style | VALIDATED (stack) |
+| TanStack Query + `@tanstack/react-router-ssr-query` | Cache, loaders `ensureQueryData`, mises à jour optimistes | PROPOSED (P-03). Le polling via TanStack Query est cité dans l'option validée D-18. |
+| TanStack Table | Vue liste | PROPOSED (P-03) |
+| TanStack Form + Zod partagés | Formulaires | PROPOSED (P-03) |
+| `@dnd-kit/core` + `@dnd-kit/sortable` | Kanban | PROPOSED (P-04) |
+| `fractional-indexing` | Ordre des cartes (une seule ligne modifiée par déplacement) | PROPOSED (P-04) |
+| `date-fns` | Calculs de dates (Gantt) | PROPOSED (P-03) |
+| `react-markdown` | Rendu Markdown | VALIDATED (D-19) |
+| `cmdk` (via shadcn) | Palette ⌘K | VALIDATED (fonction D-27, `cmdk` cité dans l'option) |
+| `uuidv7` | IDs | PROPOSED (P-07) |
+
+### 7.2 Routes (PROPOSED, P-06, sauf le préfixe validé en D-29)
+```
+/                         landing (Try demo, sign in / sign up)
+/sign-in  /sign-up  /onboarding  /invite/$id
+_app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de workspace, ⌘K)
+  /w/$ws                  projets du workspace
+  /w/$ws/settings         membres, liens d'invitation
+  /w/$ws/p/$KEY           vue d'ensemble (progression, stats, grid)
+  /w/$ws/p/$KEY/tasks?view=kanban|list|gantt&status=&type=&tag=&assignee=&version=&task=42
+  /w/$ws/p/$KEY/versions  /changelog  /settings (général, membres, tags, colonnes)
+  /u/$userId              profil + grid
+/changelog/$ws/$KEY       changelog public            ← conflit C-06 (D-15 citait /c/$workspace/$project)
+```
+- Une seule route `/tasks` : la vue est un paramètre de recherche, les filtres validés par Zod (`validateSearch`) sont partagés entre les vues.
+- Détail de task en **Sheet** via `?task=42` (URL partageable, board monté). **Conflit C-07** avec l'exemple `/w/acme/p/TSK/tasks/42` de D-20.
+
+### 7.3 Kanban (PROPOSED, P-04)
+- dnd-kit : `SortableContext` par colonne, `DragOverlay`, `KeyboardSensor` (accessibilité).
+- Carte : clé, titre, badge de type, tags, avatar de l'assigné, barre des sub-tasks, échéance.
+- Mise à jour optimiste du déplacement ; au-delà de 100 cartes dans une colonne, bouton « load more ».
+
+### 7.4 Liste (PROPOSED, P-03)
+- TanStack Table : tri, groupement par statut ou version, édition inline du statut et de l'assigné.
+
+### 7.5 Gantt (fait maison, PROPOSED, P-05)
+- Pourquoi pas une lib : les libs seraient lourdes ou sous licence GPL (H-22), et le faire soi-même montre mieux ses compétences.
+- Liste à gauche (réutilise les colonnes de la Table), frise en CSS grid avec en-tête figé et zoom jour / semaine / mois.
+- Barres positionnées en absolu de start à due ; une task qui n'a qu'une échéance s'affiche en losange.
+- Glisser pour déplacer ou redimensionner (pointer events, calé sur le jour) → mutation `updateTaskDates`.
+- Ligne « aujourd'hui », jalons de version (VALIDATED D-07 ; date cible des versions planned : P-27), section « Unscheduled » (VALIDATED D-07).
+
+### 7.6 Grid de contribution (PROPOSED, P-19)
+- Grille SVG 53 × 7, 5 niveaux d'intensité (quantiles), tooltip, `aria-label` par case, navigable au clavier.
+- L'API renvoie des données creuses `{ day, count }[]` ; un seul composant pour le projet et l'utilisateur.
+
+### 7.7 Performance (PROPOSED, P-24)
+- SSR, découpage du code par route, `defaultPreload: 'intent'`, Gantt et aperçu Markdown en `lazy`.
+
+### 7.8 Divers
+- UI en anglais, textes centralisés (VALIDATED D-26).
+- Thème clair / sombre (PROPOSED P-29).
+- Raccourcis : `c` (nouvelle task), `/` (recherche), `g k` / `g l` / `g g` (vues) (PROPOSED P-20).
+
+## 8. Arborescence cible (PROPOSED, P-21)
+```
+src/
+  routes/…                  (fichiers de route uniquement, logique minimale)
+  server/                   (code serveur uniquement)
+    db/{client.ts, schema/}   auth/{auth.ts, password.ts}   middleware/   authz/can.ts
+    repos/   services/{task,version,changelog,activity,demo}.ts   fns/   cron/scheduled.ts
+  shared/{schemas/, task-types.ts (mapping du changelog), semver.ts}
+  features/{kanban, gantt, list, task-detail, contribution-grid, changelog, command-palette}/
+  components/ui/            (shadcn)
+drizzle/                    (migrations versionnées)
+scripts/seed-template.ts
+```
+
+## 9. Environnements, CI/CD et qualité
+
+| Élément | Statut | Réf. |
+|---|---|---|
+| Branches Neon `main` (prod) / `dev` (local + previews) | VALIDATED | D-31 |
+| Biome (lint + format), `tsc --noEmit` | VALIDATED | D-32 |
+| Vitest : tests unitaires + intégration sur la base Neon de dev | VALIDATED | D-32 |
+| Playwright : parcours e2e (démo, kanban, release → changelog) | VALIDATED | D-32 |
+| GitHub Actions ; déploiement automatique sur `main` ; previews Cloudflare par PR | VALIDATED | D-32 |
+| Tests de droits prioritaires (`can`, `requireProject`) | VALIDATED (texte de l'option D-32) | D-32 |
+| Intégration CI sur une **branche Neon éphémère** (`neondatabase/create-branch-action`) | PROPOSED (D-32 dit « branche Neon dev ») | P-23, H-20 |
+| Contrôle de la taille du bundle (`wrangler deploy --dry-run`), Lighthouse ≥ 95, suivi du CPU en prod | PROPOSED | P-23 |
+
+## 10. Ordre d'implémentation (PROPOSED, P-22)
+0. Remise au propre du scaffold (P-02) + CI de base (Biome, tsc, Vitest).
+1. Auth + workspaces + onboarding + invitations + PBKDF2 + Turnstile + rate limit.
+2. Schéma du domaine + migrations + couche d'accès + middlewares + `can()` + **tests de droits**.
+3. Projets : CRUD, membres, colonnes par défaut, tags, versions.
+4. Tasks : création, détail (Sheet), sub-tasks, commentaires, événements, vue liste.
+5. Kanban.
+6. Release + changelog privé et public.
+7. Grids + vue d'ensemble du projet + profil.
+8. Gantt.
+9. Sandbox démo (modèle, fonction de clonage, cron, plafond).
+10. ⌘K, raccourcis, accessibilité, e2e Playwright, previews et déploiement prod.
+
+**Préalable à toute implémentation** : trancher les questions ouvertes de la phase concernée
+([../open-questions.md](../open-questions.md#à-trancher-avant-quelle-phase)), et respecter la procédure `intent` d'`AGENTS.md`
+(outil actuellement absent, C-13).
+
+## 11. Vérification (PROPOSED, P-23)
+- `pnpm biome check`, `pnpm tsc --noEmit`, `pnpm vitest` :
+  - unitaires : `can()`, semver, mapping du changelog, diff → événements, PBKDF2 ;
+  - intégration : services sur une branche Neon.
+- Tests de droits pour chaque rôle (owner, admin et member du workspace ; admin et member du projet ; non-membre ;
+  anonyme d'une autre sandbox) × chaque server function → 404 / refus / succès. Vérifier aussi que la grid user ne
+  compte pas les projets inaccessibles.
+- Playwright sur la preview : démo → kanban (drag vers done) → grid incrémentée → release → la task apparaît dans le
+  changelog public ; invitation par lien ; soft delete + Annuler.
+- `pnpm dev` (workerd local via `@cloudflare/vite-plugin`) ; `wrangler deploy --dry-run` (bundle < 3 Mo).
+- En prod : CPU time (Workers Observability), stockage et compute Neon, Lighthouse ≥ 95 (landing, changelog public).

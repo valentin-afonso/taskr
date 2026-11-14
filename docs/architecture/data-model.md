@@ -1,0 +1,167 @@
+# Modèle de données (PostgreSQL / Neon, Drizzle)
+
+> Statuts : voir [../INDEX.md](../INDEX.md#statuts-utilisés-partout).
+> **Lecture des statuts** : le *concept* d'une table ou d'une colonne est souvent VALIDATED (il découle d'une D-xx),
+> alors que le *détail* (nom exact, type, index, contrainte) est **PROPOSED** (P-08), sauf mention contraire.
+> Aucun schéma n'est encore écrit : `src/db/schema.ts` ne contient que la table de démo `todos`.
+
+## 1. Conventions — PROPOSED (P-07)
+- IDs du domaine : `uuid`, générés en **v7** côté application (index ordonnés dans le temps).
+- IDs des tables Better-auth : `text` (format par défaut de Better-auth). Les FK vers `user.id` sont donc en `text`.
+- Dates et heures : `timestamptz`. Dates de planification (`start_date`, `due_date`, `target_date`) : `date`.
+- Fichiers de schéma : `src/server/db/schema/*` (auth, workspace, project, task, activity).
+- Migrations : `drizzle-kit generate` → dossier `drizzle/` versionné → `migrate` en CI (VALIDATED D-31).
+
+## 2. Tables
+
+### 2.1 Tables Better-auth (générées par la CLI Better-auth)
+| Table | Contenu | Statut |
+|---|---|---|
+| `user` | Champs standard + `timezone text` (D-23) + `is_bot bool` (D-24) + `isAnonymous` (plugin anonymous, D-03) | VALIDATED (concept) / PROPOSED (noms) |
+| `session`, `account`, `verification` | Standard Better-auth | PROPOSED (nécessaire) |
+| `organization` | **= workspace** : name, slug unique | VALIDATED D-02 |
+| `member` | Membres du workspace, `role` owner / admin / member | VALIDATED D-09 |
+| `invitation` | Liens d'invitation (rôle, expiration 7 j) | VALIDATED D-10 |
+| `rate_limit` | Stockage du rate limit en base | VALIDATED D-30 |
+
+### 2.2 `project`
+| Colonne | Type / contrainte | Statut |
+|---|---|---|
+| id | uuid PK | PROPOSED |
+| workspace_id | → `organization.id`, ON DELETE CASCADE | VALIDATED (cascade, D-22) |
+| key | varchar, `^[A-Z][A-Z0-9]{1,5}$`, **unique (workspace_id, key)** | VALIDATED (clé, D-20) / PROPOSED (regex P-28) |
+| name, description | text (description en Markdown) | VALIDATED (brief, D-19) |
+| task_seq | int default 0 (compteur des numéros de task) | VALIDATED D-20 |
+| changelog_public | bool default **false** | VALIDATED D-15 |
+| created_by, created_at, updated_at | — | PROPOSED |
+
+### 2.3 `project_member`
+| Colonne | Type / contrainte | Statut |
+|---|---|---|
+| (project_id, user_id) | PK composite | PROPOSED |
+| role | enum `admin` / `member` | VALIDATED D-09 |
+| created_at | — | PROPOSED |
+
+### 2.4 `task_status` (colonnes du kanban)
+| Colonne | Type / contrainte | Statut |
+|---|---|---|
+| id, project_id | uuid ; FK cascade | PROPOSED |
+| name, color | text ; unique (project_id, name) | VALIDATED (concept D-05) / PROPOSED (unicité) |
+| category | enum `todo` / `in_progress` / `done` | VALIDATED D-05 |
+| position | text (clé fractionnaire) | PROPOSED (P-04) |
+Règles : colonnes par défaut à la création (VALIDATED D-05) ; au moins une colonne de catégorie done (PROPOSED P-28).
+
+### 2.5 `version`
+| Colonne | Type / contrainte | Statut |
+|---|---|---|
+| id, project_id | uuid ; FK cascade | PROPOSED |
+| name | text, semver validé par Zod | VALIDATED D-14 |
+| major, minor, patch | int ; **unique (project_id, major, minor, patch)** ; index de tri décroissant | VALIDATED (tri D-14) / PROPOSED (unicité, index) |
+| status | enum `planned` / `released` | VALIDATED D-14 |
+| released_at | timestamptz null | VALIDATED D-14 |
+| target_date | date null (jalon du Gantt pour les versions planned) | PROPOSED P-27 |
+Pre-release (`-beta.1`) non modélisé : OPEN O-03.
+
+### 2.6 `tag`
+| Colonne | Type / contrainte | Statut |
+|---|---|---|
+| id, project_id | uuid ; FK cascade | PROPOSED |
+| name, color | unique (project_id, lower(name)) | VALIDATED (tags du projet, brief) / PROPOSED (unicité P-28) |
+
+### 2.7 `task`
+| Colonne | Type / contrainte | Statut |
+|---|---|---|
+| id | uuid PK | PROPOSED |
+| project_id | FK cascade | PROPOSED |
+| number | int ; **unique (project_id, number)** | VALIDATED D-20 |
+| title | varchar(200) | VALIDATED (champ) / PROPOSED (longueur P-12) |
+| description | text ≤ 20 000, Markdown | VALIDATED (D-19) / PROPOSED (longueur) |
+| type | enum `task_type` (feat, fix, perf, refactor, chore, docs, style, test, ci) | VALIDATED (enum Conventional Commits D-13) / PROPOSED (liste P-26) |
+| status_id | → `task_status`, ON DELETE RESTRICT | VALIDATED (D-05) / PROPOSED (restrict, O-07) |
+| position | text (clé fractionnaire dans la colonne) | PROPOSED P-04 |
+| version_id | → `version`, **nullable**, ON DELETE SET NULL | VALIDATED (nullable D-01) / PROPOSED (set null P-30) |
+| assignee_id | → `user`, nullable, ON DELETE SET NULL | VALIDATED (1 assigné D-08) / PROPOSED (set null, O-06) |
+| created_by | → `user` | PROPOSED (nécessaire pour « supprimer ses tasks », D-17) |
+| start_date, due_date | date null ; check (start_date ≤ due_date) | VALIDATED D-07 / PROPOSED (check P-28) |
+| completed_at | timestamptz null, renseignée automatiquement | VALIDATED D-07 |
+| deleted_at | timestamptz null (soft delete) | VALIDATED D-22 |
+| created_at, updated_at | timestamptz | VALIDATED (created_at, brief) |
+Index **partiels** `WHERE deleted_at IS NULL` (le principe est VALIDATED D-22, la liste est PROPOSED) :
+(project_id, status_id, position), (project_id, version_id), (assignee_id).
+
+### 2.8 `task_tag`
+(task_id, tag_id) PK, cascade des deux côtés. PROPOSED.
+
+### 2.9 `subtask`
+| Colonne | Statut |
+|---|---|
+| id, task_id (cascade), title, done bool, position | VALIDATED (D-06 : `subtask(task_id, title, done, position)`) |
+Index (task_id). Progression calculée **par agrégat** à la lecture, sans compteur dénormalisé : PROPOSED (P-10).
+
+### 2.10 `comment`
+| Colonne | Statut |
+|---|---|
+| id, task_id (cascade), author_id, body (≤ 5 000, Markdown), created_at | VALIDATED (concept : brief, D-19) / PROPOSED (longueur) |
+| edited_at | PROPOSED (édition des commentaires : OPEN O-16) |
+Index (task_id, created_at). PROPOSED.
+
+### 2.11 `task_event` (journal append-only) — VALIDATED dans son principe (D-16)
+| Colonne | Type | Statut |
+|---|---|---|
+| id | bigint identity | PROPOSED |
+| project_id | FK cascade | PROPOSED |
+| task_id | uuid, **sans FK** (pour que la purge à 30 j des tasks soft-deleted n'efface pas l'historique des grids) | PROPOSED P-09 (résout C-08) |
+| actor_id | → `user` | PROPOSED |
+| type | enum : created, updated, status_changed, completed, reopened, commented, subtask_changed, assigned, version_changed, deleted, restored | PROPOSED (P-08) ; événements comptés dans la grid : O-12 |
+| credited_user_id | text null : **assigné figé** au moment d'un `completed` | VALIDATED D-08 |
+| payload | jsonb `{ field, from, to }` | PROPOSED |
+| created_at | timestamptz default now() | PROPOSED |
+Index : (project_id, created_at) ; (credited_user_id, created_at) `WHERE type = 'completed'` ; (task_id, created_at). PROPOSED.
+
+## 3. Requêtes clés
+
+### 3.1 Grid projet — VALIDATED (D-16, D-23)
+```sql
+SELECT (created_at AT TIME ZONE $tz)::date AS day, COUNT(DISTINCT task_id) AS count
+FROM task_event
+WHERE project_id = $projectId
+  AND created_at >= now() - interval '1 year'      -- fenêtre : P-19 / O-14
+GROUP BY day;
+```
+
+### 3.2 Grid user — VALIDATED (D-08, D-12, D-23)
+```sql
+SELECT (created_at AT TIME ZONE $tz)::date AS day, COUNT(DISTINCT task_id) AS count
+FROM task_event
+WHERE type = 'completed'
+  AND credited_user_id = $targetUserId
+  AND project_id = ANY($projetsAccessiblesAuViewer)  -- D-12 : confidentialité
+  AND created_at >= now() - interval '1 year'
+GROUP BY day;
+```
+`$projetsAccessiblesAuViewer` = projets des workspaces où le viewer est owner ou admin, plus les projets où il figure
+dans `project_member` (D-09). Pour sa propre grid, ce sont tous ses projets, avec un filtre optionnel par workspace ou projet.
+Comptage double si une task est rouverte puis terminée un autre jour : OPEN O-13.
+
+### 3.3 Changelog — VALIDATED (D-13, D-14)
+Versions du projet ; pour chaque version : tasks avec `deleted_at IS NULL`, statut de catégorie `done` et
+`type IN ('feat','fix','perf')`, regroupées par type (Features / Bug fixes / Performance). Versions released triées
+par (major, minor, patch) décroissants ; versions planned dans « Upcoming ».
+
+### 3.4 Statistiques — VALIDATED (D-28)
+- Progression de version : `COUNT(*) FILTER (WHERE category = 'done') / COUNT(*)` par version.
+- Répartition par statut et par type ; tasks en retard (`due_date < today AND category <> 'done'`).
+- Vélocité : nombre d'événements `completed` par semaine sur 12 semaines (depuis `task_event`).
+
+### 3.5 Allocation du numéro de task — VALIDATED (compteur D-20) / PROPOSED (CTE P-11)
+```sql
+WITH seq AS (UPDATE project SET task_seq = task_seq + 1 WHERE id = $p RETURNING task_seq)
+INSERT INTO task (..., number) SELECT ..., seq.task_seq FROM seq RETURNING *;
+```
+(À écrire en Drizzle si les CTE modifiantes sont supportées, sinon avec le template `sql` : H-19.)
+
+## 4. Volumétrie — HYPOTHESIS
+- Une task ≈ 1–2 Ko ; un événement ≈ 150 octets (H-05).
+- 10 projets × 500 tasks × 20 événements ≈ **30 Mo** avec les index (H-05).
+- Une sandbox démo (~300 tasks, ~3 000 événements) ≈ **~2 Mo** avec les index (estimation de Claude : H-06).
+  **200 sandboxes ≈ 400 Mo**, à comparer au quota Neon réel (H-04 ; risque C-10).

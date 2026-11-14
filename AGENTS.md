@@ -9,3 +9,12 @@ Before editing files for a substantial task:
 - Monorepos: when working across packages, run the skill check from the workspace root and prefer the local skill for the package being changed.
 - Multiple matches: prefer the most specific local skill for the package or concern you are changing; load additional skills only when the task spans multiple packages or concerns.
 <!-- intent-skills:end -->
+
+## Project documentation
+
+`docs/` is the project's source of truth (product, rules, architecture, decisions). Start every session with
+[docs/INDEX.md](docs/INDEX.md).
+- Only `VALIDATED` items (D-xx) are decisions. `PROPOSED` items (P-xx) are not, even though they appear in the
+  architecture plan. Check [docs/open-questions.md](docs/open-questions.md) before implementing a phase.
+- Never overwrite a decision: follow the update rules in `docs/INDEX.md`.
+- Current status (2026-11-14): design only, **no implementation** until the project owner explicitly asks for it.

@@ -1,0 +1,76 @@
+# Documentation Taskr — Index
+
+> **Source de vérité du projet.** En cas de divergence entre ce dossier et une conversation, un plan local
+> ou un souvenir de session, c'est `docs/` qui fait foi. Une divergence doit être signalée, pas tranchée en silence.
+>
+> Dernière mise à jour : 2026-11-14. État : **conception v1 cadrée, aucune implémentation commencée**.
+
+## Lecture recommandée pour une nouvelle session
+
+1. [product/vision.md](product/vision.md) : ce qu'est Taskr, le périmètre v1/v2 et le glossaire.
+2. [specs/functional-spec.md](specs/functional-spec.md) : règles métier (BR-xx) et matrice des droits.
+3. [architecture/technical-architecture.md](architecture/technical-architecture.md) : stack, contraintes et architecture back et front.
+4. [decisions/decision-log.md](decisions/decision-log.md) : le *pourquoi* de chaque choix.
+5. [open-questions.md](open-questions.md) : ce qui reste à trancher ou à vérifier **avant** de coder la partie concernée.
+
+## Statuts utilisés partout
+
+| Statut | Signification | Qui peut le poser |
+|---|---|---|
+| **VALIDATED** | Décision explicitement validée par le porteur du projet (réponse à une question ou demande explicite). | Le porteur uniquement |
+| **PROPOSED** | Proposition de Claude, ou détail technique qui n'a pas fait l'objet d'une validation individuelle. | Claude |
+| **HYPOTHESIS** | Fait supposé (souvent un chiffre ou une limite de service, cité de mémoire) à vérifier. | Claude ou le porteur |
+| **REJECTED** | Option écartée explicitement (option non choisie dans une question). La raison est conservée. | Le porteur |
+| **OPEN** | Question non résolue ou non abordée. | Claude ou le porteur |
+
+⚠️ **Règle clé** : le 2026-11-14, le porteur a répondu « yes » au plan d'architecture global
+(voir [history/2026-11-14-grilling-session.md](history/2026-11-14-grilling-session.md)). Cette **approbation globale
+de la direction** ne promeut **pas** les propositions P-xx au statut VALIDATED. Seules les réponses explicites
+aux questions (D-01 à D-32) sont VALIDATED.
+
+## Identifiants
+
+| Préfixe | Objet | Où |
+|---|---|---|
+| `D-xx` | Décision validée | decision-log.md |
+| `P-xx` | Proposition technique / fonctionnelle | decision-log.md |
+| `R-xx` | Option rejetée (récapitulatif) | decision-log.md |
+| `BR-xxx` | Règle métier | functional-spec.md |
+| `J-xx` | Parcours utilisateur | product/features-and-user-journeys.md |
+| `H-xx` | Hypothèse à vérifier | open-questions.md |
+| `O-xx` | Question ouverte | open-questions.md |
+| `C-xx` | Contradiction / conflit | open-questions.md |
+
+## Documents
+
+| Fichier | Contenu | À consulter quand… |
+|---|---|---|
+| [product/vision.md](product/vision.md) | Vision, nature showcase, objectifs qualité, périmètre v1 / plus tard, glossaire | On démarre, ou on hésite sur le périmètre |
+| [product/strategy.md](product/strategy.md) | Stratégie, absence de business model, contrainte de coût, services gratuits utilisés, risques de coût | On ajoute un service, un domaine, un plan payant |
+| [product/features-and-user-journeys.md](product/features-and-user-journeys.md) | Liste des fonctionnalités avec statut et version cible, parcours utilisateurs J-01 à J-10 | On conçoit un écran ou un flux |
+| [specs/functional-spec.md](specs/functional-spec.md) | Règles métier (workspaces, projets, versions, tasks, statuts, changelog, grids, stats, démo), matrice des droits | On implémente une règle ou un contrôle d'accès |
+| [architecture/technical-architecture.md](architecture/technical-architecture.md) | Contraintes de stack, état actuel du repo, runtime Cloudflare, back-end, auth, front-end, sécurité, environnements, CI, phases, vérification | On code ou on configure l'infrastructure |
+| [architecture/data-model.md](architecture/data-model.md) | Tables, colonnes, contraintes, index, requêtes clés (grids, changelog, stats) | On écrit le schéma Drizzle ou une requête |
+| [decisions/decision-log.md](decisions/decision-log.md) | Journal complet : D-01 à D-32 (validées), P-01 à P-31 (proposées), R-xx (rejetées), avec contexte, problème, alternatives, raisons et conséquences | On veut savoir *pourquoi*, ou on envisage de changer une décision |
+| [open-questions.md](open-questions.md) | Questions ouvertes O-xx, hypothèses H-xx, contradictions C-xx, liste « à valider » | Avant chaque phase d'implémentation |
+| [history/2026-11-14-grilling-session.md](history/2026-11-14-grilling-session.md) | Brief initial **verbatim**, chronologie de la session de grilling, questions et réponses | On a besoin du contexte d'origine exact |
+
+## Règles de mise à jour de `docs/`
+
+1. **Ne jamais écraser une décision.** Pour changer une décision, ajouter une nouvelle entrée dans le
+   decision-log avec `Remplace : D-xx`, et compléter l'ancienne avec `Remplacée par : D-yy`, sans supprimer son contenu.
+2. **Promotion d'une proposition** (P → VALIDATED) : uniquement sur validation explicite du porteur.
+   Noter la date et la source, puis créer une entrée D-xx qui référence la P-xx.
+3. **Le silence ne vaut pas validation.**
+4. Toute nouvelle session de réflexion ajoute un fichier `history/AAAA-MM-JJ-<sujet>.md`.
+5. Une question résolue dans `open-questions.md` n'est pas supprimée : elle est marquée résolue, avec le lien vers la décision.
+6. Les détails vont dans `docs/`. `AGENTS.md` ne contient qu'un pointeur vers cet index.
+7. Tenir ce fichier INDEX à jour à chaque création, renommage ou suppression de document.
+
+## Fichiers hors `docs/` liés à la documentation
+
+- `AGENTS.md` (racine) : instructions chargées automatiquement par l'agent. Il contient le bloc `intent-skills`
+  (généré) et un pointeur vers cet index. **Il n'existe pas de `CLAUDE.md`** dans le repo au 2026-11-14.
+- Plan de session d'origine (local, **non versionné**, informatif seulement) :
+  `C:\Users\Valentin\.claude\plans\je-souhaite-d-velopper-un-clever-hamster.md`. Son contenu est entièrement repris
+  et requalifié (D / P / H / O) dans `docs/`.

@@ -1,0 +1,115 @@
+# Questions ouvertes, hypothèses et contradictions
+
+> Statuts : voir [INDEX.md](INDEX.md#statuts-utilisés-partout). **Ne pas supprimer** une entrée résolue :
+> la marquer `RÉSOLUE → D-xx (date)`.
+> Dernière revue : 2026-11-14.
+
+## 1. Contradictions et conflits (C-xx)
+
+| ID | Conflit | Entre | État | Proposition de résolution |
+|---|---|---|---|---|
+| C-01 | Le brief dit « les tasks sont systématiquement attribuées à une version » ; D-01 rend la version optionnelle. | Brief ↔ D-01 | **Résolu par D-01** (validée explicitement, plus récente) | — |
+| C-02 | Le brief prévoit « date de création et date de fin (optionnelle) » ; D-07 ajoute `start_date` et `completed_at`. | Brief ↔ D-07 | **Résolu par D-07** (extension validée) | — |
+| C-03 | Le brief définit l'activité d'un projet comme « tâche réalisée ou modifiée » ; D-16 compte aussi les tasks créées, déplacées et commentées. | Brief ↔ D-16 | **Résolu par D-16** (option validée qui listait explicitement ces cas) | Liste exacte des événements : O-12 |
+| C-04 | La stack demande **pnpm**, mais le repo est sur **npm** (`package-lock.json`, README). | Brief ↔ repo | Constat, à corriger | P-02 (phase 0) |
+| C-05 | D-15 dit « Cache-Control et **invalidation à chaque release** » ; le plan propose un **TTL de 60 s sans purge** (P-16), parce que le Cache API est local à chaque datacenter. | D-15 ↔ P-16 | **NON RÉSOLU**, décision du porteur requise | TTL court (P-16), ou purge via l'API Cloudflare (nécessite une zone / un domaine) |
+| C-06 | D-15 donne en exemple l'URL publique `/c/$workspace/$project` ; le plan utilise `/changelog/$ws/$KEY`. | D-15 ↔ P-06 | **NON RÉSOLU** (mineur) | Choisir l'une des deux |
+| C-07 | D-20 donne en exemple l'URL de task `/w/acme/p/TSK/tasks/42` ; le plan ouvre le détail via `?task=42` en Sheet. | D-20 ↔ P-06 | **NON RÉSOLU** | Les deux peuvent coexister : route `/tasks/$number` canonique, et Sheet sur le board. À décider. |
+| C-08 | D-22 promet que « les grids ne changent pas après une suppression », mais une purge à 30 j avec FK en cascade effacerait les événements. | D-22 ↔ purge | Résolution **PROPOSED** | P-09 (`task_event.task_id` sans FK) |
+| C-09 | Quota Neon : le porteur dit **1 Go** ; Claude se souvient de **0,5 Go par projet** sur le free tier actuel. | Porteur ↔ Claude | **À vérifier** (H-04) | Consulter le dashboard Neon |
+| C-10 | Plafond de **200 sandboxes** (D-30) × ~2 Mo (H-06) ≈ **400 Mo**, à comparer à un quota possiblement de 0,5 Go. | D-24 / D-30 ↔ H-04 | **Risque**, à mesurer | Mesurer la taille réelle d'une sandbox, puis ajuster le plafond ou le volume du seed |
+| C-11 | Objectif « sécurisé » contre PBKDF2 avec un nombre d'itérations **réduit** pour tenir dans 10 ms CPU (sous la recommandation OWASP). | Objectifs ↔ D-11 | **Tension assumée ?** À confirmer (O-23) | Documenter, ou prévoir Workers Paid si le benchmark l'impose |
+| C-12 | Le plan liste « Hors v1 : … GitHub ». Seul **GitHub OAuth** a été reporté en v2 par le porteur ; l'**intégration GitHub** (commits / PR) n'a jamais été discutée. | Plan ↔ D-04 | Clarification nécessaire | O-25 |
+| C-13 | `AGENTS.md` exige `npm exec --no -- intent list` avant toute tâche substantielle, mais **`intent` n'est pas installé** (« could not determine executable to run »). La commande est aussi en npm alors que le projet doit passer à pnpm. | AGENTS.md ↔ repo | **Dépendance manquante** | O-24 |
+
+## 2. Questions ouvertes (O-xx)
+
+### Produit / règles métier
+| ID | Question | Contexte | Réf. |
+|---|---|---|---|
+| O-01 | Comment récupérer son compte (**reset du mot de passe**) sans service d'email en v1 ? | L'option recommandée en Q4 disait « pas de reset en v1 », mais la réponse libre du porteur n'en parle pas | D-04, BR-224 |
+| O-02 | Un visiteur démo peut-il **convertir sa sandbox** en compte réel ? | Non discuté | D-03, BR-205 |
+| O-03 | Faut-il supporter les versions **pre-release** semver (`1.0.0-beta.1`) ? | Non discuté ; le tri major / minor / patch les ignore | D-14, BR-050 |
+| O-04 | Quels rôles du **workspace** peuvent **créer un projet** ? | Non discuté | BR-010 |
+| O-05 | Faut-il être membre du workspace pour être ajouté à un projet ? | Le plan le suppose | BR-029 |
+| O-06 | Quand un membre est **retiré** (workspace ou projet), que deviennent ses tasks assignées ? | Non discuté | BR-011 |
+| O-07 | Peut-on **supprimer une colonne** qui contient des tasks ? Si oui, où vont-elles ? | Non discuté ; le plan met `ON DELETE RESTRICT` | BR-106 |
+| O-08 | Que se passe-t-il quand on **supprime une version** ? | P-30 propose le retour au backlog | BR-048 |
+| O-09 | Dans une version released, les champs d'une task (titre, description, tags…) restent-ils modifiables ? | D-14 ne vise que l'ajout et la réouverture ; P-31 propose de tout verrouiller | BR-047 |
+| O-10 | Faut-il des **notes de release** en texte libre par version dans le changelog ? | Non discuté | BR-127 |
+| O-11 | Le projet affiche-t-il une « **version actuelle** » ? Le brief dit « pour chaque projet, on peut lui attribuer une version (ex : 1.0.1) ». | Ambiguïté du brief : D-14 / D-28 parlent de versions multiples et de « version courante = prochaine planned » | BR-030 |
+| O-12 | Quels **événements** comptent exactement dans la grid projet (sub-task modifiée, suppression, restauration) ? | D-16 liste : créées, modifiées, déplacées, commentées, terminées | BR-167 |
+| O-13 | Une task terminée, rouverte puis **terminée de nouveau** un autre jour compte-t-elle deux fois dans la grid user ? | — | BR-168 |
+| O-14 | Fenêtre des grids : **un an glissant** (P-19) ou **sélecteur d'année** façon GitHub ? | — | BR-166 |
+| O-15 | Qui peut voir la **page profil** d'un utilisateur, en dehors d'un workspace commun ? | D-12 couvre l'activité affichée, pas l'accès à la page | BR-169 |
+| O-16 | Peut-on **éditer** un commentaire ? | Le plan prévoit `edited_at` | BR-092 |
+| O-27 | **Mentions `@`** dans les commentaires ? | Notifications rejetées en v1 | BR-093 |
+| O-28 | Limites de volume (tasks par projet, projets par workspace) ? | Non discuté | — |
+
+### Stratégie / coût / infrastructure
+| ID | Question | Réf. |
+|---|---|---|
+| O-17 | Prendre un **domaine personnalisé** (payant), nécessaire au cache edge (H-11) et à une URL de showcase propre ? | P-16, C-05 |
+| O-18 | Le repo GitHub sera-t-il **public** (CI gratuite, vitrine) ou privé ? | D-32, H-17 |
+| O-19 | **Business model** : confirmer qu'il n'y en a pas (showcase uniquement) ? | strategy.md |
+| O-20 | **Critères de succès** du showcase (Lighthouse, temps de chargement, couverture de tests…) ? | P-23 |
+| O-21 | Niveau d'**accessibilité** visé (WCAG AA ?) | P-04, P-19 |
+| O-22 | **Monitoring** d'erreurs / **analytics** (Sentry, Cloudflare Web Analytics) ? | — |
+| O-23 | Accepter le compromis PBKDF2 (C-11), ou basculer sur Workers Paid si le benchmark l'exige ? | D-11, P-17 |
+| O-24 | Installer `intent` (et adapter `AGENTS.md` à pnpm), ou retirer la procédure ? | C-13 |
+| O-25 | Une **intégration GitHub** (liens commits / PR ↔ `TSK-42`) est-elle envisagée, et pour quand ? | C-12 |
+| O-26 | Trancher C-05, C-06 et C-07 (cache du changelog, URL publique, URL de task). | D-15, D-20, P-06, P-16 |
+
+### À trancher avant quelle phase
+| Phase (P-22) | Questions bloquantes |
+|---|---|
+| 0 — Scaffold | O-24 (intent), O-18 (repo public, pour la CI) |
+| 1 — Auth / workspaces | O-01, O-04, O-23 (benchmark PBKDF2 : H-03) |
+| 2 — Schéma / droits | O-05, O-06, O-07, O-08, O-09, O-03, C-07 (structure des routes) |
+| 3 — Projets | O-11 |
+| 4 — Tasks | O-16, O-27, O-28 |
+| 6 — Release / changelog | O-10, C-05, C-06, O-17 |
+| 7 — Grids / stats | O-12, O-13, O-14, O-15 |
+| 9 — Démo | O-02, C-10 (mesure du stockage : H-06) |
+| 10 — Finitions | O-20, O-21, O-22 |
+
+## 3. Hypothèses à vérifier (H-xx)
+
+> Essentiellement des limites de services citées **de mémoire** par Claude. À vérifier dans la documentation officielle
+> ou par une mesure avant de s'en servir pour une décision.
+
+| ID | Hypothèse | Impact si fausse | Comment vérifier |
+|---|---|---|---|
+| H-01 | Workers Free = **10 ms de CPU** par requête | Toute la stratégie CPU (D-11, P-14) | Doc Cloudflare (limits) |
+| H-02 | Le scrypt de Better-auth dépasse 10 ms → erreur 1102 | Justification de D-11 | Benchmark / issues Better-auth |
+| H-03 | PBKDF2 WebCrypto tient dans le budget avec un nombre d'itérations acceptable | D-11, C-11 | Benchmark en prod (Workers Observability) |
+| H-04 | Quota Neon free = 0,5 Go par projet (le porteur dit 1 Go) | C-09, C-10 | Dashboard Neon |
+| H-05 | Task ≈ 1–2 Ko, événement ≈ 150 o ; 10 × 500 × 20 ≈ 30 Mo | Dimensionnement | Mesure après seed (`pg_total_relation_size`) |
+| H-06 | Une sandbox démo ≈ 2 Mo (« quelques Mo ») ; 200 ≈ 400 Mo | C-10 | Mesure après clonage |
+| H-07 | Le vrai budget à surveiller est le compute Neon + le CPU Workers, pas le stockage | Priorités de monitoring | Suivi après mise en prod |
+| H-08 | Réutiliser une connexion TCP entre requêtes est interdit sur Workers | P-01 | Doc Cloudflare / Neon |
+| H-09 | `neon-http` : pas de transaction interactive ; `db.batch()` = transaction non interactive atomique | P-01, D-21 | Doc Drizzle / Neon |
+| H-10 | Le rate limit en mémoire de Better-auth est inopérant sur Workers | D-30 | Doc Better-auth |
+| H-11 | Le Cache API est local à chaque datacenter et **inopérant sur `*.workers.dev`** | P-16, C-05, O-17 | Doc Cloudflare (Cache API) |
+| H-12 | Durable Objects (WebSocket avec hibernation) disponibles sur le plan Free | P-25 | Doc Cloudflare |
+| H-13 | Turnstile gratuit ; plugin captcha de Better-auth compatible Turnstile | D-30 | Doc Better-auth / Cloudflare |
+| H-14 | Les plugins `organization` et `anonymous` couvrent les besoins (invitation avec callback sans effet, lien affiché) | D-02, D-03, D-10 | Doc Better-auth |
+| H-15 | Cron Triggers gratuits ; TanStack Start permet un point d'entrée exportant `scheduled` | P-15 | Doc TanStack Start / Cloudflare |
+| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run` |
+| H-17 | GitHub Actions gratuit sur un repo public ; previews Cloudflare gratuites | D-32 | Doc GitHub / Cloudflare |
+| H-18 | R2 : 10 Go gratuits | Pièces jointes (hors v1) | Doc Cloudflare |
+| H-19 | Drizzle supporte les CTE modifiantes (`$with` + update) | P-11 | Doc Drizzle (sinon `sql` brut) |
+| H-20 | Branches Neon gratuites et instantanées ; `neondatabase/create-branch-action` utilisable en CI | D-31, P-23 | Doc Neon |
+| H-21 | Public cible = recruteurs / devs internationaux | D-26, positionnement | Confirmation du porteur |
+| H-22 | Les libs de Gantt existantes sont lourdes ou sous licence GPL | P-05 | Comparatif (SVAR, frappe-gantt, dhtmlx…) |
+| H-23 | Le seed par PL/pgSQL coûte moins de CPU Worker qu'une génération dans le Worker | P-14 | Mesure |
+
+## 4. Ce qui attend la validation du porteur (synthèse)
+
+1. **Conflits non résolus** : C-05 (cache), C-06 (URL du changelog public), C-07 (URL de task), C-11 / O-23 (PBKDF2 contre sécurité).
+2. **Propositions P-01 à P-31** : approuvées globalement, mais non validées une à une. Les plus structurantes à confirmer :
+   P-01 (driver), P-05 (Gantt maison), P-06 (routes), P-09 (`task_event` sans FK), P-14 (clonage SQL de la démo),
+   P-16 (cache), P-30 / P-31 (version supprimée ou verrouillée).
+3. **Questions de règles métier** O-01 à O-16, O-27, O-28.
+4. **Questions de stratégie** O-17 à O-25.
+5. **Hypothèses** H-01 à H-23 (vérification factuelle, pas une décision).
