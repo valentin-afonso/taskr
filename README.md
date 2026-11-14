@@ -14,6 +14,7 @@ Requirements: Node 24+, pnpm (version pinned in `package.json` → `packageManag
 ```bash
 pnpm install
 cp .env.example .env.local   # then fill in DATABASE_URL (Neon `dev` branch) and BETTER_AUTH_SECRET
+pnpm db:migrate              # apply migrations to the `dev` branch
 pnpm dev                     # http://localhost:3000, runs in workerd via @cloudflare/vite-plugin
 ```
 
@@ -39,12 +40,39 @@ pnpm dev                     # http://localhost:3000, runs in workerd via @cloud
 - The `neon-http` driver is stateless (one HTTP request per query). It has no interactive transactions:
   use `db.batch([...])` or a single SQL statement (CTE) for atomic writes.
 
+## Authentication
+
+- Better Auth with email + password, no email verification and no password reset in v1 (no email service).
+- Workspaces are Better Auth organizations. Invitations are links an admin copies and sends; each link is bound to
+  the email address entered by the admin and expires after 7 days.
+- Sign-up is protected by Cloudflare Turnstile. Auth endpoints are rate limited, with counters stored in Postgres
+  (an in-memory store does not work across Worker isolates).
+
+### Password hashing trade-off
+
+Passwords are hashed with PBKDF2-SHA256 through WebCrypto (`src/lib/password.ts`), not Better Auth's default scrypt:
+the Workers Free plan allows about 10 ms of CPU per request, and scrypt does not fit in it.
+
+- **10,000 iterations**, well below the OWASP recommendation for PBKDF2-SHA256 (600,000). It costs about 3–4 ms of
+  CPU; 600,000 iterations would take a quarter of a second, and Workers' WebCrypto refuses more than 100,000 anyway.
+- This is a deliberate trade-off for a free-tier showcase app. Each password still gets a random 16-byte salt, and
+  sign-up is protected by Turnstile and rate limiting, which slows down online guessing. The low iteration count
+  matters mostly if the database leaks.
+- The stored format is versioned, `pbkdf2$<iterations>$<salt>$<hash>`, so the iteration count can be raised later
+  (for instance on a paid plan) without breaking existing accounts.
+
 ## shadcn/ui
 
 ```bash
 pnpm dlx shadcn@latest add button
 ```
 
+The CLI may resolve the `#/lib/utils` alias to an npm package named `cn`: if so, remove that package and import
+`cn` from `#/lib/utils`.
+
 ## Deployment
 
-Production secrets are set with `wrangler secret put <NAME>` (see `.env.example` for the list).
+Production secrets are set with `wrangler secret put <NAME>` (see `.env.example` for the list):
+`DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`.
+For Turnstile, create a widget for the production hostname in the Cloudflare dashboard; never use the test keys
+from `.env.example` in production.

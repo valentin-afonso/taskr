@@ -2,7 +2,7 @@
 
 > Statuts : voir [INDEX.md](INDEX.md#statuts-utilisés-partout). **Ne pas supprimer** une entrée résolue :
 > la marquer `RÉSOLUE → D-xx (date)`.
-> Dernière revue : 2026-11-14 (après la phase 0).
+> Dernière revue : 2026-11-14 (après la phase 1).
 
 ## 1. Contradictions et conflits (C-xx)
 
@@ -18,10 +18,11 @@
 | C-08 | D-22 promet que « les grids ne changent pas après une suppression », mais une purge à 30 j avec FK en cascade effacerait les événements. | D-22 ↔ purge | Résolution **PROPOSED** | P-09 (`task_event.task_id` sans FK) |
 | C-09 | Quota Neon : le porteur dit **1 Go** ; Claude se souvient de **0,5 Go par projet** sur le free tier actuel. | Porteur ↔ Claude | **À vérifier** (H-04) | Consulter le dashboard Neon |
 | C-10 | Plafond de **200 sandboxes** (D-30) × ~2 Mo (H-06) ≈ **400 Mo**, à comparer à un quota possiblement de 0,5 Go. | D-24 / D-30 ↔ H-04 | **Risque**, à mesurer | Mesurer la taille réelle d'une sandbox, puis ajuster le plafond ou le volume du seed |
-| C-11 | Objectif « sécurisé » contre PBKDF2 avec un nombre d'itérations **réduit** pour tenir dans 10 ms CPU (sous la recommandation OWASP). | Objectifs ↔ D-11 | **Tension assumée ?** À confirmer (O-23) | Documenter, ou prévoir Workers Paid si le benchmark l'impose |
+| C-11 | Objectif « sécurisé » contre PBKDF2 avec un nombre d'itérations **réduit** pour tenir dans 10 ms CPU (sous la recommandation OWASP). | Objectifs ↔ D-11 | **RÉSOLU → D-38 (2026-11-14)** : compromis accepté, 10 000 itérations, documenté dans le README | — |
 | C-12 | Le plan liste « Hors v1 : … GitHub ». Seul **GitHub OAuth** a été reporté en v2 par le porteur ; l'**intégration GitHub** (commits / PR) n'a jamais été discutée. | Plan ↔ D-04 | Clarification nécessaire | O-25 |
 | C-13 | `AGENTS.md` exige `npm exec --no -- intent list` avant toute tâche substantielle, mais **`intent` n'est pas installé** (« could not determine executable to run »). La commande est aussi en npm alors que le projet doit passer à pnpm. | AGENTS.md ↔ repo | **Dépendance manquante**. Phase 0 faite sans `intent` (D-33). Constat : pnpm 12 signale aussi des « agent skills awaiting approval » (`@tanstack/devtools-vite`, `@tanstack/react-router`, `@tanstack/react-start`, `dotenv`) via `pnpm approve`, non approuvées. | O-24 |
 | C-14 | D-31 nomme la branche Neon de prod `main` ; dans le projet Neon créé le 2026-11-14 (`square-water-21401929`), elle s'appelle **`production`** (nom par défaut de Neon). Même rôle, autre nom. | D-31 ↔ Neon | **Constat**, mineur | Nouvelle entrée D-xx qui acte le nom `production` (D-31 n'est pas modifiée) |
+| C-16 | D-10 décrit un « lien copiable » ; avec le plugin `organization` de Better Auth (1.7.22), une invitation est **liée à un email** : l'admin saisit l'email de l'invité, et seul un compte avec cet email peut voir ou accepter l'invitation (403 sinon). | D-10 ↔ Better Auth | **Constat** (phase 1). Implémenté tel quel ; l'UI l'explique. | Accepter (contrôle supplémentaire) ou, si un lien utilisable par n'importe qui est voulu, l'implémenter hors du plugin (nouvelle décision) |
 | C-15 | D-32 prévoit des previews Cloudflare par PR et D-31 les branche sur la base `dev`, mais les versions de preview d'un Worker partagent ses secrets, donc la `DATABASE_URL` de prod. | D-31 / D-32 ↔ runtime Cloudflare | **NON RÉSOLU**, à trancher en phase 10 | Worker séparé (`taskr-preview`) avec ses propres secrets (branche `dev`) |
 
 ## 2. Questions ouvertes (O-xx)
@@ -29,10 +30,10 @@
 ### Produit / règles métier
 | ID | Question | Contexte | Réf. |
 |---|---|---|---|
-| O-01 | Comment récupérer son compte (**reset du mot de passe**) sans service d'email en v1 ? | L'option recommandée en Q4 disait « pas de reset en v1 », mais la réponse libre du porteur n'en parle pas | D-04, BR-224 |
+| O-01 | Comment récupérer son compte (**reset du mot de passe**) sans service d'email en v1 ? **RÉSOLUE → D-36 (2026-11-14) : pas de reset en v1.** | L'option recommandée en Q4 disait « pas de reset en v1 », mais la réponse libre du porteur n'en parle pas | D-04, BR-224 |
 | O-02 | Un visiteur démo peut-il **convertir sa sandbox** en compte réel ? | Non discuté | D-03, BR-205 |
 | O-03 | Faut-il supporter les versions **pre-release** semver (`1.0.0-beta.1`) ? | Non discuté ; le tri major / minor / patch les ignore | D-14, BR-050 |
-| O-04 | Quels rôles du **workspace** peuvent **créer un projet** ? | Non discuté | BR-010 |
+| O-04 | Quels rôles du **workspace** peuvent **créer un projet** ? **RÉSOLUE → D-37 (2026-11-14) : owner et admin.** | Non discuté | BR-010 |
 | O-05 | Faut-il être membre du workspace pour être ajouté à un projet ? | Le plan le suppose | BR-029 |
 | O-06 | Quand un membre est **retiré** (workspace ou projet), que deviennent ses tasks assignées ? | Non discuté | BR-011 |
 | O-07 | Peut-on **supprimer une colonne** qui contient des tasks ? Si oui, où vont-elles ? | Non discuté ; le plan met `ON DELETE RESTRICT` | BR-106 |
@@ -57,7 +58,7 @@
 | O-20 | **Critères de succès** du showcase (Lighthouse, temps de chargement, couverture de tests…) ? | P-23 |
 | O-21 | Niveau d'**accessibilité** visé (WCAG AA ?) | P-04, P-19 |
 | O-22 | **Monitoring** d'erreurs / **analytics** (Sentry, Cloudflare Web Analytics) ? | — |
-| O-23 | Accepter le compromis PBKDF2 (C-11), ou basculer sur Workers Paid si le benchmark l'exige ? | D-11, P-17 |
+| O-23 | Accepter le compromis PBKDF2 (C-11), ou basculer sur Workers Paid si le benchmark l'exige ? **RÉSOLUE → D-38 (2026-11-14) : compromis accepté.** | D-11, P-17 |
 | O-24 | Installer `intent` (et adapter `AGENTS.md` à pnpm), ou retirer la procédure ? Reportée : la phase 0 a été faite sans (D-33). Piste : les « agent skills » gérés par pnpm 12 (`pnpm approve`) pourraient remplacer `intent`. | C-13 |
 | O-25 | Une **intégration GitHub** (liens commits / PR ↔ `TSK-42`) est-elle envisagée, et pour quand ? | C-12 |
 | O-26 | Trancher C-05, C-06 et C-07 (cache du changelog, URL publique, URL de task). | D-15, D-20, P-06, P-16 |
@@ -66,7 +67,7 @@
 | Phase (P-22) | Questions bloquantes |
 |---|---|
 | 0 — Scaffold | ✅ Faite le 2026-11-14 (D-33). O-18 résolue (D-34) ; O-24 reportée. |
-| 1 — Auth / workspaces | O-01, O-04, O-23 (benchmark PBKDF2 : H-03) |
+| 1 — Auth / workspaces | ✅ Faite le 2026-11-14 (D-39). O-01 → D-36, O-04 → D-37, O-23 → D-38. H-03 à mesurer en prod. |
 | 2 — Schéma / droits | O-05, O-06, O-07, O-08, O-09, O-03, C-07 (structure des routes) |
 | 3 — Projets | O-11 |
 | 4 — Tasks | O-16, O-27, O-28 |
@@ -84,7 +85,7 @@
 |---|---|---|---|
 | H-01 | Workers Free = **10 ms de CPU** par requête | Toute la stratégie CPU (D-11, P-14) | Doc Cloudflare (limits) |
 | H-02 | Le scrypt de Better-auth dépasse 10 ms → erreur 1102 | Justification de D-11 | Benchmark / issues Better-auth |
-| H-03 | PBKDF2 WebCrypto tient dans le budget avec un nombre d'itérations acceptable | D-11, C-11 | Benchmark en prod (Workers Observability) |
+| H-03 | PBKDF2 WebCrypto tient dans le budget avec un nombre d'itérations acceptable | D-11, C-11 | Benchmark en prod (Workers Observability). Mesure locale (2026-11-14, Node WebCrypto) : 10 000 it. ≈ 3–4 ms CPU, 20 000 ≈ 8 ms, 100 000 ≈ 40 ms. Valeur retenue : 10 000 (D-38). |
 | H-04 | Quota Neon free = 0,5 Go par projet (le porteur dit 1 Go) | C-09, C-10 | Dashboard Neon |
 | H-05 | Task ≈ 1–2 Ko, événement ≈ 150 o ; 10 × 500 × 20 ≈ 30 Mo | Dimensionnement | Mesure après seed (`pg_total_relation_size`) |
 | H-06 | Une sandbox démo ≈ 2 Mo (« quelques Mo ») ; 200 ≈ 400 Mo | C-10 | Mesure après clonage |
@@ -94,10 +95,10 @@
 | H-10 | Le rate limit en mémoire de Better-auth est inopérant sur Workers | D-30 | Doc Better-auth |
 | H-11 | Le Cache API est local à chaque datacenter et **inopérant sur `*.workers.dev`** | P-16, C-05, O-17 | Doc Cloudflare (Cache API) |
 | H-12 | Durable Objects (WebSocket avec hibernation) disponibles sur le plan Free | P-25 | Doc Cloudflare |
-| H-13 | Turnstile gratuit ; plugin captcha de Better-auth compatible Turnstile | D-30 | Doc Better-auth / Cloudflare |
-| H-14 | Les plugins `organization` et `anonymous` couvrent les besoins (invitation avec callback sans effet, lien affiché) | D-02, D-03, D-10 | Doc Better-auth |
+| H-13 | Turnstile gratuit ; plugin captcha de Better-auth compatible Turnstile | D-30 | Doc Better-auth / Cloudflare. **Vérifié en partie (2026-11-14)** : le plugin `captcha` gère `cloudflare-turnstile` (testé en local avec les clés de test). Gratuité non vérifiée. |
+| H-14 | Les plugins `organization` et `anonymous` couvrent les besoins (invitation avec callback sans effet, lien affiché) | D-02, D-03, D-10 | Doc Better-auth. **`organization` vérifié (2026-11-14)** : callback sans effet + lien affiché fonctionnent, mais l'invitation est liée à un email (C-16). `anonymous` : phase 9. |
 | H-15 | Cron Triggers gratuits ; TanStack Start permet un point d'entrée exportant `scheduled` | P-15 | Doc TanStack Start / Cloudflare |
-| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run`. Mesure de la phase 0 (`vite build`) : chunk serveur `router` ≈ 296 Ko gzip, `worker-entry` ≈ 167 Ko gzip ; des dialectes SQLite de Better-auth / Kysely sont embarqués (à revoir en phase 1). |
+| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run`. Mesure de la phase 0 (`vite build`) : chunk serveur `router` ≈ 296 Ko gzip, `worker-entry` ≈ 167 Ko gzip ; des dialectes SQLite de Better-auth / Kysely sont embarqués (à revoir en phase 1). Mesure de la phase 1 (`wrangler deploy --dry-run`, 2026-11-14) : **714 Kio gzip** (3,3 Mio non compressé). |
 | H-17 | GitHub Actions gratuit sur un repo public ; previews Cloudflare gratuites. Repo **privé** (D-34) : quota gratuit supposé ≈ 2 000 min/mois. | D-32, D-34 | Doc GitHub / Cloudflare |
 | H-18 | R2 : 10 Go gratuits | Pièces jointes (hors v1) | Doc Cloudflare |
 | H-19 | Drizzle supporte les CTE modifiantes (`$with` + update) | P-11 | Doc Drizzle (sinon `sql` brut) |
@@ -108,7 +109,7 @@
 
 ## 4. Ce qui attend la validation du porteur (synthèse)
 
-1. **Conflits non résolus** : C-05 (cache), C-06 (URL du changelog public), C-07 (URL de task), C-11 / O-23 (PBKDF2 contre sécurité).
+1. **Conflits non résolus** : C-05 (cache), C-06 (URL du changelog public), C-07 (URL de task), C-16 (invitations liées à un email).
 2. **Propositions P-01 à P-31** : approuvées globalement, mais non validées une à une. Les plus structurantes à confirmer :
    P-01 (driver), P-05 (Gantt maison), P-06 (routes), P-09 (`task_event` sans FK), P-14 (clonage SQL de la démo),
    P-16 (cache), P-30 / P-31 (version supprimée ou verrouillée).

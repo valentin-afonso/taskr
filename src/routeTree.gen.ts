@@ -10,42 +10,155 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as AuthedOnboardingRouteImport } from './routes/_authed/onboarding'
+import { Route as InviteIdRouteImport } from './routes/invite.$id'
+import { Route as AuthedWIndexRouteImport } from './routes/_authed/w/index'
+import { Route as AuthedWWorkspaceRouteImport } from './routes/_authed/w/$workspace'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AuthedWWorkspaceIndexRouteImport } from './routes/_authed/w/$workspace/index'
+import { Route as AuthedWWorkspaceSettingsRouteImport } from './routes/_authed/w/$workspace/settings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthedRoute = AuthedRouteImport.update({
+  id: '/_authed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignUpRoute = SignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedOnboardingRoute = AuthedOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const InviteIdRoute = InviteIdRouteImport.update({
+  id: '/invite/$id',
+  path: '/invite/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedWIndexRoute = AuthedWIndexRouteImport.update({
+  id: '/w/',
+  path: '/w/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedWWorkspaceRoute = AuthedWWorkspaceRouteImport.update({
+  id: '/w/$workspace',
+  path: '/w/$workspace',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthedWWorkspaceIndexRoute = AuthedWWorkspaceIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthedWWorkspaceRoute,
+} as any)
+const AuthedWWorkspaceSettingsRoute =
+  AuthedWWorkspaceSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthedWWorkspaceRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
+  '/onboarding': typeof AuthedOnboardingRoute
+  '/invite/$id': typeof InviteIdRoute
+  '/w/$workspace': typeof AuthedWWorkspaceRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/w/': typeof AuthedWIndexRoute
+  '/w/$workspace/settings': typeof AuthedWWorkspaceSettingsRoute
+  '/w/$workspace/': typeof AuthedWWorkspaceIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
+  '/onboarding': typeof AuthedOnboardingRoute
+  '/invite/$id': typeof InviteIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/w': typeof AuthedWIndexRoute
+  '/w/$workspace/settings': typeof AuthedWWorkspaceSettingsRoute
+  '/w/$workspace': typeof AuthedWWorkspaceIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authed': typeof AuthedRouteWithChildren
+  '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
+  '/_authed/onboarding': typeof AuthedOnboardingRoute
+  '/invite/$id': typeof InviteIdRoute
+  '/_authed/w/$workspace': typeof AuthedWWorkspaceRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_authed/w/': typeof AuthedWIndexRoute
+  '/_authed/w/$workspace/settings': typeof AuthedWWorkspaceSettingsRoute
+  '/_authed/w/$workspace/': typeof AuthedWWorkspaceIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/auth/$'
+  fullPaths:
+    | '/'
+    | '/sign-in'
+    | '/sign-up'
+    | '/onboarding'
+    | '/invite/$id'
+    | '/w/$workspace'
+    | '/api/auth/$'
+    | '/w/'
+    | '/w/$workspace/settings'
+    | '/w/$workspace/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/auth/$'
-  id: '__root__' | '/' | '/api/auth/$'
+  to:
+    | '/'
+    | '/sign-in'
+    | '/sign-up'
+    | '/onboarding'
+    | '/invite/$id'
+    | '/api/auth/$'
+    | '/w'
+    | '/w/$workspace/settings'
+    | '/w/$workspace'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authed'
+    | '/sign-in'
+    | '/sign-up'
+    | '/_authed/onboarding'
+    | '/invite/$id'
+    | '/_authed/w/$workspace'
+    | '/api/auth/$'
+    | '/_authed/w/'
+    | '/_authed/w/$workspace/settings'
+    | '/_authed/w/$workspace/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthedRoute: typeof AuthedRouteWithChildren
+  SignInRoute: typeof SignInRoute
+  SignUpRoute: typeof SignUpRoute
+  InviteIdRoute: typeof InviteIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -58,6 +171,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authed': {
+      id: '/_authed'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-up': {
+      id: '/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authed/onboarding': {
+      id: '/_authed/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof AuthedOnboardingRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/invite/$id': {
+      id: '/invite/$id'
+      path: '/invite/$id'
+      fullPath: '/invite/$id'
+      preLoaderRoute: typeof InviteIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authed/w/': {
+      id: '/_authed/w/'
+      path: '/w'
+      fullPath: '/w/'
+      preLoaderRoute: typeof AuthedWIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/w/$workspace': {
+      id: '/_authed/w/$workspace'
+      path: '/w/$workspace'
+      fullPath: '/w/$workspace'
+      preLoaderRoute: typeof AuthedWWorkspaceRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -65,11 +227,57 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authed/w/$workspace/': {
+      id: '/_authed/w/$workspace/'
+      path: '/'
+      fullPath: '/w/$workspace/'
+      preLoaderRoute: typeof AuthedWWorkspaceIndexRouteImport
+      parentRoute: typeof AuthedWWorkspaceRoute
+    }
+    '/_authed/w/$workspace/settings': {
+      id: '/_authed/w/$workspace/settings'
+      path: '/settings'
+      fullPath: '/w/$workspace/settings'
+      preLoaderRoute: typeof AuthedWWorkspaceSettingsRouteImport
+      parentRoute: typeof AuthedWWorkspaceRoute
+    }
   }
 }
 
+interface AuthedWWorkspaceRouteChildren {
+  AuthedWWorkspaceSettingsRoute: typeof AuthedWWorkspaceSettingsRoute
+  AuthedWWorkspaceIndexRoute: typeof AuthedWWorkspaceIndexRoute
+}
+
+const AuthedWWorkspaceRouteChildren: AuthedWWorkspaceRouteChildren = {
+  AuthedWWorkspaceSettingsRoute: AuthedWWorkspaceSettingsRoute,
+  AuthedWWorkspaceIndexRoute: AuthedWWorkspaceIndexRoute,
+}
+
+const AuthedWWorkspaceRouteWithChildren =
+  AuthedWWorkspaceRoute._addFileChildren(AuthedWWorkspaceRouteChildren)
+
+interface AuthedRouteChildren {
+  AuthedOnboardingRoute: typeof AuthedOnboardingRoute
+  AuthedWWorkspaceRoute: typeof AuthedWWorkspaceRouteWithChildren
+  AuthedWIndexRoute: typeof AuthedWIndexRoute
+}
+
+const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedOnboardingRoute: AuthedOnboardingRoute,
+  AuthedWWorkspaceRoute: AuthedWWorkspaceRouteWithChildren,
+  AuthedWIndexRoute: AuthedWIndexRoute,
+}
+
+const AuthedRouteWithChildren =
+  AuthedRoute._addFileChildren(AuthedRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthedRoute: AuthedRouteWithChildren,
+  SignInRoute: SignInRoute,
+  SignUpRoute: SignUpRoute,
+  InviteIdRoute: InviteIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

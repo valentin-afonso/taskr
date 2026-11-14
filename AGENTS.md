@@ -17,5 +17,6 @@ Before editing files for a substantial task:
 - Only `VALIDATED` items (D-xx) are decisions. `PROPOSED` items (P-xx) are not, even though they appear in the
   architecture plan. Check [docs/open-questions.md](docs/open-questions.md) before implementing a phase.
 - Never overwrite a decision: follow the update rules in `docs/INDEX.md`.
-- Current status (2026-11-14): phase 0 (scaffold cleanup) is implemented (D-33); `main` auto-deploys to Cloudflare (D-35). Do not start a later phase until the
-  project owner explicitly asks for it.
+- Current status (2026-11-14): phases 0 (scaffold cleanup, D-33) and 1 (auth, workspaces, invitations, D-39) are
+  implemented; `main` auto-deploys to Cloudflare (D-35). Do not start a later phase until the project owner
+  explicitly asks for it.

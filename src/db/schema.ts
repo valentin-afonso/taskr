@@ -1,3 +1,3 @@
-// Drizzle schema. Tables are added from phase 1 on (auth) and phase 2 (domain),
+// Drizzle schema. Phase 1: Better Auth tables. Domain tables come in phase 2,
 // see docs/architecture/data-model.md.
-export {}
+export * from './auth-schema.ts'

@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-35)
+## Partie A — Décisions validées (D-01 à D-39)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -317,6 +317,58 @@
 - **Hors périmètre** : previews Cloudflare par PR (D-32), qui restent en phase 10. Les versions de preview d'un même
   Worker partagent ses secrets, donc pointeraient sur la base de prod. Elles demandent un Worker séparé (C-15).
 
+### D-36 — Pas de réinitialisation du mot de passe en v1
+- **Statut** : VALIDATED (2026-11-14, réponse à O-01, session [phase 1](../history/2026-11-14-phase-1.md))
+- **Contexte** : pas de service d'email en v1 (D-04). La réponse libre du porteur à Q4 ne tranchait pas le reset.
+- **Alternatives** : ✅ aucun flux de récupération en v1 (option recommandée) ; R-36a — lien de reset généré par
+  un admin du workspace : non retenu (un admin pourrait prendre le contrôle du compte d'un membre) ; R-36b — script
+  de reset réservé au propriétaire de l'instance : non retenu.
+- **Conséquences** : un compte dont le mot de passe est oublié reste inaccessible jusqu'à l'arrivée de l'email (v2).
+  La page de connexion l'indique (« Password reset is not available yet »). Résout O-01 / BR-224.
+
+### D-37 — Création de projet réservée aux owners et admins du workspace
+- **Statut** : VALIDATED (2026-11-14, réponse à O-04, session [phase 1](../history/2026-11-14-phase-1.md))
+- **Alternatives** : ✅ owner et admin (option recommandée, cohérente avec D-09) ; R-37a — tous les membres : non
+  retenu ; R-37b — owner seulement : non retenu.
+- **Conséquences** : appliqué en phase 3 (CRUD projets). La règle est déjà codée côté partagé
+  (`canManageWorkspace` dans `src/lib/workspace.ts`, qui sert aussi pour les invitations). Résout O-04 / BR-010.
+
+### D-38 — Compromis PBKDF2 accepté ; format de hash versionné (P-17)
+- **Statut** : VALIDATED (2026-11-14, réponse à O-23 et validation explicite de P-17, session
+  [phase 1](../history/2026-11-14-phase-1.md))
+- **Contexte** : C-11. OWASP recommande 600 000 itérations pour PBKDF2-SHA256 ; le plan Free limite le CPU à 10 ms
+  par requête (H-01) et WebCrypto sur Workers refuse plus de 100 000 itérations.
+- **Alternatives** : ✅ itérations calibrées sur le budget CPU, format versionné, compromis documenté dans le README,
+  plan Free conservé ; R-38a — viser le plafond de 100 000 en acceptant des erreurs CPU : non retenu ; R-38b — passer
+  sur Workers Paid : non retenu (confirme R-04c).
+- **Contenu** : **P-17 promue** : hash `pbkdf2$<iter>$<salt b64>$<hash b64>`, l'itération est lue dans chaque hash.
+  Valeur initiale : **10 000 itérations** (mesure locale du 2026-11-14 : ≈ 3 à 4 ms de CPU, Node WebCrypto ; 20 000
+  ≈ 8 ms, trop près du budget).
+- **Conséquences** : H-03 reste à confirmer en prod (Workers Observability). Augmenter les itérations plus tard ne
+  casse pas les comptes existants ; le re-hash à la connexion n'est **pas** implémenté (Better Auth n'offre pas de
+  hook simple pour ça). Résout C-11 / O-23.
+
+### D-39 — Phase 1 : exécution et périmètre
+- **Statut** : VALIDATED (2026-11-14, session [phase 1](../history/2026-11-14-phase-1.md))
+- **Source** : demande explicite du porteur « Ok, tu peux implémenter la phase 1 », puis réponses aux questions
+  bloquantes (D-36 à D-38) et au choix des propositions.
+- **Contenu** :
+  - Better Auth branché sur Drizzle (`drizzleAdapter`, reporté par D-33) ; tables `user`, `session`, `account`,
+    `verification`, `organization`, `member`, `invitation`, `rate_limit` (migration `drizzle/0000_auth.sql`).
+  - Plugin `organization` (D-02, D-09, D-10), `captcha` Turnstile sur l'**inscription** seulement (D-30), rate limit
+    en base (D-30), PBKDF2 (D-11, D-38).
+  - Pages : landing, `/sign-up`, `/sign-in`, `/onboarding` (créer / rejoindre, D-29), `/invite/$id`, `/w` (redirige
+    vers le premier workspace ou l'onboarding), `/w/$workspace` (projets, vide), `/w/$workspace/settings` (membres,
+    liens d'invitation pour owner / admin).
+- **Propositions non validées, donc non implémentées** : P-13 (workspace déduit de l'URL plutôt que de la session),
+  P-18 (Turnstile sur la connexion, headers de sécurité, réglage des cookies), P-21 (arborescence `src/server/`). Le
+  code reste dans `src/lib/`, `src/db/`, `src/routes/`. Les pages lisent le workspace dans l'URL (D-29) et ne
+  s'appuient pas sur `activeOrganizationId`, sans que P-13 soit pour autant validée. Les cookies sont ceux de Better
+  Auth par défaut.
+- **Reports** : plugin `anonymous` et champs `is_bot` / `timezone` du `user` → phases 7 et 9 (démo, grids) ;
+  changement de rôle et retrait d'un membre → après O-06 (phase 2) ; purge des invitations expirées → cron (phase 9).
+- **Alternatives** : R-39a — adopter P-13, P-18, P-21 avec la phase 1 : non retenu (non cochées par le porteur).
+
 ---
 
 ## Partie B — Propositions (P-01 à P-31) — statut PROPOSED
@@ -325,7 +377,7 @@
 > dans le plan approuvé globalement, mais **aucune n'a été validée individuellement**. Elles deviennent VALIDATED
 > seulement sur confirmation explicite (nouvelle entrée D-xx).
 >
-> **Promotions** : P-01 → D-33 ; P-02 (amendée) → D-33 (2026-11-14).
+> **Promotions** : P-01 → D-33 ; P-02 (amendée) → D-33 ; P-17 → D-38 (2026-11-14).
 
 | ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
 |---|---|---|---|---|---|
@@ -345,7 +397,7 @@
 | P-14 | Démo : fonction PL/pgSQL `clone_demo_workspace(user_id)` qui copie un workspace modèle en décalant les dates ; modèle généré par `pnpm db:seed-template` | Générer ~3 000 lignes dans le Worker dépasserait le budget CPU (H-01, H-23) | Génération dans le Worker | Un seul aller-retour, le travail est fait par Postgres | — |
 | P-15 | Cron horaire `0 * * * *` ; point d'entrée `src/server.ts` qui exporte `fetch` + `scheduled` | D-03, D-22, invitations | — | — | H-15 |
 | P-16 | Changelog public : `Cache-Control: public, s-maxage=60, stale-while-revalidate=600` **sans purge** | Le Cache API est local à chaque datacenter (H-11) | Purge à la release (texte de D-15) | Simplicité | **Conflit C-05** ; domaine requis (O-17) |
-| P-17 | Format de hash versionné `pbkdf2$<iter>$<salt>$<hash>` ; itérations calibrées par benchmark ; compromis OWASP documenté dans le README | D-11 | — | Pouvoir augmenter les itérations plus tard | C-11, O-23 |
+| P-17 | Format de hash versionné `pbkdf2$<iter>$<salt>$<hash>` ; itérations calibrées par benchmark ; compromis OWASP documenté dans le README | D-11 | — | Pouvoir augmenter les itérations plus tard | C-11, O-23. **Promue → D-38** |
 | P-18 | Sécurité complémentaire : headers (CSP, nosniff, Referrer-Policy, `frame-ancestors 'none'`), liens Markdown en `rel="noopener nofollow"` sans `rehype-raw`, cookies httpOnly / Secure / SameSite=Lax, `trustedOrigins`, Turnstile **aussi sur la connexion** | Objectif « sécurisé » | — | Bonnes pratiques | — |
 | P-19 | Grid : SVG 53 × 7, 5 niveaux (quantiles), accessibilité ; **fenêtre d'un an glissant** | — | Sélecteur d'année façon GitHub | — | O-14 |
 | P-20 | Raccourcis : `c`, `/`, `g k` / `g l` / `g g` | D-27 | — | — | — |
@@ -420,3 +472,10 @@
 | R-33d | Retirer la procédure `intent` d'AGENTS.md | D-33 | Non retenu pour l'instant (O-24 ouvert) |
 | R-34a | Repo public | D-34 | Choix du porteur |
 | R-35a | Cloudflare Workers Builds (intégration Git du dashboard) | D-35 | N'attend pas la CI, pas de migrations avant le déploiement |
+| R-36a | Lien de reset généré par un admin | D-36 | Un admin pourrait prendre le contrôle d'un compte |
+| R-36b | Script de reset réservé au propriétaire | D-36 | Non retenu |
+| R-37a | Tous les membres créent des projets | D-37 | Non retenu |
+| R-37b | Owner seul crée des projets | D-37 | Non retenu |
+| R-38a | PBKDF2 au plafond (100 000) avec risque d'erreurs CPU | D-38 | Erreurs 1102 probables |
+| R-38b | Workers Paid | D-38 | Coût (confirme R-04c) |
+| R-39a | P-13, P-18, P-21 avec la phase 1 | D-39 | Non cochées par le porteur |

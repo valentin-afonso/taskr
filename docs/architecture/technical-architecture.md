@@ -65,6 +65,23 @@ Faits observés en lisant les fichiers. Ce ne sont pas des décisions.
 Reporté (D-33) : `drizzleAdapter` → phase 1 ; cron + `src/server.ts` → phase 9 ; Playwright → phase 10 ; libs front →
 phase qui les utilise. Non fait : `intent` (C-13, O-24).
 
+## 2 ter. État du repo après la phase 1 (2026-11-14, D-39)
+
+| Changement | Fichier(s) |
+|---|---|
+| Better Auth branché sur Drizzle (`drizzleAdapter`, provider `pg`), plugins `organization`, `captcha` (Turnstile sur `/sign-up/email`), `tanstackStartCookies` ; rate limit en base ; IP lue dans `cf-connecting-ip`. | `src/lib/auth.ts` |
+| Hash PBKDF2-SHA256 WebCrypto, format `pbkdf2$<iter>$<salt>$<hash>`, 10 000 itérations, comparaison à temps constant (D-11, D-38). Tests unitaires. | `src/lib/password.ts`, `src/lib/password.test.ts` |
+| Tables Better Auth écrites à la main d'après `getAuthTables` (la CLI Better Auth n'a pas pu être lancée) : colonnes snake_case, `timestamptz`, index sur les FK, unicité `member (organization_id, user_id)`. Première migration. | `src/db/auth-schema.ts`, `src/db/schema.ts`, `drizzle/0000_auth.sql` |
+| Session côté serveur (`readSession` via `createServerOnlyFn`, `authMiddleware`) et server functions : `getCurrentUser`, `getTurnstileSiteKey`, `listMyWorkspaces`, `getWorkspace` (404 si absent ou non membre), `getInvitationDetails`. | `src/lib/session.ts`, `src/lib/workspace.functions.ts` |
+| Règles partagées : schémas Zod du nom / slug de workspace, `slugify`, `canManageWorkspace` (D-37), `parseInvitationId`, `safeRedirect` (pas d'open redirect). Tests unitaires. | `src/lib/workspace.ts`, `src/lib/workspace.test.ts` |
+| Routes : `/`, `/sign-up`, `/sign-in`, `/invite/$id`, layout `_authed` (garde de navigation), `/onboarding`, `/w`, `/w/$workspace`, `/w/$workspace/settings`. | `src/routes/**` |
+| UI : composants shadcn `button`, `input`, `label`, `card` (dépendance `radix-ui`) ; widget Turnstile maison (sans dépendance) ; en-tête avec sélecteur de workspace. Composant `header-user.tsx` du template supprimé. | `src/components/**` |
+| Variables : `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` (clés de test Cloudflare en local). | `.env.example` |
+
+Constats : la CLI shadcn a résolu l'alias `#/lib/utils` en un paquet npm `cn` (retiré, imports corrigés). La CLI
+Better Auth est maintenant le paquet npm `auth` ; son téléchargement a été bloqué par l'outil de l'agent, d'où le
+schéma écrit à la main. Bundle du Worker : 714 Kio gzip (H-16).
+
 ## 3. Runtime Cloudflare : contraintes et hypothèses
 
 | Sujet | Contenu | Statut |
@@ -94,7 +111,7 @@ phase qui les utilise. Non fait : `intent` (C-13, O-24).
 |---|---|---|
 | Email / mot de passe seul, sans vérification d'email (v1) | VALIDATED | D-04 |
 | GitHub OAuth (v2) | VALIDATED (report) | D-04 |
-| `drizzleAdapter` + tables générées par la CLI Better-auth | VALIDATED, **reporté en phase 1** | D-33 (P-02) |
+| `drizzleAdapter` + tables Better-auth (écrites à la main d'après `getAuthTables`, §2 ter) | VALIDATED, **fait en phase 1** | D-33 (P-02), D-39 |
 | Plugin `organization` (workspaces, membres, invitations) | VALIDATED | D-02, D-10 |
 | Invitations : callback `sendInvitationEmail` sans effet, l'UI affiche le lien ; expiration 7 j | VALIDATED | D-10 |
 | Plugin `anonymous` (démo) | VALIDATED | D-03 |
@@ -102,7 +119,9 @@ phase qui les utilise. Non fait : `intent` (C-13, O-24).
 | Turnstile également sur la **connexion** | PROPOSED (pas mentionné dans D-30) | P-18 |
 | `rateLimit.storage = 'database'` (le stockage mémoire est inopérant sur Workers) | VALIDATED | D-30, H-10 |
 | Override `password.hash` / `verify` en **PBKDF2-SHA256 WebCrypto**, itérations calibrées sur le budget CPU | VALIDATED | D-11 |
-| Format de hash versionné `pbkdf2$<iter>$<salt>$<hash>` pour pouvoir augmenter les itérations plus tard ; compromis OWASP documenté dans le README | PROPOSED | P-17, C-11 |
+| Format de hash versionné `pbkdf2$<iter>$<salt>$<hash>` pour pouvoir augmenter les itérations plus tard ; compromis OWASP documenté dans le README ; 10 000 itérations | VALIDATED, fait en phase 1 | D-38 (P-17) |
+| Pas de réinitialisation du mot de passe en v1 | VALIDATED | D-36 |
+| Invitations liées à l'email saisi par l'admin (comportement du plugin) | Constat | C-16 |
 | Workspace actif déduit de l'URL, pas de `session.activeOrganizationId` | PROPOSED | P-13 |
 | Cookies httpOnly, Secure, SameSite=Lax ; `trustedOrigins` configurés | PROPOSED | P-18 |
 
@@ -243,7 +262,7 @@ scripts/seed-template.ts
 
 ## 10. Ordre d'implémentation (PROPOSED, P-22)
 0. Remise au propre du scaffold (P-02) + CI de base (Biome, tsc, Vitest). ✅ **Faite le 2026-11-14** (D-33, §2 bis).
-1. Auth + workspaces + onboarding + invitations + PBKDF2 + Turnstile + rate limit.
+1. Auth + workspaces + onboarding + invitations + PBKDF2 + Turnstile + rate limit. ✅ **Faite le 2026-11-14** (D-39, §2 ter).
 2. Schéma du domaine + migrations + couche d'accès + middlewares + `can()` + **tests de droits**.
 3. Projets : CRUD, membres, colonnes par défaut, tags, versions.
 4. Tasks : création, détail (Sheet), sub-tasks, commentaires, événements, vue liste.

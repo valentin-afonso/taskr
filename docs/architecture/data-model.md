@@ -3,7 +3,9 @@
 > Statuts : voir [../INDEX.md](../INDEX.md#statuts-utilisés-partout).
 > **Lecture des statuts** : le *concept* d'une table ou d'une colonne est souvent VALIDATED (il découle d'une D-xx),
 > alors que le *détail* (nom exact, type, index, contrainte) est **PROPOSED** (P-08), sauf mention contraire.
-> Aucun schéma n'est encore écrit : `src/db/schema.ts` ne contient que la table de démo `todos`.
+> **Phase 1 (2026-11-14)** : les tables Better-auth du §2.1 sont écrites dans `src/db/auth-schema.ts`
+> (migration `drizzle/0000_auth.sql`), sauf les champs `timezone`, `is_bot` et `isAnonymous` du `user`, reportés aux
+> phases 7 et 9 (D-39). Les tables du domaine (§2.2 et suivants) arrivent en phase 2.
 
 ## 1. Conventions — PROPOSED (P-07)
 - IDs du domaine : `uuid`, générés en **v7** côté application (index ordonnés dans le temps).

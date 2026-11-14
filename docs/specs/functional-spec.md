@@ -14,11 +14,12 @@
 | BR-003 | Un owner ou admin du workspace **voit tous les projets** du workspace. | VALIDATED | D-09 |
 | BR-004 | Un simple member du workspace ne voit **que** les projets où il figure dans `project_member`. | VALIDATED | D-09, brief |
 | BR-005 | Les invitations se font par **lien copiable** (rôle prédéfini, expiration 7 j), sans email. L'admin transmet le lien lui-même. | VALIDATED | D-10 |
+| BR-005b | Chaque lien est **lié à l'email** saisi par l'admin : seul un compte avec cet email peut l'accepter. Rôles proposés : member, admin. | Constat d'implémentation (Better Auth) | C-16 |
 | BR-006 | Une personne invitée qui ouvre le lien rejoint directement le bon workspace (après inscription si besoin). | VALIDATED | D-29 |
 | BR-007 | Après inscription : onboarding « créer un workspace » ou « rejoindre via lien ». Pas de workspace personnel automatique. | VALIDATED | D-29 |
 | BR-008 | URLs préfixées par le workspace : `/w/$workspace/p/$KEY/…` | VALIDATED | D-29 |
 | BR-009 | Le workspace actif est déduit de l'URL, et non de `session.activeOrganizationId`. | PROPOSED | P-13 |
-| BR-010 | Quels rôles du workspace peuvent créer un projet ? | OPEN | O-04 |
+| BR-010 | Seuls les **owners et admins** du workspace peuvent créer un projet. | VALIDATED | D-37 (O-04) |
 | BR-011 | Retrait d'un membre : sort de ses tasks assignées et de ses rôles projet ? | OPEN | O-06 |
 | BR-012 | Supprimer un workspace supprime en cascade ses projets et tout leur contenu. | VALIDATED | D-22 |
 
@@ -167,7 +168,8 @@
 | BR-221 | GitHub OAuth en **v2**. | VALIDATED | D-04 |
 | BR-222 | Mots de passe hachés en **PBKDF2-SHA256 (WebCrypto)**, nombre d'itérations calibré sur le budget CPU. | VALIDATED | D-11 |
 | BR-223 | Inscription protégée par Turnstile ; rate limit de Better-auth stocké en base. | VALIDATED | D-30 |
-| BR-224 | Réinitialisation du mot de passe sans email ? | OPEN | O-01 |
+| BR-224 | **Pas de réinitialisation du mot de passe en v1** (pas de service d'email). | VALIDATED | D-36 (O-01) |
+| BR-225 | Hash PBKDF2 au format versionné `pbkdf2$<iter>$<salt>$<hash>`, 10 000 itérations au départ ; compromis OWASP accepté et documenté. | VALIDATED | D-38 |
 
 ## 12. Matrice des droits — VALIDATED (D-09, D-17)
 
@@ -193,4 +195,4 @@ et testée unitairement (D-17).
 | Lire le changelog **public** (si activé) | ✅ | ✅ | ✅ |
 
 Rejetés (Q17) : rôle `viewer` (R-17a) ; members limités à leurs propres tasks (R-17b).
-Droits au niveau workspace (créer un projet, inviter) : en partie OPEN (O-04). L'invitation est réservée aux admins du workspace (BR-005).
+Droits au niveau workspace : créer un projet et inviter sont réservés aux owners et admins du workspace (BR-010 / D-37, BR-005).

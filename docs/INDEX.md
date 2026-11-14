@@ -3,7 +3,7 @@
 > **Source de vérité du projet.** En cas de divergence entre ce dossier et une conversation, un plan local
 > ou un souvenir de session, c'est `docs/` qui fait foi. Une divergence doit être signalée, pas tranchée en silence.
 >
-> Dernière mise à jour : 2026-11-14. État : **conception v1 cadrée ; phase 0 (scaffold) implémentée** (D-33) ; **déploiement prod auto sur `main`** (D-35). Les phases suivantes attendent le feu vert du porteur.
+> Dernière mise à jour : 2026-11-14. État : **conception v1 cadrée ; phases 0 (scaffold, D-33) et 1 (auth, workspaces, invitations, D-39) implémentées** ; **déploiement prod auto sur `main`** (D-35). Les phases suivantes attendent le feu vert du porteur.
 
 ## Lecture recommandée pour une nouvelle session
 
@@ -51,10 +51,11 @@ aux questions (D-01 à D-32) sont VALIDATED, ainsi que les décisions ultérieur
 | [specs/functional-spec.md](specs/functional-spec.md) | Règles métier (workspaces, projets, versions, tasks, statuts, changelog, grids, stats, démo), matrice des droits | On implémente une règle ou un contrôle d'accès |
 | [architecture/technical-architecture.md](architecture/technical-architecture.md) | Contraintes de stack, état actuel du repo, runtime Cloudflare, back-end, auth, front-end, sécurité, environnements, CI, phases, vérification | On code ou on configure l'infrastructure |
 | [architecture/data-model.md](architecture/data-model.md) | Tables, colonnes, contraintes, index, requêtes clés (grids, changelog, stats) | On écrit le schéma Drizzle ou une requête |
-| [decisions/decision-log.md](decisions/decision-log.md) | Journal complet : D-01 à D-35 (validées), P-01 à P-31 (proposées), R-xx (rejetées), avec contexte, problème, alternatives, raisons et conséquences | On veut savoir *pourquoi*, ou on envisage de changer une décision |
+| [decisions/decision-log.md](decisions/decision-log.md) | Journal complet : D-01 à D-39 (validées), P-01 à P-31 (proposées), R-xx (rejetées), avec contexte, problème, alternatives, raisons et conséquences | On veut savoir *pourquoi*, ou on envisage de changer une décision |
 | [open-questions.md](open-questions.md) | Questions ouvertes O-xx, hypothèses H-xx, contradictions C-xx, liste « à valider » | Avant chaque phase d'implémentation |
 | [history/2026-11-14-grilling-session.md](history/2026-11-14-grilling-session.md) | Brief initial **verbatim**, chronologie de la session de grilling, questions et réponses | On a besoin du contexte d'origine exact |
 | [history/2026-11-14-phase-0.md](history/2026-11-14-phase-0.md) | Implémentation de la phase 0 : demande, questions / réponses (D-33, D-34), constats (pnpm 12, Biome et Markdown) | On reprend après la phase 0 |
+| [history/2026-11-14-phase-1.md](history/2026-11-14-phase-1.md) | Implémentation de la phase 1 : questions / réponses (D-36 à D-39), vérifications, constats (C-16, CLI), étapes avant le prochain déploiement | On reprend après la phase 1, ou avant de pousser sur `main` |
 | [history/2026-11-14-deploiement.md](history/2026-11-14-deploiement.md) | Mise en place du déploiement prod : Cloudflare, Neon (sans Neon Auth), secrets, job `deploy` de la CI (D-35), constats (C-14, C-15) | On touche au déploiement, aux secrets ou aux environnements |
 
 ## Règles de mise à jour de `docs/`
