@@ -33,6 +33,68 @@
   "linter": {
     "enabled": true
   },
+  "overrides": [
+    {
+      "includes": ["src/components/**", "src/lib/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["#/features/**", "#/server/**"],
+                    "message": "src/components and src/lib hold generic code only: move domain code to src/features/<domain>/ (docs/architecture/technical-architecture.md §8)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/features/**/components/**", "src/routes/**", "!src/routes/api/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["#/server/**"],
+                    "message": "UI code cannot import server code: call a server function from a *.functions.ts file instead (docs/architecture/technical-architecture.md §8)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/server/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["#/features/**"],
+                    "message": "src/server is shared infrastructure without domain logic: keep domain code in src/features/<domain>/ (docs/architecture/technical-architecture.md §8)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "assist": {
     "enabled": true,
     "actions": {

@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  canManageWorkspace,
-  parseInvitationId,
-  safeRedirect,
-  slugify,
-  workspaceSlugSchema,
-} from './workspace'
+import { canManageWorkspace, parseInvitationId, slugify } from './workspace.rules'
 
 describe('slugify', () => {
   it.each([
@@ -22,19 +16,6 @@ describe('slugify', () => {
     expect(slug.length).toBeLessThanOrEqual(48)
     expect(slug.endsWith('-')).toBe(false)
   })
-})
-
-describe('workspaceSlugSchema', () => {
-  it.each(['acme', 'acme-corp', 'team-42'])('accepts %j', (slug) => {
-    expect(workspaceSlugSchema.safeParse(slug).success).toBe(true)
-  })
-
-  it.each(['ab', 'Acme', 'acme_corp', '-acme', 'acme-', 'a--b', 'a'.repeat(49)])(
-    'rejects %j',
-    (slug) => {
-      expect(workspaceSlugSchema.safeParse(slug).success).toBe(false)
-    },
-  )
 })
 
 describe('canManageWorkspace', () => {
@@ -58,20 +39,5 @@ describe('parseInvitationId', () => {
     ['../../etc', null],
   ])('%j → %j', (input, expected) => {
     expect(parseInvitationId(input)).toBe(expected)
-  })
-})
-
-describe('safeRedirect', () => {
-  it.each([
-    ['/w/acme', '/w/acme'],
-    ['/invite/abc?x=1', '/invite/abc?x=1'],
-    [undefined, undefined],
-    ['', undefined],
-    ['https://evil.example', undefined],
-    ['//evil.example', undefined],
-    ['/\\evil.example', undefined],
-    ['w/acme', undefined],
-  ])('%j → %j', (input, expected) => {
-    expect(safeRedirect(input)).toBe(expected)
   })
 })

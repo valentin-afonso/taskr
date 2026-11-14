@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-39)
+## Partie A — Décisions validées (D-01 à D-40)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -369,6 +369,35 @@
   changement de rôle et retrait d'un membre → après O-06 (phase 2) ; purge des invitations expirées → cron (phase 9).
 - **Alternatives** : R-39a — adopter P-13, P-18, P-21 avec la phase 1 : non retenu (non cochées par le porteur).
 
+### D-40 — Organisation du code : par domaine, frontière serveur / client vérifiée par l'outil
+- **Statut** : VALIDATED (2026-11-14, session [architecture des dossiers](../history/2026-11-14-architecture-dossiers.md))
+- **Source** : question du porteur sur l'organisation la plus cohérente, scalable et intuitive ; plan approuvé
+  explicitement (« ok ce plan me semble cohérent »), puis approbation de sa mise en œuvre.
+- **Remplace** : la proposition P-21 (jamais validée, R-39a).
+- **Contexte** : à la fin de la phase 1, `src/lib/` mélangeait code serveur (`auth`, `session`, `password`), code
+  client (`auth-client`) et règles partagées (`workspace`), sans rien qui empêche un composant d'importer la base.
+  Les routes contenaient toute l'UI (`settings.tsx` : 200 lignes). P-21 découpait par **couche**
+  (`server/{repos,services,fns}`, `shared/schemas`, `features/`) : une fonctionnalité comme « tasks » aurait touché
+  cinq dossiers éloignés.
+- **Contenu** :
+  - **Par domaine** : `src/features/<domaine>/` contient l'UI (`components/`), les schémas Zod (`*.schemas.ts`), les
+    règles pures (`*.rules.ts`), les server functions (`*.functions.ts`) et le code serveur du domaine
+    (`*.server.ts` ou `server/`).
+  - **Infrastructure serveur transverse** dans `src/server/` (base, Better Auth, session, puis `authz/`, `cron/`).
+  - **Frontière serveur / client vérifiée au build** : l'import protection de TanStack Start refuse, côté client,
+    tout fichier `*.server.*` ou situé dans un dossier `server/`.
+  - **Règles de dépendance vérifiées au lint** : Biome `noRestrictedImports` par dossier (`overrides`).
+  - **Routes minces** : params, `validateSearch`, `beforeLoad`, `loader`, `head`, puis un composant de feature.
+  - Pas de barrel `index.ts` dans les features.
+  - Les middlewares (`*.middleware.ts`) sont isomorphes : ils vivent dans les features, jamais dans `server/`
+    (constaté au build pendant la mise en œuvre).
+  - Détail : [technical-architecture.md §8](../architecture/technical-architecture.md#8-organisation-du-code-d-40).
+- **Alternatives** : R-40a — P-21 telle quelle (découpage par couche) : non retenue.
+- **Conséquences** : une seule ligne dans `AGENTS.md` renvoie au §8. Pas de skill ni de `.claude/rules/` (ils
+  dupliqueraient les docs). Les phases suivantes ajoutent leurs domaines dans `features/` selon le gabarit du §8.
+  P-12 (couche `repos/*` avec `ctx`) reste PROPOSED ; si elle est validée, ses fonctions vont dans les `*.server.ts`
+  du domaine.
+
 ---
 
 ## Partie B — Propositions (P-01 à P-31) — statut PROPOSED
@@ -377,7 +406,7 @@
 > dans le plan approuvé globalement, mais **aucune n'a été validée individuellement**. Elles deviennent VALIDATED
 > seulement sur confirmation explicite (nouvelle entrée D-xx).
 >
-> **Promotions** : P-01 → D-33 ; P-02 (amendée) → D-33 ; P-17 → D-38 (2026-11-14).
+> **Promotions** : P-01 → D-33 ; P-02 (amendée) → D-33 ; P-17 → D-38 (2026-11-14) ; P-21 remplacée par D-40 (2026-11-14).
 
 | ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
 |---|---|---|---|---|---|
@@ -401,7 +430,7 @@
 | P-18 | Sécurité complémentaire : headers (CSP, nosniff, Referrer-Policy, `frame-ancestors 'none'`), liens Markdown en `rel="noopener nofollow"` sans `rehype-raw`, cookies httpOnly / Secure / SameSite=Lax, `trustedOrigins`, Turnstile **aussi sur la connexion** | Objectif « sécurisé » | — | Bonnes pratiques | — |
 | P-19 | Grid : SVG 53 × 7, 5 niveaux (quantiles), accessibilité ; **fenêtre d'un an glissant** | — | Sélecteur d'année façon GitHub | — | O-14 |
 | P-20 | Raccourcis : `c`, `/`, `g k` / `g l` / `g g` | D-27 | — | — | — |
-| P-21 | Arborescence cible (`server/`, `shared/`, `features/`…) | — | — | Séparer clairement serveur / client | — |
+| P-21 | Arborescence cible (`server/`, `shared/`, `features/`…) | — | — | Séparer clairement serveur / client | **Remplacée par : D-40** (découpage par domaine) |
 | P-22 | Ordre d'implémentation en phases 0 à 10 | — | — | Droits et schéma d'abord ; Gantt et démo plus tard | — |
 | P-23 | Vérification : branche Neon **éphémère** en CI, tests de droits par rôle, scénarios Playwright, `wrangler deploy --dry-run`, Lighthouse ≥ 95, suivi du CPU | D-32 parle d'une « branche Neon dev » | Branche dev partagée | Isolation des tests | H-20 |
 | P-24 | Performance : découpage du code par route, Gantt et aperçu Markdown en lazy, `defaultPreload: 'intent'` | Objectif « rapide » | — | — | — |
@@ -479,3 +508,4 @@
 | R-38a | PBKDF2 au plafond (100 000) avec risque d'erreurs CPU | D-38 | Erreurs 1102 probables |
 | R-38b | Workers Paid | D-38 | Coût (confirme R-04c) |
 | R-39a | P-13, P-18, P-21 avec la phase 1 | D-39 | Non cochées par le porteur |
+| R-40a | P-21 telle quelle (découpage par couche) | D-40 | Une fonctionnalité serait dispersée dans cinq dossiers |

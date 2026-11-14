@@ -3,23 +3,9 @@ import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
 import { APIError } from 'better-auth/api'
 import { z } from 'zod'
-
-import { auth } from '#/lib/auth'
-import { authMiddleware, readSession } from '#/lib/session'
-import { workspaceSlugSchema } from '#/lib/workspace'
-
-// Public: only says who is signed in (used by route guards and the landing page).
-export const getCurrentUser = createServerFn({ method: 'GET' }).handler(async () => {
-  const session = await readSession()
-  if (!session) return null
-  const { id, name, email } = session.user
-  return { id, name, email }
-})
-
-// Public: the Turnstile site key is a public value, read per request (Worker env).
-export const getTurnstileSiteKey = createServerFn({ method: 'GET' }).handler(
-  async () => process.env.TURNSTILE_SITE_KEY ?? '',
-)
+import { authMiddleware } from '#/features/auth/auth.middleware'
+import { workspaceSlugSchema } from '#/features/workspaces/workspace.schemas'
+import { auth } from '#/server/auth/auth'
 
 export const listMyWorkspaces = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
@@ -92,3 +78,5 @@ export const getWorkspace = createServerFn({ method: 'GET' })
         .map((i) => ({ id: i.id, email: i.email, role: i.role, expiresAt: i.expiresAt })),
     }
   })
+
+export type WorkspaceDetails = Awaited<ReturnType<typeof getWorkspace>>

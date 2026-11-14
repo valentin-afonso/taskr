@@ -3,7 +3,7 @@
 > Statuts : voir [../INDEX.md](../INDEX.md#statuts-utilisés-partout).
 > **Lecture des statuts** : le *concept* d'une table ou d'une colonne est souvent VALIDATED (il découle d'une D-xx),
 > alors que le *détail* (nom exact, type, index, contrainte) est **PROPOSED** (P-08), sauf mention contraire.
-> **Phase 1 (2026-11-14)** : les tables Better-auth du §2.1 sont écrites dans `src/db/auth-schema.ts`
+> **Phase 1 (2026-11-14)** : les tables Better-auth du §2.1 sont écrites dans `src/server/db/schema/auth.ts` (anciennement `src/db/auth-schema.ts`, déplacé par D-40)
 > (migration `drizzle/0000_auth.sql`), sauf les champs `timezone`, `is_bot` et `isAnonymous` du `user`, reportés aux
 > phases 7 et 9 (D-39). Les tables du domaine (§2.2 et suivants) arrivent en phase 2.
 

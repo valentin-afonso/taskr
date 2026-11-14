@@ -5,7 +5,7 @@ config({ path: ['.env.local', '.env'] })
 
 export default defineConfig({
   out: './drizzle',
-  schema: './src/db/schema.ts',
+  schema: './src/server/db/schema/index.ts',
   dialect: 'postgresql',
   dbCredentials: {
     // Only `migrate` / `studio` need it; `generate` works without a database.

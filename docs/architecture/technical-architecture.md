@@ -82,6 +82,17 @@ Constats : la CLI shadcn a résolu l'alias `#/lib/utils` en un paquet npm `cn` (
 Better Auth est maintenant le paquet npm `auth` ; son téléchargement a été bloqué par l'outil de l'agent, d'où le
 schéma écrit à la main. Bundle du Worker : 714 Kio gzip (H-16).
 
+## 2 quater. État du repo après la réorganisation du code (2026-11-14, D-40)
+
+| Changement | Fichier(s) |
+|---|---|
+| `src/db/` → `src/server/db/` (`client.ts`, `schema/index.ts`, `schema/auth.ts`) ; `drizzle.config.ts` pointe sur le nouveau schéma (`db:generate` : aucune migration). | `src/server/db/**`, `drizzle.config.ts` |
+| `src/lib/{auth,session,password}.ts` → `src/server/auth/` ; `authMiddleware` sorti de `session.ts` vers `features/auth/auth.middleware.ts` (un middleware est isomorphe). | `src/server/auth/**`, `src/features/auth/auth.middleware.ts` |
+| `src/lib/workspace.ts` découpé en `workspace.schemas.ts`, `workspace.rules.ts` et `features/auth/redirect.ts` ; tests répartis (43 tests, inchangés). | `src/features/**` |
+| `getCurrentUser`, `getTurnstileSiteKey` déplacés de `workspace.functions.ts` vers `features/auth/auth.functions.ts`. | `src/features/auth/auth.functions.ts` |
+| UI sortie des routes vers des composants `…Page` dans les features ; `FormError` → `src/components/form-error.tsx`. | `src/routes/**`, `src/features/**/components/**` |
+| Import protection de Start (`**/*.server.*`, `**/server/**` refusés côté client) et règles Biome `noRestrictedImports` par dossier. Les deux ont été testées avec un import interdit ajouté exprès, puis retiré. | `vite.config.ts`, `biome.json` |
+
 ## 3. Runtime Cloudflare : contraintes et hypothèses
 
 | Sujet | Contenu | Statut |
@@ -232,19 +243,90 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
 - Thème clair / sombre (PROPOSED P-29).
 - Raccourcis : `c` (nouvelle task), `/` (recherche), `g k` / `g l` / `g g` (vues) (PROPOSED P-20).
 
-## 8. Arborescence cible (PROPOSED, P-21)
+## 8. Organisation du code (D-40)
+
+> VALIDATED le 2026-11-14 (D-40). Remplace l'ancienne arborescence cible P-21 (découpage par couche, R-40a).
+
+Trois principes :
+1. **Par domaine, pas par couche.** Un domaine du produit = un dossier dans `src/features/`, qui contient son UI, ses
+   schémas, ses règles et ses server functions. Ajouter ou supprimer une fonctionnalité ne touche qu'un dossier.
+2. **La frontière serveur / client se lit dans le nom du fichier, et l'outil la vérifie.** Tout fichier `*.server.*`
+   ou situé dans un dossier `server/` est refusé dans le bundle client (import protection de TanStack Start,
+   `vite.config.ts`).
+3. **Des routes minces.** Un fichier de route déclare l'URL (params, `validateSearch`, `beforeLoad`, `loader`, `head`)
+   et affiche un composant de feature. Il ne contient pas l'UI métier.
+
+### 8.1 Arborescence
 ```
 src/
-  routes/…                  (fichiers de route uniquement, logique minimale)
-  server/                   (code serveur uniquement)
-    db/{client.ts, schema/}   auth/{auth.ts, password.ts}   middleware/   authz/can.ts
-    repos/   services/{task,version,changelog,activity,demo}.ts   fns/   cron/scheduled.ts
-  shared/{schemas/, task-types.ts (mapping du changelog), semver.ts}
-  features/{kanban, gantt, list, task-detail, contribution-grid, changelog, command-palette}/
-  components/ui/            (shadcn)
-drizzle/                    (migrations versionnées)
-scripts/seed-template.ts
+  routes/                     routing seulement (TanStack Router, fichiers)
+    api/                      routes HTTP serveur (ex. /api/auth/$) : seules routes autorisées à importer #/server
+  features/
+    auth/                     inscription, connexion, session
+      components/             auth-shell, turnstile, sign-in-page, sign-up-page
+      auth.functions.ts       getCurrentUser, getTurnstileSiteKey
+      auth.middleware.ts      authMiddleware
+      auth-client.ts          client Better Auth (navigateur) + errorMessage
+      redirect.ts             safeRedirect (+ test)
+    workspaces/               workspaces, membres, invitations, onboarding
+      components/             app-header, workspace-switcher, onboarding-page, create-workspace-form,
+                              join-workspace-form, invitation-page, workspace-home-page,
+                              workspace-settings-page, members-card, invitations-card, copy-link
+      workspace.schemas.ts    schémas Zod partagés (nom, slug) (+ test)
+      workspace.rules.ts      règles pures : slugify, canManageWorkspace, invitableRoles, parseInvitationId (+ test)
+      workspace.functions.ts  listMyWorkspaces, getWorkspace, getInvitationDetails, type WorkspaceDetails
+    landing/components/       landing-page (le bouton démo y arrivera en phase 9)
+    (phases suivantes)        projects/ tasks/ versions/ changelog/ activity/ demo/ … même gabarit
+  server/                     infrastructure serveur transverse, sans logique métier
+    db/                       client.ts (neon-http), schema/{index.ts, auth.ts}
+    auth/                     auth.ts (instance Better Auth), password.ts (+ test), session.ts (readSession)
+    (phase 2 : authz/ — can(), middleware projet ; phase 9 : cron/)
+  components/
+    ui/                       shadcn (généré : `pnpm dlx shadcn@latest add <comp>`)
+    form-error.tsx            composants génériques, sans métier
+  lib/                        utilitaires isomorphes sans métier (cn)
+  router.tsx  styles.css  routeTree.gen.ts
+drizzle/                      migrations versionnées
 ```
+
+### 8.2 Gabarit d'un domaine
+| Fichier | Rôle | Importable côté client ? |
+|---|---|---|
+| `components/*.tsx` | UI du domaine | oui |
+| `<x>.schemas.ts` | Schémas Zod partagés client / serveur | oui |
+| `<x>.rules.ts` | Règles métier pures (BR-xx), testées unitairement | oui |
+| `<x>.functions.ts` | `createServerFn` : validation, middleware, puis appel du code serveur. Le compilateur de Start retire le corps des handlers du bundle client. | oui (RPC) |
+| `<x>.middleware.ts` | `createMiddleware` (ex. `authMiddleware`, puis le middleware projet de D-25). Un middleware est **isomorphe** : les server functions le référencent côté client, seul son `.server()` est retiré. Il ne doit donc **jamais** être dans `server/` (constat du 2026-11-14 : le build échouait). | oui |
+| `<x>.server.ts` ou `server/` | Requêtes Drizzle, opérations atomiques (`db.batch`, CTE) | **non, refusé au build** |
+| `<x>.queries.ts` | `queryOptions` TanStack Query (si P-03 est validée) | oui |
+| `*.test.ts` | À côté du fichier testé | — |
+
+Quand un domaine grossit, on crée des sous-dossiers **dans** le domaine (`features/tasks/components/kanban/`,
+`features/tasks/server/move-task.ts`), pas de nouveau dossier à la racine de `src/`.
+
+### 8.3 Règles de dépendance (sens unique)
+```
+routes            →  features, components, lib        (routes/api/** : aussi server)
+features          →  components, lib, autres features (leurs .functions / .schemas / .rules)
+features/**/*.functions.ts, *.middleware.ts, *.server.ts, server/  →  #/server
+components, lib   →  jamais features ni server
+server            →  jamais features
+```
+- **Routes minces** : le composant de route lit ses données (`Route.useLoaderData()`, `useSearch()`, `useParams()`)
+  et les passe en props à un composant `…Page` de la feature. Les composants de feature ne dépendent donc pas d'une
+  route précise.
+- Un type de retour de server function se déclare à côté d'elle (`export type WorkspaceDetails = Awaited<ReturnType<typeof getWorkspace>>`)
+  et s'importe avec `import type`.
+- **Pas de barrel `index.ts`** dans les features : un barrel qui réexporte du code serveur et du code client fait
+  entrer du code serveur dans le bundle client, et il gêne le tree-shaking.
+- Fichiers en kebab-case ; imports absolus via l'alias `#/`.
+
+### 8.4 Ce qui fait respecter ces règles
+| Règle | Outil | Échoue dans |
+|---|---|---|
+| Pas de code serveur (`*.server.*`, `**/server/**`) dans le bundle client | Import protection de TanStack Start (`vite.config.ts`) | `pnpm build`, CI |
+| Sens des dépendances entre dossiers (§8.3) | Biome `noRestrictedImports` par dossier (`overrides` dans `biome.json`), avec un message qui dit où mettre le code | `pnpm check`, CI |
+| Le reste (gabarit, routes minces, pas de barrel) | Ce document, référencé par `AGENTS.md` | Revue |
 
 ## 9. Environnements, CI/CD et qualité
 

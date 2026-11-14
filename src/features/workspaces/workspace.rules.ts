@@ -1,14 +1,4 @@
-// Shared (client + server) workspace rules.
-import { z } from 'zod'
-
-export const workspaceNameSchema = z.string().trim().min(2).max(64)
-
-// Lowercase letters, digits and single hyphens, 3 to 48 characters. Used in URLs: /w/$workspace.
-export const workspaceSlugSchema = z
-  .string()
-  .min(3)
-  .max(48)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, digits and hyphens')
+// Workspace rules: pure functions, shared by the client and the server.
 
 export function slugify(name: string): string {
   return name
@@ -38,12 +28,4 @@ export function parseInvitationId(input: string): string | null {
   const match = value.match(/\/invite\/([A-Za-z0-9_-]+)\/?(?:[?#].*)?$/)
   if (match) return match[1]
   return /^[A-Za-z0-9_-]+$/.test(value) ? value : null
-}
-
-// Only same-site relative paths are accepted as post-auth redirects (no open redirect).
-export function safeRedirect(target: string | undefined): string | undefined {
-  if (!target) return undefined
-  if (!target.startsWith('/') || target.startsWith('//') || target.startsWith('/\\'))
-    return undefined
-  return target
 }

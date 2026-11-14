@@ -32,6 +32,13 @@ pnpm dev                     # http://localhost:3000, runs in workerd via @cloud
 | `pnpm db:migrate` | Apply pending migrations to `DATABASE_URL` |
 | `pnpm db:studio` | Drizzle Studio |
 
+## Code organization
+
+Code is grouped by domain: `src/features/<domain>/` holds a domain's UI, schemas, rules and server functions;
+`src/server/` holds shared server-only infrastructure (database, Better Auth); routes stay thin. `pnpm build` rejects
+server code in the client bundle and `pnpm check` enforces the folder rules. Details:
+[docs/architecture/technical-architecture.md §8](docs/architecture/technical-architecture.md#8-organisation-du-code-d-40).
+
 ## Database
 
 - Neon branches: `main` for production, `dev` for local development and previews.
@@ -50,7 +57,7 @@ pnpm dev                     # http://localhost:3000, runs in workerd via @cloud
 
 ### Password hashing trade-off
 
-Passwords are hashed with PBKDF2-SHA256 through WebCrypto (`src/lib/password.ts`), not Better Auth's default scrypt:
+Passwords are hashed with PBKDF2-SHA256 through WebCrypto (`src/server/auth/password.ts`), not Better Auth's default scrypt:
 the Workers Free plan allows about 10 ms of CPU per request, and scrypt does not fit in it.
 
 - **10,000 iterations**, well below the OWASP recommendation for PBKDF2-SHA256 (600,000). It costs about 3–4 ms of

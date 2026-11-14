@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { listMyWorkspaces } from '#/lib/workspace.functions'
+import { listMyWorkspaces } from '#/features/workspaces/workspace.functions'
 
 // Entry point after sign-in: first workspace, or onboarding when the user has none (D-29).
 export const Route = createFileRoute('/_authed/w/')({

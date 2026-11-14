@@ -3,9 +3,9 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { captcha, organization } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 
-import { db } from '#/db'
-import * as schema from '#/db/schema'
-import { hashPassword, verifyPassword } from '#/lib/password'
+import { hashPassword, verifyPassword } from '#/server/auth/password'
+import { db } from '#/server/db/client'
+import * as schema from '#/server/db/schema'
 
 const SEVEN_DAYS_IN_SECONDS = 7 * 24 * 60 * 60
 

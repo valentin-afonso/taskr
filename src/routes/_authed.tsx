@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 
-import { getCurrentUser } from '#/lib/workspace.functions'
+import { getCurrentUser } from '#/features/auth/auth.functions'
 
 // Navigation guard for signed-in pages. This is UX only: every server function checks the session itself.
 export const Route = createFileRoute('/_authed')({

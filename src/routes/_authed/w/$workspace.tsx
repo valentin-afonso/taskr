@@ -1,8 +1,8 @@
 import { createFileRoute, Link, notFound, Outlet } from '@tanstack/react-router'
 
-import { AppHeader } from '#/components/app-header'
-import { workspaceSlugSchema } from '#/lib/workspace'
-import { getWorkspace, listMyWorkspaces } from '#/lib/workspace.functions'
+import { AppHeader } from '#/features/workspaces/components/app-header'
+import { getWorkspace, listMyWorkspaces } from '#/features/workspaces/workspace.functions'
+import { workspaceSlugSchema } from '#/features/workspaces/workspace.schemas'
 
 export const Route = createFileRoute('/_authed/w/$workspace')({
   loader: async ({ params }) => {

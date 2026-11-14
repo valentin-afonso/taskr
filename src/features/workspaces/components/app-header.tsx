@@ -1,27 +1,20 @@
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
-import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
+import { authClient } from '#/features/auth/auth-client'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '#/components/ui/dropdown-menu'
-import { authClient } from '#/lib/auth-client'
-
-type Workspace = { id: string; name: string; slug: string }
+  type WorkspaceSummary,
+  WorkspaceSwitcher,
+} from '#/features/workspaces/components/workspace-switcher'
 
 export function AppHeader({
   current,
   workspaces,
   userName,
 }: {
-  current: Workspace
-  workspaces: Workspace[]
+  current: WorkspaceSummary
+  workspaces: WorkspaceSummary[]
   userName: string
 }) {
   const navigate = useNavigate()
@@ -67,42 +60,5 @@ export function AppHeader({
         </div>
       </div>
     </header>
-  )
-}
-
-function WorkspaceSwitcher({
-  current,
-  workspaces,
-}: {
-  current: Workspace
-  workspaces: Workspace[]
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="max-w-56" aria-label="Switch workspace">
-          <span className="truncate">{current.name}</span>
-          <ChevronsUpDownIcon className="text-muted-foreground" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Workspaces</DropdownMenuLabel>
-        {workspaces.map((w) => (
-          <DropdownMenuItem key={w.id} asChild>
-            <Link to="/w/$workspace" params={{ workspace: w.slug }}>
-              <span className="truncate">{w.name}</span>
-              {w.id === current.id && <CheckIcon className="ml-auto" />}
-            </Link>
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to="/onboarding">
-            <PlusIcon />
-            Create or join…
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
