@@ -5,9 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# PRs: a new push cancels the previous run. main: runs queue up, so a deployment
+# (and its migrations) is never interrupted halfway.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -32,3 +34,39 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # Production deployment (D-31, D-32): only after `check` passes, only on a push to main.
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Migrations before the deployment (D-31). Skipped until `drizzle-kit generate`
+      # has produced the first migration. DATABASE_URL = Neon `production` branch, direct (non-pooled) connection.
+      - name: Apply database migrations
+        if: hashFiles('drizzle/meta/_journal.json') != ''
+        run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      # `pnpm run deploy`, not `pnpm deploy` (a pnpm built-in command).
+      - name: Build and deploy to Cloudflare Workers
+        run: pnpm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

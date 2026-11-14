@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-34)
+## Partie A — Décisions validées (D-01 à D-35)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -301,6 +301,22 @@
 - **Conséquences** : la CI GitHub Actions consomme le quota gratuit des repos privés (HYPOTHESIS H-17 : ≈ 2 000 min/mois).
   À surveiller quand Playwright et les previews arriveront (phase 10). Ne remplace pas D-32 : la CI reste la même.
 
+### D-35 — Déploiement prod depuis GitHub Actions
+- **Statut** : VALIDATED (2026-11-14, session [déploiement](../history/2026-11-14-deploiement.md))
+- **Source** : le porteur a configuré GitHub et Cloudflare selon la méthode proposée (GitHub Actions + `wrangler`),
+  puis a demandé : « ok github et cloudflare son setup, met a jour ci.yml ».
+- **Contenu** : met en œuvre la partie « déploiement auto sur `main` » de D-32 et « `migrate` en CI avant le
+  déploiement » de D-31, avant la phase 10.
+  - Job `deploy` dans `.github/workflows/ci.yml` : `needs: check`, seulement sur un push sur `main`.
+  - `pnpm db:migrate`, sauté tant que `drizzle/meta/_journal.json` n'existe pas, puis `pnpm run deploy`.
+  - Secrets GitHub (niveau repo) : `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DATABASE_URL` (branche Neon
+    de prod, connexion directe).
+  - Secrets du Worker (Cloudflare) : `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`.
+- **Alternatives** : ✅ GitHub Actions + `wrangler deploy` ; R-35a — Cloudflare Workers Builds (intégration Git du
+  dashboard) : non retenu, car le déploiement n'attendrait pas la CI et les migrations ne passeraient pas avant.
+- **Hors périmètre** : previews Cloudflare par PR (D-32), qui restent en phase 10. Les versions de preview d'un même
+  Worker partagent ses secrets, donc pointeraient sur la base de prod. Elles demandent un Worker séparé (C-15).
+
 ---
 
 ## Partie B — Propositions (P-01 à P-31) — statut PROPOSED
@@ -403,3 +419,4 @@
 | R-33c | Installer `intent` | D-33 | Non retenu pour l'instant (O-24 ouvert) |
 | R-33d | Retirer la procédure `intent` d'AGENTS.md | D-33 | Non retenu pour l'instant (O-24 ouvert) |
 | R-34a | Repo public | D-34 | Choix du porteur |
+| R-35a | Cloudflare Workers Builds (intégration Git du dashboard) | D-35 | N'attend pas la CI, pas de migrations avant le déploiement |

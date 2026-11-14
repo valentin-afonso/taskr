@@ -21,6 +21,8 @@
 | C-11 | Objectif « sécurisé » contre PBKDF2 avec un nombre d'itérations **réduit** pour tenir dans 10 ms CPU (sous la recommandation OWASP). | Objectifs ↔ D-11 | **Tension assumée ?** À confirmer (O-23) | Documenter, ou prévoir Workers Paid si le benchmark l'impose |
 | C-12 | Le plan liste « Hors v1 : … GitHub ». Seul **GitHub OAuth** a été reporté en v2 par le porteur ; l'**intégration GitHub** (commits / PR) n'a jamais été discutée. | Plan ↔ D-04 | Clarification nécessaire | O-25 |
 | C-13 | `AGENTS.md` exige `npm exec --no -- intent list` avant toute tâche substantielle, mais **`intent` n'est pas installé** (« could not determine executable to run »). La commande est aussi en npm alors que le projet doit passer à pnpm. | AGENTS.md ↔ repo | **Dépendance manquante**. Phase 0 faite sans `intent` (D-33). Constat : pnpm 12 signale aussi des « agent skills awaiting approval » (`@tanstack/devtools-vite`, `@tanstack/react-router`, `@tanstack/react-start`, `dotenv`) via `pnpm approve`, non approuvées. | O-24 |
+| C-14 | D-31 nomme la branche Neon de prod `main` ; dans le projet Neon créé le 2026-11-14 (`square-water-21401929`), elle s'appelle **`production`** (nom par défaut de Neon). Même rôle, autre nom. | D-31 ↔ Neon | **Constat**, mineur | Nouvelle entrée D-xx qui acte le nom `production` (D-31 n'est pas modifiée) |
+| C-15 | D-32 prévoit des previews Cloudflare par PR et D-31 les branche sur la base `dev`, mais les versions de preview d'un Worker partagent ses secrets, donc la `DATABASE_URL` de prod. | D-31 / D-32 ↔ runtime Cloudflare | **NON RÉSOLU**, à trancher en phase 10 | Worker séparé (`taskr-preview`) avec ses propres secrets (branche `dev`) |
 
 ## 2. Questions ouvertes (O-xx)
 

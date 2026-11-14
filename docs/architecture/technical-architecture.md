@@ -236,6 +236,7 @@ scripts/seed-template.ts
 | Vitest : tests unitaires + intégration sur la base Neon de dev | VALIDATED | D-32 |
 | Playwright : parcours e2e (démo, kanban, release → changelog) | VALIDATED | D-32 |
 | GitHub Actions ; déploiement automatique sur `main` ; previews Cloudflare par PR | VALIDATED | D-32 |
+| Déploiement prod : job `deploy` (`needs: check`, push sur `main`) → `pnpm db:migrate` (dès qu'une migration existe) → `pnpm run deploy`. **En place** depuis le 2026-11-14. Previews par PR : pas encore (C-15). | VALIDATED | D-35 |
 | Tests de droits prioritaires (`can`, `requireProject`) | VALIDATED (texte de l'option D-32) | D-32 |
 | Intégration CI sur une **branche Neon éphémère** (`neondatabase/create-branch-action`) | PROPOSED (D-32 dit « branche Neon dev ») | P-23, H-20 |
 | Contrôle de la taille du bundle (`wrangler deploy --dry-run`), Lighthouse ≥ 95, suivi du CPU en prod | PROPOSED | P-23 |
