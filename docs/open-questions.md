@@ -2,7 +2,7 @@
 
 > Statuts : voir [INDEX.md](INDEX.md#statuts-utilisés-partout). **Ne pas supprimer** une entrée résolue :
 > la marquer `RÉSOLUE → D-xx (date)`.
-> Dernière revue : 2026-11-14.
+> Dernière revue : 2026-11-14 (après la phase 0).
 
 ## 1. Contradictions et conflits (C-xx)
 
@@ -11,7 +11,7 @@
 | C-01 | Le brief dit « les tasks sont systématiquement attribuées à une version » ; D-01 rend la version optionnelle. | Brief ↔ D-01 | **Résolu par D-01** (validée explicitement, plus récente) | — |
 | C-02 | Le brief prévoit « date de création et date de fin (optionnelle) » ; D-07 ajoute `start_date` et `completed_at`. | Brief ↔ D-07 | **Résolu par D-07** (extension validée) | — |
 | C-03 | Le brief définit l'activité d'un projet comme « tâche réalisée ou modifiée » ; D-16 compte aussi les tasks créées, déplacées et commentées. | Brief ↔ D-16 | **Résolu par D-16** (option validée qui listait explicitement ces cas) | Liste exacte des événements : O-12 |
-| C-04 | La stack demande **pnpm**, mais le repo est sur **npm** (`package-lock.json`, README). | Brief ↔ repo | Constat, à corriger | P-02 (phase 0) |
+| C-04 | La stack demande **pnpm**, mais le repo est sur **npm** (`package-lock.json`, README). | Brief ↔ repo | **RÉSOLU → D-33 (2026-11-14)** : migration vers pnpm faite en phase 0 | — |
 | C-05 | D-15 dit « Cache-Control et **invalidation à chaque release** » ; le plan propose un **TTL de 60 s sans purge** (P-16), parce que le Cache API est local à chaque datacenter. | D-15 ↔ P-16 | **NON RÉSOLU**, décision du porteur requise | TTL court (P-16), ou purge via l'API Cloudflare (nécessite une zone / un domaine) |
 | C-06 | D-15 donne en exemple l'URL publique `/c/$workspace/$project` ; le plan utilise `/changelog/$ws/$KEY`. | D-15 ↔ P-06 | **NON RÉSOLU** (mineur) | Choisir l'une des deux |
 | C-07 | D-20 donne en exemple l'URL de task `/w/acme/p/TSK/tasks/42` ; le plan ouvre le détail via `?task=42` en Sheet. | D-20 ↔ P-06 | **NON RÉSOLU** | Les deux peuvent coexister : route `/tasks/$number` canonique, et Sheet sur le board. À décider. |
@@ -20,7 +20,7 @@
 | C-10 | Plafond de **200 sandboxes** (D-30) × ~2 Mo (H-06) ≈ **400 Mo**, à comparer à un quota possiblement de 0,5 Go. | D-24 / D-30 ↔ H-04 | **Risque**, à mesurer | Mesurer la taille réelle d'une sandbox, puis ajuster le plafond ou le volume du seed |
 | C-11 | Objectif « sécurisé » contre PBKDF2 avec un nombre d'itérations **réduit** pour tenir dans 10 ms CPU (sous la recommandation OWASP). | Objectifs ↔ D-11 | **Tension assumée ?** À confirmer (O-23) | Documenter, ou prévoir Workers Paid si le benchmark l'impose |
 | C-12 | Le plan liste « Hors v1 : … GitHub ». Seul **GitHub OAuth** a été reporté en v2 par le porteur ; l'**intégration GitHub** (commits / PR) n'a jamais été discutée. | Plan ↔ D-04 | Clarification nécessaire | O-25 |
-| C-13 | `AGENTS.md` exige `npm exec --no -- intent list` avant toute tâche substantielle, mais **`intent` n'est pas installé** (« could not determine executable to run »). La commande est aussi en npm alors que le projet doit passer à pnpm. | AGENTS.md ↔ repo | **Dépendance manquante** | O-24 |
+| C-13 | `AGENTS.md` exige `npm exec --no -- intent list` avant toute tâche substantielle, mais **`intent` n'est pas installé** (« could not determine executable to run »). La commande est aussi en npm alors que le projet doit passer à pnpm. | AGENTS.md ↔ repo | **Dépendance manquante**. Phase 0 faite sans `intent` (D-33). Constat : pnpm 12 signale aussi des « agent skills awaiting approval » (`@tanstack/devtools-vite`, `@tanstack/react-router`, `@tanstack/react-start`, `dotenv`) via `pnpm approve`, non approuvées. | O-24 |
 
 ## 2. Questions ouvertes (O-xx)
 
@@ -50,20 +50,20 @@
 | ID | Question | Réf. |
 |---|---|---|
 | O-17 | Prendre un **domaine personnalisé** (payant), nécessaire au cache edge (H-11) et à une URL de showcase propre ? | P-16, C-05 |
-| O-18 | Le repo GitHub sera-t-il **public** (CI gratuite, vitrine) ou privé ? | D-32, H-17 |
+| O-18 | Le repo GitHub sera-t-il **public** (CI gratuite, vitrine) ou privé ? **RÉSOLUE → D-34 (2026-11-14) : privé.** | D-32, H-17 |
 | O-19 | **Business model** : confirmer qu'il n'y en a pas (showcase uniquement) ? | strategy.md |
 | O-20 | **Critères de succès** du showcase (Lighthouse, temps de chargement, couverture de tests…) ? | P-23 |
 | O-21 | Niveau d'**accessibilité** visé (WCAG AA ?) | P-04, P-19 |
 | O-22 | **Monitoring** d'erreurs / **analytics** (Sentry, Cloudflare Web Analytics) ? | — |
 | O-23 | Accepter le compromis PBKDF2 (C-11), ou basculer sur Workers Paid si le benchmark l'exige ? | D-11, P-17 |
-| O-24 | Installer `intent` (et adapter `AGENTS.md` à pnpm), ou retirer la procédure ? | C-13 |
+| O-24 | Installer `intent` (et adapter `AGENTS.md` à pnpm), ou retirer la procédure ? Reportée : la phase 0 a été faite sans (D-33). Piste : les « agent skills » gérés par pnpm 12 (`pnpm approve`) pourraient remplacer `intent`. | C-13 |
 | O-25 | Une **intégration GitHub** (liens commits / PR ↔ `TSK-42`) est-elle envisagée, et pour quand ? | C-12 |
 | O-26 | Trancher C-05, C-06 et C-07 (cache du changelog, URL publique, URL de task). | D-15, D-20, P-06, P-16 |
 
 ### À trancher avant quelle phase
 | Phase (P-22) | Questions bloquantes |
 |---|---|
-| 0 — Scaffold | O-24 (intent), O-18 (repo public, pour la CI) |
+| 0 — Scaffold | ✅ Faite le 2026-11-14 (D-33). O-18 résolue (D-34) ; O-24 reportée. |
 | 1 — Auth / workspaces | O-01, O-04, O-23 (benchmark PBKDF2 : H-03) |
 | 2 — Schéma / droits | O-05, O-06, O-07, O-08, O-09, O-03, C-07 (structure des routes) |
 | 3 — Projets | O-11 |
@@ -95,8 +95,8 @@
 | H-13 | Turnstile gratuit ; plugin captcha de Better-auth compatible Turnstile | D-30 | Doc Better-auth / Cloudflare |
 | H-14 | Les plugins `organization` et `anonymous` couvrent les besoins (invitation avec callback sans effet, lien affiché) | D-02, D-03, D-10 | Doc Better-auth |
 | H-15 | Cron Triggers gratuits ; TanStack Start permet un point d'entrée exportant `scheduled` | P-15 | Doc TanStack Start / Cloudflare |
-| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run` |
-| H-17 | GitHub Actions gratuit sur un repo public ; previews Cloudflare gratuites | D-32 | Doc GitHub / Cloudflare |
+| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run`. Mesure de la phase 0 (`vite build`) : chunk serveur `router` ≈ 296 Ko gzip, `worker-entry` ≈ 167 Ko gzip ; des dialectes SQLite de Better-auth / Kysely sont embarqués (à revoir en phase 1). |
+| H-17 | GitHub Actions gratuit sur un repo public ; previews Cloudflare gratuites. Repo **privé** (D-34) : quota gratuit supposé ≈ 2 000 min/mois. | D-32, D-34 | Doc GitHub / Cloudflare |
 | H-18 | R2 : 10 Go gratuits | Pièces jointes (hors v1) | Doc Cloudflare |
 | H-19 | Drizzle supporte les CTE modifiantes (`$with` + update) | P-11 | Doc Drizzle (sinon `sql` brut) |
 | H-20 | Branches Neon gratuites et instantanées ; `neondatabase/create-branch-action` utilisable en CI | D-31, P-23 | Doc Neon |

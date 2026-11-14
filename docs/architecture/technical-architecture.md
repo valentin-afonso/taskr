@@ -46,6 +46,25 @@ Faits observés en lisant les fichiers. Ce ne sont pas des décisions.
 | Il n'existe pas de `CLAUDE.md`. `AGENTS.md` sert d'instructions d'agent. | — | Pointeur vers `docs/INDEX.md` ajouté dans `AGENTS.md`. |
 | Skills d'agent installés : `.claude/skills/grill-me` (source `mattpocock/skills`, via `skills-lock.json`) et `.claude/skills/grilling`. Leurs fichiers `agents/openai.yaml` sont des métadonnées **OpenAI Codex**, ignorées par Claude Code. | `.claude/skills/*`, `skills-lock.json` | — |
 
+## 2 bis. État du repo après la phase 0 (2026-11-14, D-33)
+
+| Changement | Fichier(s) |
+|---|---|
+| pnpm 12 : `pnpm-lock.yaml` importé depuis `package-lock.json` (supprimé), `packageManager: pnpm@12.18.0`. Les builds autorisés passent de `package.json → pnpm.onlyBuiltDependencies` (plus lu par pnpm 12) à `pnpm-workspace.yaml → allowBuilds`. Champ npm `overrides` retiré. | `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` |
+| Client DB unique : `drizzle({ client: neon(DATABASE_URL), schema })` via `drizzle-orm/neon-http`, erreur explicite si `DATABASE_URL` manque. Schéma vide (plus de `todos`). | `src/db/index.ts`, `src/db/schema.ts` |
+| Supprimés : `src/db.ts`, `neon-vite-plugin.ts`, `db/init.sql`, `public/drizzle.svg` (asset du template, inutilisé), deps `pg`, `@types/pg`, `vite-plugin-neon-new`. | — |
+| `drizzle-kit` en devDependencies. Script `db:push` retiré (D-31 / R-31a), et aussi `db:pull`. | `package.json` |
+| Ajoutés : `zod`, `drizzle-zod` ; en dev : `@biomejs/biome`, `vitest`. | `package.json` |
+| Biome 2 (lint + format ; quotes simples, sans point-virgule ; **Markdown exclu**). `.gitattributes` force LF pour que Biome donne le même résultat sous Windows et en CI. | `biome.json`, `.gitattributes` |
+| Vitest dans une config séparée (Node, sans les plugins Cloudflare / Start), `passWithNoTests` tant qu'il n'y a pas de tests. | `vitest.config.ts` |
+| Scripts : `check`, `check:fix`, `typecheck`, `test`, `test:watch` ; `deploy` passe par pnpm. | `package.json` |
+| CI GitHub Actions (push sur `main` et PR) : install figé, `check`, `typecheck`, `test`, `build`. Node 24. | `.github/workflows/ci.yml` |
+| `wrangler.jsonc` : `name: taskr`. Titre HTML « Taskr ». README réécrit pour Taskr. `.env.example` : `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`. | — |
+| Corrections relevées par les nouveaux outils : erreur `tsc` préexistante dans `drizzle.config.ts` (`url` possiblement `undefined`) ; lint CSS (ordre des `@import`, `background-color` écrasé par `background`) ; `type="button"`. | `drizzle.config.ts`, `src/styles.css`, `src/integrations/better-auth/header-user.tsx` |
+
+Reporté (D-33) : `drizzleAdapter` → phase 1 ; cron + `src/server.ts` → phase 9 ; Playwright → phase 10 ; libs front →
+phase qui les utilise. Non fait : `intent` (C-13, O-24).
+
 ## 3. Runtime Cloudflare : contraintes et hypothèses
 
 | Sujet | Contenu | Statut |
@@ -62,7 +81,7 @@ Faits observés en lisant les fichiers. Ce ne sont pas des décisions.
 
 | Élément | Statut | Réf. |
 |---|---|---|
-| Driver `drizzle-orm/neon-http` (une requête HTTP par query, sans état, utilisable au niveau module). Suppression de `pg`, `@types/pg` et `src/db.ts`. | PROPOSED | P-01 |
+| Driver `drizzle-orm/neon-http` (une requête HTTP par query, sans état, utilisable au niveau module). Suppression de `pg`, `@types/pg` et `src/db.ts`. | VALIDATED, fait en phase 0 | D-33 (P-01) |
 | Atomicité : `neon-http` ne gère pas les transactions interactives → `db.batch([...])` (transaction non interactive) ou une **CTE** quand une instruction dépend du résultat d'une autre. | PROPOSED (mais `db.batch()` est cité dans l'option validée D-21) | P-01, H-09, H-19 |
 | Branches Neon `main` (prod) et `dev` (local + previews). | VALIDATED | D-31 |
 | Migrations générées par `drizzle-kit generate`, versionnées dans `drizzle/`, appliquées par `migrate` en CI avant le déploiement. **Jamais de `db:push` en prod.** | VALIDATED | D-31 |
@@ -75,7 +94,7 @@ Faits observés en lisant les fichiers. Ce ne sont pas des décisions.
 |---|---|---|
 | Email / mot de passe seul, sans vérification d'email (v1) | VALIDATED | D-04 |
 | GitHub OAuth (v2) | VALIDATED (report) | D-04 |
-| `drizzleAdapter` + tables générées par la CLI Better-auth | PROPOSED (nécessaire, cf. §2) | P-02 |
+| `drizzleAdapter` + tables générées par la CLI Better-auth | VALIDATED, **reporté en phase 1** | D-33 (P-02) |
 | Plugin `organization` (workspaces, membres, invitations) | VALIDATED | D-02, D-10 |
 | Invitations : callback `sendInvitationEmail` sans effet, l'UI affiche le lien ; expiration 7 j | VALIDATED | D-10 |
 | Plugin `anonymous` (démo) | VALIDATED | D-03 |
@@ -119,7 +138,7 @@ Faits observés en lisant les fichiers. Ce ne sont pas des décisions.
 
 ### 6.5 Cron (Cloudflare Cron Trigger)
 - Purges : sandboxes de plus de 24 h (D-03), tasks soft-deleted de plus de 30 j (D-22), invitations expirées. **VALIDATED** sur le fond.
-- Fréquence horaire (`0 * * * *`) et point d'entrée custom `src/server.ts` exportant `fetch` + `scheduled`. **PROPOSED** (P-15).
+- Fréquence horaire (`0 * * * *`) et point d'entrée custom `src/server.ts` exportant `fetch` + `scheduled`. **PROPOSED** (P-15). Reporté en phase 9 (D-33).
 
 ### 6.6 Sécurité transverse
 | Mesure | Statut | Réf. |
@@ -222,7 +241,7 @@ scripts/seed-template.ts
 | Contrôle de la taille du bundle (`wrangler deploy --dry-run`), Lighthouse ≥ 95, suivi du CPU en prod | PROPOSED | P-23 |
 
 ## 10. Ordre d'implémentation (PROPOSED, P-22)
-0. Remise au propre du scaffold (P-02) + CI de base (Biome, tsc, Vitest).
+0. Remise au propre du scaffold (P-02) + CI de base (Biome, tsc, Vitest). ✅ **Faite le 2026-11-14** (D-33, §2 bis).
 1. Auth + workspaces + onboarding + invitations + PBKDF2 + Turnstile + rate limit.
 2. Schéma du domaine + migrations + couche d'accès + middlewares + `can()` + **tests de droits**.
 3. Projets : CRUD, membres, colonnes par défaut, tags, versions.
@@ -236,7 +255,7 @@ scripts/seed-template.ts
 
 **Préalable à toute implémentation** : trancher les questions ouvertes de la phase concernée
 ([../open-questions.md](../open-questions.md#à-trancher-avant-quelle-phase)), et respecter la procédure `intent` d'`AGENTS.md`
-(outil actuellement absent, C-13).
+(outil actuellement absent, C-13 ; phase 0 faite sans lui, D-33).
 
 ## 11. Vérification (PROPOSED, P-23)
 - `pnpm biome check`, `pnpm tsc --noEmit`, `pnpm vitest` :

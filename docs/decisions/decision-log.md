@@ -6,6 +6,7 @@
 > Les décisions **D-01 à D-32** correspondent une à une aux questions **Q1 à Q32** posées au porteur. Chacune a été
 > tranchée explicitement par le choix d'une option (ou par une réponse libre, signalée comme telle).
 > Le texte des options choisies fait partie de la décision.
+> Les décisions **D-33 et suivantes** viennent de sessions ultérieures. Leur source est indiquée dans chaque entrée.
 >
 > **Approbation globale** : le 2026-11-14, le porteur a répondu au plan d'architecture complet :
 > « yes and use auto mode mais n'implémente rien pour le moment ». Cette approbation porte sur la **direction
@@ -17,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-32)
+## Partie A — Décisions validées (D-01 à D-34)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -271,7 +272,34 @@
 - **Alternatives** : ✅ Biome, `tsc --noEmit`, Vitest (unitaires + intégration sur la branche Neon dev), Playwright
   (démo, kanban, release → changelog), GitHub Actions, déploiement auto sur `main`, previews Cloudflare par PR, tests
   de droits prioritaires ; R-32a — ESLint + Prettier : REJECTED ; R-32b — pipeline minimal : REJECTED.
-- **Conséquences** : la gratuité de la CI suppose un repo public (H-17, O-18).
+- **Conséquences** : la gratuité de la CI suppose un repo public (H-17, O-18). Repo privé retenu : voir D-34.
+
+### D-33 — Phase 0 : exécution et périmètre
+- **Statut** : VALIDATED (2026-11-14, session [phase 0](../history/2026-11-14-phase-0.md))
+- **Source** : demande explicite du porteur « Ok, tu peux commencer à implémenter la phase V0 du plans
+  d'architecture (Assainir le scaffold) », puis réponses à 3 questions de cadrage.
+- **Contenu** :
+  - **P-01 validée** : driver `drizzle-orm/neon-http`, suppression de `pg`, `@types/pg` et `src/db.ts`. Elle faisait
+    partie de la phase 0 dont l'implémentation a été demandée.
+  - **P-02 validée, amendée** : pnpm, retrait de `vite-plugin-neon-new` / `neon-vite-plugin.ts` / `db/init.sql` /
+    `todos`, `drizzle-kit` en devDependencies, wrangler `name: taskr`. Le `drizzleAdapter` est **reporté en
+    phase 1** (il a besoin des tables d'auth).
+  - CI de base (Biome, `tsc --noEmit`, Vitest) sur GitHub Actions.
+  - **Dépendances** : en V0, seulement l'outillage (Biome, Vitest) plus `zod` et `drizzle-zod`. Chaque bibliothèque
+    front (P-03, P-04, `react-markdown`, `cmdk`, `uuidv7`…) est ajoutée **dans la phase qui l'utilise**.
+  - **Reports** : cron + point d'entrée `src/server.ts` (P-15) → phase 9 (purges de la démo) ; Playwright → phase 10.
+  - **`intent`** : on continue sans l'outil. C-13 / O-24 restent ouverts.
+- **Alternatives** : ✅ outillage seul ; R-33a — installer toutes les libs du plan dès la V0 : REJECTED (dépendances
+  mortes, bundle, H-16). ✅ reporter ; R-33b — adapter, cron et Playwright dès la V0 : REJECTED (adapter sans tables,
+  cron sans tâche). ✅ continuer sans `intent` ; R-33c — installer `intent` : non retenu ; R-33d — retirer la
+  procédure d'AGENTS.md : non retenu.
+- **Conséquences** : P-22 (ordre des phases) reste PROPOSED, mais ses phases 1, 9 et 10 reçoivent les éléments reportés.
+
+### D-34 — Repo GitHub privé
+- **Statut** : VALIDATED (2026-11-14, réponse à O-18, session [phase 0](../history/2026-11-14-phase-0.md))
+- **Alternatives** : ✅ privé ; R-34a — public (CI illimitée, vitrine) : non retenu ; R-34b — pas encore décidé : non retenu.
+- **Conséquences** : la CI GitHub Actions consomme le quota gratuit des repos privés (HYPOTHESIS H-17 : ≈ 2 000 min/mois).
+  À surveiller quand Playwright et les previews arriveront (phase 10). Ne remplace pas D-32 : la CI reste la même.
 
 ---
 
@@ -280,6 +308,8 @@
 > Proposées par Claude (réponses initiales aux 4 questions du brief, puis rédaction du plan). Elles sont incluses
 > dans le plan approuvé globalement, mais **aucune n'a été validée individuellement**. Elles deviennent VALIDATED
 > seulement sur confirmation explicite (nouvelle entrée D-xx).
+>
+> **Promotions** : P-01 → D-33 ; P-02 (amendée) → D-33 (2026-11-14).
 
 | ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
 |---|---|---|---|---|---|
@@ -368,3 +398,8 @@
 | R-31a | `db:push` partout | D-31 | Pas d'historique, risque de perte |
 | R-32a | ESLint + Prettier | D-32 | Plus lent et verbeux |
 | R-32b | Pipeline minimal | D-32 | — |
+| R-33a | Installer toutes les libs du plan dès la phase 0 | D-33 | Dépendances mortes, poids du bundle (H-16) |
+| R-33b | `drizzleAdapter`, cron et Playwright dès la phase 0 | D-33 | Adapter sans tables, cron sans tâche |
+| R-33c | Installer `intent` | D-33 | Non retenu pour l'instant (O-24 ouvert) |
+| R-33d | Retirer la procédure `intent` d'AGENTS.md | D-33 | Non retenu pour l'instant (O-24 ouvert) |
+| R-34a | Repo public | D-34 | Choix du porteur |

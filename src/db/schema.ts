@@ -1,7 +1,3 @@
-import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
-
-export const todos = pgTable('todos', {
-  id: serial().primaryKey(),
-  title: text().notNull(),
-  createdAt: timestamp('created_at').defaultNow(),
-})
+// Drizzle schema. Tables are added from phase 1 on (auth) and phase 2 (domain),
+// see docs/architecture/data-model.md.
+export {}

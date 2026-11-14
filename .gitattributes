@@ -1,0 +1,2 @@
+# Same line endings on Windows and in CI, so Biome's formatter agrees everywhere.
+* text=auto eol=lf

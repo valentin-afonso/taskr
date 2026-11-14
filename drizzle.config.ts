@@ -8,6 +8,7 @@ export default defineConfig({
   schema: './src/db/schema.ts',
   dialect: 'postgresql',
   dbCredentials: {
-    url: process.env.DATABASE_URL,
+    // Only `migrate` / `studio` need it; `generate` works without a database.
+    url: process.env.DATABASE_URL ?? '',
   },
 })
