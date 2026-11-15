@@ -2,10 +2,10 @@
 // trip). Scoped to ctx.projectId (D-48). Server only.
 import { and, asc, eq, gte, isNull, lt, ne, sql } from 'drizzle-orm'
 
-import { todayIn } from '#/features/activity/activity.rules'
 import { startOfDayIn } from '#/features/activity/server/activity'
 import type { ProjectContext } from '#/features/projects/server/project-access'
 import { fillVelocity, velocityStart } from '#/features/stats/stats.rules'
+import { todayIn } from '#/lib/days'
 import { db } from '#/server/db/client'
 import { task, taskEvent, taskStatus, user } from '#/server/db/schema'
 

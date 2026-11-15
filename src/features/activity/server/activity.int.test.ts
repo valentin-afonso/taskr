@@ -3,11 +3,11 @@
 
 import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { activityWindow, addDays, todayIn } from '#/features/activity/activity.rules'
+import { activityWindow } from '#/features/activity/activity.rules'
 import type { ProjectContext } from '#/features/projects/server/project-access'
+import { addDays, todayIn } from '#/lib/days'
 import { createFixtures } from '#/server/db/fixtures'
 import { organization, project } from '#/server/db/schema'
-
 import { findProjectActivity, userActivityQuery } from './activity'
 
 const f = createFixtures()

@@ -42,6 +42,14 @@ export function completionChange(
   return null
 }
 
+// P-28 → D-60: a task cannot end before it starts. One date, or none, is always fine. YYYY-MM-DD strings compare
+// like the dates they write.
+export function datesInOrder(startDate: string | null, dueDate: string | null): boolean {
+  return startDate === null || dueDate === null || startDate <= dueDate
+}
+
+export const datesOrderMessage = 'The start date must be on or before the due date.'
+
 // Sub-task progress bar (D-06, BR-081), computed from counts (P-10: no stored counter).
 export function subtaskProgress(done: number, total: number): number {
   if (total <= 0) return 0

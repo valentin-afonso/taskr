@@ -54,7 +54,7 @@
 | BR-046 | Le changelog publié ne contient donc que des tasks terminées. | VALIDATED | D-21 |
 | BR-047 | Une task d'une version released refuse **toute** modification et tout déplacement ; on peut encore la commenter. Pour corriger, un admin dé-publie la version. | VALIDATED | D-45 (O-09, P-31) |
 | BR-048 | Seule une version **planned** peut être supprimée ; ses tasks reviennent au backlog (`version_id` à NULL). Une version released doit d'abord être dé-publiée. | VALIDATED | D-44 (O-08) |
-| BR-049 | Une version planned peut avoir une date cible (`target_date`), affichée en jalon dans le Gantt. | PROPOSED | P-27 |
+| BR-049 | Une version planned peut avoir une date cible (`target_date`), affichée en jalon dans le Gantt ; un admin la fixe ou la retire tant que la version est planned. Une version released est placée à son jour de release. Fait en phase 8. | VALIDATED | D-60 (P-27) |
 | BR-050 | Pas de versions pre-release (`1.0.0-beta.1`) en v1 : `MAJOR.MINOR.PATCH` uniquement. | VALIDATED | D-46 (O-03) |
 | BR-051 | Seuls les admins du projet gèrent les versions, publication comprise. | VALIDATED | D-17 |
 
@@ -68,7 +68,7 @@
 | BR-063 | Une task attribuée à la version X apparaît dans la section X du changelog si elle est terminée et de type visible. | VALIDATED | brief, D-13 |
 | BR-064 | `type` ∈ enum Conventional Commits. Liste exacte proposée : feat, fix, perf, refactor, chore, docs, style, test, ci. | VALIDATED (principe) / PROPOSED (liste exacte) | D-13, P-26 |
 | BR-065 | Dates : `start_date` et `due_date` **optionnelles**, plus `completed_at` renseignée automatiquement au passage en done. `created_at` reste technique. | VALIDATED | D-07 |
-| BR-066 | `start_date` ≤ `due_date` quand les deux existent. | PROPOSED (non vérifié en phase 4, D-53) | P-28 |
+| BR-066 | `start_date` ≤ `due_date` quand les deux existent. Vérifié par Zod, par le serveur (contre la date enregistrée quand une seule change) et par la contrainte `task_dates_check`. Fait en phase 8. | VALIDATED | D-60 (P-28 en partie) |
 | BR-067 | **Un seul assigné** (nullable). | VALIDATED | D-08 |
 | BR-068 | Chaque task a un **numéro séquentiel par projet**, affiché `KEY-number` (ex. `TSK-42`), alloué de façon atomique. | VALIDATED | D-20 |
 | BR-069 | Description et commentaires en **Markdown**, rendus sans HTML brut. | VALIDATED | D-19 |
@@ -128,12 +128,14 @@
 |---|---|---|---|
 | BR-140 | Les tasks d'un projet s'affichent en **kanban**, **gantt** ou **liste**. | VALIDATED | brief |
 | BR-141 | Gantt : affiche les tasks qui ont des dates ; les autres vont dans une section « non planifiées / Unscheduled ». Les versions apparaissent en jalons. | VALIDATED | D-07 |
-| BR-142 | Gantt : une task avec seulement une `due_date` s'affiche en losange. | PROPOSED | P-05 |
+| BR-142 | Gantt : une task avec seulement une `due_date` s'affiche en losange. | VALIDATED | D-60 (P-05) |
 | BR-143 | Les filtres (statut, type, tag, assigné, version) sont partagés par les trois vues et placés dans l'URL : `/w/$ws/p/$KEY/tasks?view=list&status=…`. Fait pour la liste en phase 4. | VALIDATED | D-52 (P-06 en partie) |
 | BR-144 | Détail d'une task : route canonique `/w/$ws/p/$KEY/tasks/$number` (page complète, lien partageable) **et** Sheet `?task=42` au-dessus du board. | VALIDATED | D-47 (C-07) |
 | BR-145 | Kanban : une colonne par statut, cartes dans l'ordre de leur clé fractionnaire. Un déplacement envoie la colonne et les **voisins** de la carte ; le serveur calcule la clé entre eux (une seule ligne modifiée). Changer de colonne suit BR-104 ; un déplacement dans la colonne n'écrit pas d'événement. Une task verrouillée (D-45) ne se déplace pas. Fait en phase 5. | VALIDATED | D-54 (P-04) |
 | BR-146 | Kanban : 100 cartes par colonne, puis un bouton « Load more » (par 100, jusqu'à 2 000). | VALIDATED | D-54 (P-04) |
 | BR-147 | Kanban accessible (WCAG AA) : déplacement au clavier depuis la poignée de la carte, annonces pour lecteur d'écran, menu « Move up / Move down / Move to… » comme alternative au glisser. | VALIDATED | D-54 (O-21 en partie) |
+| BR-148 | Gantt : une task avec seulement une `start_date` s'affiche en **barre d'un jour** « ouverte » ; l'étirer vers la droite lui donne une échéance. | VALIDATED | D-60 |
+| BR-149 | Gantt : zooms jour, semaine (par défaut) et mois, dans l'URL (`?zoom=`). Glisser une barre la déplace, glisser ses bords change le début ou l'échéance, sans jamais croiser (BR-066) ; au clavier, flèches = déplacer d'un jour, Maj + flèches = échéance. Une task verrouillée (D-45) ne bouge pas. Les jalons ne sont pas filtrés. Fait en phase 8. | VALIDATED | D-60, D-61 |
 
 ## 8. Grids de contribution
 

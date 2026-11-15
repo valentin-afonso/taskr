@@ -3,6 +3,7 @@ import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { TasksPage } from '#/features/tasks/components/tasks-page'
 import {
   boardQuery,
+  ganttQuery,
   taskListQuery,
   taskOptionsQuery,
   taskQuery,
@@ -12,7 +13,8 @@ import { filtersOf, taskSearchSchema } from '#/features/tasks/task.schemas'
 const authedRoute = getRouteApi('/_authed')
 const projectRoute = getRouteApi('/_authed/w/$workspace/p/$project')
 
-// /w/$ws/p/$KEY/tasks?view=kanban&status=…&task=42 (P-06 → D-52, D-54; Sheet ?task=42, D-47).
+// /w/$ws/p/$KEY/tasks?view=kanban&status=…&task=42 (P-06 → D-52, D-54; Sheet ?task=42, D-47);
+// ?view=gantt&zoom=day|month (D-60; the zoom is not a loader dependency: the data does not depend on it).
 export const Route = createFileRoute('/_authed/w/$workspace/p/$project/tasks/')({
   validateSearch: taskSearchSchema,
   loaderDeps: ({ search }) => ({
@@ -28,7 +30,9 @@ export const Route = createFileRoute('/_authed/w/$workspace/p/$project/tasks/')(
       context.queryClient.ensureQueryData(taskOptionsQuery(ref)),
       deps.view === 'kanban'
         ? context.queryClient.ensureQueryData(boardQuery(ref, deps.filters))
-        : context.queryClient.ensureQueryData(taskListQuery(ref, deps.filters)),
+        : deps.view === 'gantt'
+          ? context.queryClient.ensureQueryData(ganttQuery(ref, deps.filters))
+          : context.queryClient.ensureQueryData(taskListQuery(ref, deps.filters)),
     ])
   },
   head: () => ({ meta: [{ title: 'Tasks · Taskr' }] }),

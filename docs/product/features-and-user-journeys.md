@@ -23,7 +23,7 @@
 | F-14 | Soft delete des tasks avec « Annuler » ; purge à 30 j | v1 | VALIDATED | D-22 |
 | F-15 | Vue **Kanban** (drag & drop) | v1 | VALIDATED (fonction ; implémentation D-54, faite en phase 5) | brief, D-54 |
 | F-16 | Vue **Liste** (tri, groupement, édition inline) | v1 | VALIDATED (fonction) / PROPOSED (détails P-03) | brief |
-| F-17 | Vue **Gantt** (start → due, jalons de version, section « Unscheduled ») | v1 | VALIDATED (fonction, D-07) / PROPOSED (implémentation P-05) | brief, D-07 |
+| F-17 | Vue **Gantt** (start → due, jalons de version, section « Unscheduled ») ; fait en phase 8 | v1 | VALIDATED | brief, D-07, D-60, D-61 |
 | F-18 | Filtres partagés entre les trois vues | v1 | PROPOSED | P-06 |
 | F-19 | Changelog privé du projet (versions released + section « Upcoming ») | v1 | VALIDATED (fait en phase 6) | brief, D-13, D-14 |
 | F-20 | Changelog public (interrupteur par projet, désactivé par défaut ; versions released seulement) | v1 | VALIDATED (fait en phase 6) | D-15, D-56 |

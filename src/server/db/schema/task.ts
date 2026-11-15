@@ -2,6 +2,7 @@
 import { sql } from 'drizzle-orm'
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -64,6 +65,8 @@ export const task = pgTable(
     index('task_status_id_idx').on(t.statusId),
     index('task_version_id_idx').on(t.versionId),
     index('task_assignee_id_idx').on(t.assigneeId),
+    // P-28 → D-60: a task cannot end before it starts.
+    check('task_dates_check', sql`${t.startDate} <= ${t.dueDate}`),
   ],
 )
 

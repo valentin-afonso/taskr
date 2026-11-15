@@ -1,7 +1,7 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Columns3, List, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { ChartGantt, Columns3, List, Plus } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 
 import { NativeSelect } from '#/components/native-select'
 import { Button } from '#/components/ui/button'
@@ -19,16 +19,22 @@ import { KanbanBoard } from '#/features/tasks/components/kanban/kanban-board'
 import { TaskDetail } from '#/features/tasks/components/task-detail'
 import { TaskFiltersBar } from '#/features/tasks/components/task-filters'
 import { type TaskGrouping, TaskTable } from '#/features/tasks/components/task-table'
+import { defaultGanttZoom } from '#/features/tasks/gantt.rules'
 import type { TaskOptions } from '#/features/tasks/task.functions'
 import { taskListQuery, taskOptionsQuery, taskQuery } from '#/features/tasks/task.queries'
 import { formatTaskKey } from '#/features/tasks/task.rules'
 import { filtersOf, type TaskSearch, type TaskView, taskViews } from '#/features/tasks/task.schemas'
 
-const viewLabels: Record<TaskView, string> = { list: 'List', kanban: 'Board' }
-const viewIcons: Record<TaskView, typeof List> = { list: List, kanban: Columns3 }
+const viewLabels: Record<TaskView, string> = { list: 'List', kanban: 'Board', gantt: 'Gantt' }
+const viewIcons: Record<TaskView, typeof List> = { list: List, kanban: Columns3, gantt: ChartGantt }
 
-// Tasks of the project (J-05): list and kanban views sharing the filters of the URL (P-06 → D-52, BR-143),
-// creation, and the detail in a Sheet (?task=42, D-47). The Gantt view comes in phase 8.
+// Loaded on demand (P-24): the list and the board do not download the Gantt.
+const GanttView = lazy(() =>
+  import('#/features/tasks/components/gantt/gantt-view').then((m) => ({ default: m.GanttView })),
+)
+
+// Tasks of the project (J-05): list, kanban and Gantt views sharing the filters of the URL (P-06 → D-52, BR-143),
+// creation, and the detail in a Sheet (?task=42, D-47).
 export function TasksPage({
   projectRef,
   projectKey,
@@ -57,7 +63,9 @@ export function TasksPage({
         <TaskFiltersBar
           options={options}
           filters={filtersOf(search)}
-          onChange={(filters) => onSearchChange({ ...filters, view: search.view })}
+          onChange={(filters) =>
+            onSearchChange({ ...filters, view: search.view, zoom: search.zoom })
+          }
         />
         <div className="flex items-center gap-2">
           <fieldset className="flex rounded-md border p-0.5">
@@ -72,7 +80,13 @@ export function TasksPage({
                   aria-pressed={view === v}
                   className="h-7"
                   // The list is the default view: no parameter in its URL.
-                  onClick={() => onSearchChange({ ...search, view: v === 'list' ? undefined : v })}
+                  onClick={() =>
+                    onSearchChange({
+                      ...search,
+                      view: v === 'list' ? undefined : v,
+                      zoom: v === 'gantt' ? search.zoom : undefined,
+                    })
+                  }
                 >
                   <Icon aria-hidden />
                   {viewLabels[v]}
@@ -131,6 +145,23 @@ export function TasksPage({
               : undefined
           }
         />
+      ) : view === 'gantt' ? (
+        <Suspense
+          fallback={<p className="py-10 text-center text-sm text-muted-foreground">Loading…</p>}
+        >
+          <GanttView
+            projectRef={projectRef}
+            projectKey={projectKey}
+            options={options}
+            search={search}
+            canEdit={can(myRole, 'task.update')}
+            // The week is the default zoom: no parameter in its URL.
+            onZoomChange={(zoom) =>
+              onSearchChange({ ...search, zoom: zoom === defaultGanttZoom ? undefined : zoom })
+            }
+            onOpen={(number) => onSearchChange({ ...search, task: number })}
+          />
+        </Suspense>
       ) : (
         <TaskListView
           projectRef={projectRef}

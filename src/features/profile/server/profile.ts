@@ -2,12 +2,13 @@
 import { and, eq, exists, isNull, type SQL, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 
-import { activityOf, activityWindow, todayIn } from '#/features/activity/activity.rules'
+import { activityOf, activityWindow } from '#/features/activity/activity.rules'
 import { userActivityQuery } from '#/features/activity/server/activity'
 import { groupByWorkspace, isKnownFilter, normalizeFilter } from '#/features/profile/profile.rules'
 import type { GetProfileInput } from '#/features/profile/profile.schemas'
 import { viewerProjectList } from '#/features/projects/server/project-access'
 import { fail } from '#/lib/action-result'
+import { todayIn } from '#/lib/days'
 import { db } from '#/server/db/client'
 import { member, organization, project, user } from '#/server/db/schema'
 

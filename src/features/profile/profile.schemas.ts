@@ -1,10 +1,10 @@
 // Profile schemas, shared by the profile route (search params), the time zone form and the server functions.
 import { z } from 'zod'
 
-import { isTimeZone } from '#/features/activity/activity.rules'
 import { projectKeySchema } from '#/features/projects/project.schemas'
 import { userIdSchema } from '#/features/tasks/task.schemas'
 import { workspaceSlugSchema } from '#/features/workspaces/workspace.schemas'
+import { isTimeZone } from '#/lib/days'
 
 // IANA name (Europe/Paris). The server also checks that Postgres knows it before saving it.
 export const timeZoneSchema = z.string().min(1).max(64).refine(isTimeZone, 'Unknown time zone')

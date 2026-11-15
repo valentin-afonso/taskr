@@ -11,10 +11,9 @@ import {
   type ActivityWindow,
   activityOf,
   activityWindow,
-  type Day,
-  todayIn,
 } from '#/features/activity/activity.rules'
 import { type ProjectContext, viewerProjectIds } from '#/features/projects/server/project-access'
+import { type Day, todayIn } from '#/lib/days'
 import { db } from '#/server/db/client'
 import { taskEvent } from '#/server/db/schema'
 

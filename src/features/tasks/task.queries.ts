@@ -5,7 +5,13 @@ import { queryOptions } from '@tanstack/react-query'
 import type { ProjectRef } from '#/features/projects/project.schemas'
 import { listComments } from '#/features/tasks/comment.functions'
 import type { BoardLimits } from '#/features/tasks/kanban.rules'
-import { getBoard, getTask, getTaskOptions, listTasks } from '#/features/tasks/task.functions'
+import {
+  getBoard,
+  getGantt,
+  getTask,
+  getTaskOptions,
+  listTasks,
+} from '#/features/tasks/task.functions'
 import type { TaskFilters } from '#/features/tasks/task.schemas'
 
 const projectKey = (ref: ProjectRef) => ['project', ref.workspace, ref.project] as const
@@ -18,6 +24,9 @@ export const taskKeys = {
   boards: (ref: ProjectRef) => [...taskKeys.all(ref), 'board'] as const,
   board: (ref: ProjectRef, filters: TaskFilters, limits: BoardLimits) =>
     [...taskKeys.boards(ref), filters, limits] as const,
+  // Every Gantt of the project (any filters): updated optimistically when a bar is dragged.
+  gantts: (ref: ProjectRef) => [...taskKeys.all(ref), 'gantt'] as const,
+  gantt: (ref: ProjectRef, filters: TaskFilters) => [...taskKeys.gantts(ref), filters] as const,
   detail: (ref: ProjectRef, number: number) => [...taskKeys.all(ref), 'detail', number] as const,
   comments: (ref: ProjectRef, taskId: string) =>
     [...taskKeys.all(ref), 'comments', taskId] as const,
@@ -44,6 +53,12 @@ export const boardQuery = (ref: ProjectRef, filters: TaskFilters, limits: BoardL
   queryOptions({
     queryKey: taskKeys.board(ref, filters, limits),
     queryFn: () => getBoard({ data: { ...refOf(ref), ...filters, limits } }),
+  })
+
+export const ganttQuery = (ref: ProjectRef, filters: TaskFilters) =>
+  queryOptions({
+    queryKey: taskKeys.gantt(ref, filters),
+    queryFn: () => getGantt({ data: { ...refOf(ref), ...filters } }),
   })
 
 export const taskQuery = (ref: ProjectRef, number: number) =>

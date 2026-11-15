@@ -36,6 +36,13 @@
       "when": 1794762821806,
       "tag": "0004_user_timezone",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794765163190,
+      "tag": "0005_gantt",
+      "breakpoints": true
     }
   ]
 }

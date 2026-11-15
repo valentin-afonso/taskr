@@ -1,5 +1,5 @@
 // Project statistics (D-28, BR-180 to BR-183): pure functions shared by the server and the overview page.
-import { addDays, type Day, mondayOf } from '#/features/activity/activity.rules'
+import { addDays, type Day, mondayOf } from '#/lib/days'
 
 // Velocity: tasks completed per week over the last 12 weeks, this one included (BR-182).
 export const velocityWeeks = 12

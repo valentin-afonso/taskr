@@ -4,10 +4,10 @@ import {
   type Activity,
   type ActivityLevel,
   buildActivityGrid,
-  formatDay,
   type GridCell,
   gridWeeks,
 } from '#/features/activity/activity.rules'
+import { formatDay } from '#/lib/days'
 import { cn } from '#/lib/utils'
 
 // One hue, light to dark (P-19: 5 levels). Level 0 is a neutral "nothing". Ramps checked for contrast against the

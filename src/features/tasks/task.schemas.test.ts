@@ -54,6 +54,18 @@ describe('updateTaskSchema', () => {
       true,
     )
   })
+
+  it('refuses a start after the due date when both are sent (P-28 → D-60)', () => {
+    const dates = (startDate: string, dueDate: string) =>
+      updateTaskSchema.safeParse({ taskId: uuid, changes: { startDate, dueDate } }).success
+    expect(dates('2026-11-20', '2026-11-10')).toBe(false)
+    expect(dates('2026-11-10', '2026-11-10')).toBe(true)
+    const base = { title: 'ok', type: 'feat', statusId: uuid, versionId: null, assigneeId: null }
+    expect(
+      createTaskSchema.safeParse({ ...base, startDate: '2026-11-20', dueDate: '2026-11-10' })
+        .success,
+    ).toBe(false)
+  })
 })
 
 describe('taskSearchSchema (P-06)', () => {
@@ -66,9 +78,17 @@ describe('taskSearchSchema (P-06)', () => {
         assignee: 'none',
         version: 'backlog',
         task: '42',
-        view: 'gantt',
+        view: 'timeline',
+        zoom: 'year',
       }),
     ).toEqual({ status: uuid, assignee: 'none', version: 'backlog', task: 42 })
+  })
+
+  it('keeps the Gantt view and its zoom (D-60)', () => {
+    expect(taskSearchSchema.parse({ view: 'gantt', zoom: 'month' })).toEqual({
+      view: 'gantt',
+      zoom: 'month',
+    })
   })
 
   it('extracts the filters', () => {

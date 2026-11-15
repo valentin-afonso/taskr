@@ -1,10 +1,10 @@
 import { notFound } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { timeZoneOrUtc } from '#/features/activity/activity.rules'
 import { authMiddleware } from '#/features/auth/auth.middleware'
 import { getProfileSchema, updateTimeZoneSchema } from '#/features/profile/profile.schemas'
 import { findProfile, saveTimeZone } from '#/features/profile/server/profile'
+import { timeZoneOrUtc } from '#/lib/days'
 
 // Profile page /u/$userId (F-26): 404 when it does not exist or is not visible to the viewer (O-15 → D-58).
 export const getProfile = createServerFn({ method: 'GET' })

@@ -7,6 +7,7 @@ import {
   dropVersion,
   editVersion,
   editVersionNotes,
+  editVersionTargetDate,
   findReleasePreview,
   findVersions,
   releaseVersion as release,
@@ -20,6 +21,7 @@ import {
   unreleaseVersionSchema,
   updateVersionNotesSchema,
   updateVersionSchema,
+  updateVersionTargetDateSchema,
 } from '#/features/versions/version.schemas'
 
 // Every project member sees the versions; only admins manage them, release included (D-17, BR-051).
@@ -51,6 +53,14 @@ export const updateVersionNotes = createServerFn({ method: 'POST' })
   .handler(({ context, data }) => {
     assertCan(context.project.role, 'version.manage')
     return editVersionNotes(context.project, data.versionId, data.notes)
+  })
+
+export const updateVersionTargetDate = createServerFn({ method: 'POST' })
+  .middleware([projectMiddleware])
+  .validator(updateVersionTargetDateSchema)
+  .handler(({ context, data }) => {
+    assertCan(context.project.role, 'version.manage')
+    return editVersionTargetDate(context.project, data.versionId, data.targetDate)
   })
 
 export const deleteVersion = createServerFn({ method: 'POST' })

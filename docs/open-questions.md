@@ -105,19 +105,19 @@
 | H-19 | Drizzle supporte les CTE modifiantes (`$with` + update) | P-11 | Doc Drizzle (sinon `sql` brut) |
 | H-20 | Branches Neon gratuites et instantanées ; `neondatabase/create-branch-action` utilisable en CI | D-31, P-23 | Doc Neon |
 | H-21 | Public cible = recruteurs / devs internationaux | D-26, positionnement | Confirmation du porteur |
-| H-22 | Les libs de Gantt existantes sont lourdes ou sous licence GPL | P-05 | Comparatif (SVAR, frappe-gantt, dhtmlx…) |
+| H-22 | Les libs de Gantt existantes sont lourdes ou sous licence GPL | P-05 | Comparatif (SVAR, frappe-gantt, dhtmlx…). **Close (2026-11-15, D-60)** : en partie fausse (frappe-gantt et SVAR React Gantt sont MIT) ; le Gantt maison est choisi pour l'intégration, pas pour la licence. |
 | H-23 | Le seed par PL/pgSQL coûte moins de CPU Worker qu'une génération dans le Worker | P-14 | Mesure |
 
 ## 4. Ce qui attend la validation du porteur (synthèse)
 
 1. **Conflits non résolus** : C-08 (purge et grids, avant la phase 9), C-16 (invitations liées à un email). C-05 et C-06 tranchées le 2026-11-15 (D-56).
 2. **Propositions P-01 à P-31** : approuvées globalement, mais non validées une à une. Les plus structurantes à confirmer :
-   P-05 (Gantt maison), P-06 (routes), P-07 (uuid v7), P-09 (`task_event` sans FK), P-14 (clonage SQL de la démo),
-   P-26 (liste des types), P-28 (contraintes ; seul le format de la clé est appliqué, en Zod, D-51),
+   P-06 (routes), P-07 (uuid v7), P-09 (`task_event` sans FK), P-14 (clonage SQL de la démo),
+   P-26 (liste des types), P-28 (contraintes ; le format de la clé est appliqué en Zod, D-51, et start ≤ due est validé, D-60),
    **P-32** (transfert et catégorie des colonnes, implémentée en phase 3), et les choix de la phase 4 listés dans
    [history/2026-11-15-phase-4.md](history/2026-11-15-phase-4.md). Tranchées le 2026-11-15 : P-12 (D-48),
-   P-30 (D-44), P-31 (D-45), P-04 et P-06 en partie (D-50), P-03 et P-06 en partie (D-52), P-04 en entier (D-54), P-16 (D-56).
-   Choix des phases 5, 6 et 7 à valider : [history/2026-11-15-phase-5.md](history/2026-11-15-phase-5.md), [history/2026-11-15-phase-6.md](history/2026-11-15-phase-6.md), [history/2026-11-15-phase-7.md](history/2026-11-15-phase-7.md).
+   P-30 (D-44), P-31 (D-45), P-04 et P-06 en partie (D-50), P-03 et P-06 en partie (D-52), P-04 en entier (D-54), P-16 (D-56), P-05 et P-27 (D-60).
+   Choix des phases 5, 6, 7 et 8 à valider : [history/2026-11-15-phase-5.md](history/2026-11-15-phase-5.md), [history/2026-11-15-phase-6.md](history/2026-11-15-phase-6.md), [history/2026-11-15-phase-7.md](history/2026-11-15-phase-7.md), [history/2026-11-15-phase-8.md](history/2026-11-15-phase-8.md).
 3. **Questions de règles métier** encore ouvertes : O-02 (O-10 tranchée, D-56 ; O-12 à O-15 tranchées, D-58).
 4. **Questions de stratégie** O-18 à O-25 (O-17 tranchée pour l'instant, D-56).
 5. **Hypothèses** H-01 à H-23 (vérification factuelle, pas une décision).

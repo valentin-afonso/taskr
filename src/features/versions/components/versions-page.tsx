@@ -13,6 +13,7 @@ import type { ProjectRef } from '#/features/projects/project.schemas'
 import { ReleaseDialog } from '#/features/versions/components/release-dialog'
 import { VersionNotesForm } from '#/features/versions/components/version-notes-form'
 import { VersionProgress } from '#/features/versions/components/version-progress'
+import { VersionTargetDateForm } from '#/features/versions/components/version-target-date-form'
 import {
   createVersion,
   deleteVersion,
@@ -22,9 +23,10 @@ import {
 } from '#/features/versions/version.functions'
 import { suggestNextVersion } from '#/features/versions/version.rules'
 import { semverSchema } from '#/features/versions/version.schemas'
+import { formatMediumDay } from '#/lib/days'
 import { useAction } from '#/lib/use-action'
 
-type Mode = { id: string; kind: 'edit' | 'delete' | 'notes' | 'unrelease' } | null
+type Mode = { id: string; kind: 'edit' | 'delete' | 'notes' | 'target' | 'unrelease' } | null
 
 // Versions of the project, highest first (D-14). Admins create, renumber, annotate and delete planned versions
 // (D-44, D-56, BR-051), release them (D-21) and unrelease them (BR-044). A released version is locked.
@@ -118,6 +120,13 @@ export function VersionsPage({
                               <Button
                                 variant="ghost"
                                 size="sm"
+                                onClick={() => setMode({ id: v.id, kind: 'target' })}
+                              >
+                                Target date
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
                                 onClick={() => setMode({ id: v.id, kind: 'edit' })}
                               >
                                 Rename
@@ -154,6 +163,13 @@ export function VersionsPage({
                       The version becomes planned again: its tasks and notes can change, and it
                       leaves the public changelog until it is released again.
                     </p>
+                  ) : null}
+                  {isMode(v, 'target') ? (
+                    <VersionTargetDateForm
+                      projectRef={projectRef}
+                      version={v}
+                      onDone={() => setMode(null)}
+                    />
                   ) : null}
                   {isMode(v, 'notes') ? (
                     <VersionNotesForm
@@ -203,7 +219,10 @@ function StatusBadge({ version }: { version: VersionRow }) {
     )
   }
   return (
-    <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">Planned</span>
+    <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
+      Planned
+      {version.targetDate ? ` · target ${formatMediumDay(version.targetDate)}` : null}
+    </span>
   )
 }
 

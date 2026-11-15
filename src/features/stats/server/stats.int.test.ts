@@ -2,12 +2,11 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { addDays, mondayOf, todayIn } from '#/features/activity/activity.rules'
 import type { ProjectContext } from '#/features/projects/server/project-access'
+import { addDays, mondayOf, todayIn } from '#/lib/days'
 import { db } from '#/server/db/client'
 import { createFixtures } from '#/server/db/fixtures'
 import { task } from '#/server/db/schema'
-
 import { findProjectStats } from './stats'
 
 const f = createFixtures()

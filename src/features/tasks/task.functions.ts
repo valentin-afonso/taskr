@@ -6,6 +6,7 @@ import { assertCan } from '#/features/projects/project.rules'
 import { findProjectMembers } from '#/features/projects/server/project-members'
 import { findStatuses } from '#/features/statuses/server/statuses'
 import { findTags } from '#/features/tags/server/tags'
+import { findGantt } from '#/features/tasks/server/gantt'
 import {
   addTask,
   editTask,
@@ -26,6 +27,7 @@ import {
   updateTaskSchema,
 } from '#/features/tasks/task.schemas'
 import { findVersions } from '#/features/versions/server/versions'
+import { timeZoneOrUtc } from '#/lib/days'
 
 // What the task views need besides the tasks: columns, versions, tags and people, in one request.
 export const getTaskOptions = createServerFn({ method: 'GET' })
@@ -70,6 +72,17 @@ export const getBoard = createServerFn({ method: 'GET' })
   })
 
 export type Board = Awaited<ReturnType<typeof getBoard>>
+
+// Gantt view (F-17, P-05 → D-60): dated tasks, unscheduled ones and version milestones, in the viewer's time zone
+// (D-23). Dates are changed with updateTask, like in the task detail.
+export const getGantt = createServerFn({ method: 'GET' })
+  .middleware([projectMiddleware])
+  .validator(taskFiltersSchema)
+  .handler(({ context, data }) =>
+    findGantt(context.project, data, timeZoneOrUtc(context.session.user.timezone)),
+  )
+
+export type Gantt = Awaited<ReturnType<typeof getGantt>>
 
 // Drag and drop or card menu: anyone who can edit tasks can move them (D-17).
 export const moveTask = createServerFn({ method: 'POST' })

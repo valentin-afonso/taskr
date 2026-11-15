@@ -21,6 +21,8 @@ import type { StatusCategory } from '#/features/statuses/status.rules'
 import { type BoardLimits, boardColumnLimit } from '#/features/tasks/kanban.rules'
 import {
   completionChange,
+  datesInOrder,
+  datesOrderMessage,
   diffTask,
   isTaskLocked,
   lockedTaskMessage,
@@ -61,7 +63,7 @@ const tagIdsOfTask = sql<string[]>`coalesce((${db
   .from(taskTag)
   .where(eq(taskTag.taskId, task.id))}), '[]'::jsonb)`
 
-const listColumns = {
+export const listColumns = {
   id: task.id,
   number: task.number,
   title: task.title,
@@ -80,8 +82,8 @@ const listColumns = {
   subtaskDone: db.$count(subtask, and(eq(subtask.taskId, task.id), eq(subtask.done, true))),
 }
 
-// Live tasks of the project matching the filters (P-06): shared by the list and the board.
-function filterConditions(ctx: ProjectContext, filters: TaskFilters): SQL | undefined {
+// Live tasks of the project matching the filters (P-06): shared by the list, the board and the Gantt.
+export function filterConditions(ctx: ProjectContext, filters: TaskFilters): SQL | undefined {
   return and(
     eq(task.projectId, ctx.projectId),
     isNull(task.deletedAt),
@@ -395,6 +397,15 @@ export async function editTask(ctx: ProjectContext, input: UpdateTaskInput) {
 
   const { changed, events } = diffTask(current, input.changes)
   if (events.length === 0) return { ok: true as const }
+  // P-28 → D-60, against the stored date when only one changes (the database check is the last guard).
+  if (
+    !datesInOrder(
+      changed.startDate !== undefined ? changed.startDate : current.startDate,
+      changed.dueDate !== undefined ? changed.dueDate : current.dueDate,
+    )
+  ) {
+    return fail(datesOrderMessage)
+  }
 
   const refs = await checkReferences(ctx, {
     statusId: changed.statusId,

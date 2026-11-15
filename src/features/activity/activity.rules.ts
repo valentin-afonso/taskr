@@ -1,53 +1,6 @@
 // Contribution grids (D-16, D-08, D-12, D-23): pure functions shared by the server (window of the query) and the
-// client (layout of the grid). Days are calendar days in the viewer's time zone, written YYYY-MM-DD; the arithmetic
-// below works on them as UTC dates, so no time zone or daylight saving time can shift them.
-
-export type Day = string
-
-export const dayPattern = /^\d{4}-\d{2}-\d{2}$/
-
-const asDate = (day: Day) => new Date(`${day}T00:00:00Z`)
-
-export function addDays(day: Day, days: number): Day {
-  const date = asDate(day)
-  date.setUTCDate(date.getUTCDate() + days)
-  return date.toISOString().slice(0, 10)
-}
-
-// Weeks start on Monday (ISO 8601), like the velocity weeks of Postgres' date_trunc('week', …): 0 = Monday.
-export function weekdayOf(day: Day): number {
-  return (asDate(day).getUTCDay() + 6) % 7
-}
-
-export function mondayOf(day: Day): Day {
-  return addDays(day, -weekdayOf(day))
-}
-
-// Today's date in a time zone (D-23). Throws on an unknown time zone: callers pass a validated one.
-export function todayIn(timeZone: string, now: Date = new Date()): Day {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now)
-  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
-  return `${part('year')}-${part('month')}-${part('day')}`
-}
-
-export function isTimeZone(value: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: value })
-    return true
-  } catch {
-    return false
-  }
-}
-
-// The viewer's time zone (D-23), UTC until the browser has reported it.
-export function timeZoneOrUtc(value: string | null | undefined): string {
-  return value && isTimeZone(value) ? value : 'UTC'
-}
+// client (layout of the grid). Days are calendar days in the viewer's time zone (YYYY-MM-DD, see #/lib/days).
+import { addDays, type Day, formatMonth, mondayOf } from '#/lib/days'
 
 // O-14 → D-58: one rolling year, as 53 week columns (P-19). The first column is the Monday 52 weeks before this
 // week's Monday, the last one is this week, cut at today: 365 to 371 days.
@@ -92,8 +45,6 @@ export type ActivityGrid = {
   months: { week: number; label: string }[]
 }
 
-const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' })
-
 export function buildActivityGrid(activity: Activity): ActivityGrid {
   const counts = new Map(activity.days.map((d) => [d.day, d.count]))
   const levelOf = activityLevels(activity.days.map((d) => d.count))
@@ -119,30 +70,11 @@ export function buildActivityGrid(activity: Activity): ActivityGrid {
       w === 0
         ? monday
         : Array.from({ length: 7 }, (_, d) => addDays(monday, d)).find((day) => day.endsWith('-01'))
-    if (labelled) months.push({ week: w, label: monthFormat.format(asDate(labelled)) })
+    if (labelled) months.push({ week: w, label: formatMonth(labelled) })
   }
   // The first column's label would overlap the next one when a month starts right after it.
   if (months.length > 1 && months[1].week - months[0].week < 3 && months[0].week === 0) {
     months.shift()
   }
   return { weeks, months }
-}
-
-// "Nov 9": axis labels and due dates.
-export function formatShortDay(day: Day): string {
-  return asDate(day).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
-}
-
-export function formatDay(day: Day): string {
-  return asDate(day).toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
 }

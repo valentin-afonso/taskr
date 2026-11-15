@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   completionChange,
+  datesInOrder,
   describeTaskEvent,
   diffTask,
   formatTaskKey,
@@ -154,5 +155,15 @@ describe('describeTaskEvent', () => {
     expect(describeTaskEvent(event('assigned', 'assignee', null, 'u-gone'), lookup)).toBe(
       'assigned it to a former member',
     )
+  })
+})
+
+describe('datesInOrder (P-28 → D-60)', () => {
+  it('accepts one date, none, or a start on or before the due date', () => {
+    expect(datesInOrder(null, null)).toBe(true)
+    expect(datesInOrder('2026-11-20', null)).toBe(true)
+    expect(datesInOrder(null, '2026-11-20')).toBe(true)
+    expect(datesInOrder('2026-11-20', '2026-11-20')).toBe(true)
+    expect(datesInOrder('2026-11-21', '2026-11-20')).toBe(false)
   })
 })

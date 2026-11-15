@@ -89,7 +89,7 @@ Suppression d'une colonne qui contient des tasks : transfert d'abord (D-43), RES
 | status | enum `planned` / `released` | VALIDATED D-14 |
 | released_at | timestamptz null ; remis à NULL par la dé-publication (BR-044) | VALIDATED D-14 |
 | notes | text NOT NULL DEFAULT '' : notes de release en Markdown, ≤ 10 000 caractères (Zod), verrouillées avec la version released | VALIDATED D-56. **Fait** (phase 6). |
-| target_date | date null (jalon du Gantt pour les versions planned) | PROPOSED P-27. **Pas encore créée** (phase 8). |
+| target_date | date null (jalon du Gantt pour les versions planned) | VALIDATED D-60 (P-27). **Fait** (migration `0005_gantt`). |
 Pas de pre-release (`-beta.1`) en v1 : VALIDATED D-46. Seule une version planned peut être supprimée (D-44).
 
 ### 2.6 `tag`
@@ -112,7 +112,7 @@ Pas de pre-release (`-beta.1`) en v1 : VALIDATED D-46. Seule une version planned
 | version_id | → `version`, **nullable**, ON DELETE SET NULL | VALIDATED (nullable D-01, set null D-44) |
 | assignee_id | → `user`, nullable, ON DELETE SET NULL ; remis à NULL par trigger quand l'assigné perd l'accès au projet | VALIDATED (1 assigné D-08, désassignation D-42) |
 | created_by | → `user` | PROPOSED (nécessaire pour « supprimer ses tasks », D-17) |
-| start_date, due_date | date null ; check (start_date ≤ due_date) | VALIDATED D-07 / PROPOSED (check P-28). **Fait** : sans le check. |
+| start_date, due_date | date null ; check `task_dates_check` (start_date ≤ due_date) | VALIDATED D-07 / D-60 (check). **Fait** (check ajouté en phase 8, migration `0005_gantt`). |
 | completed_at | timestamptz null, renseignée automatiquement | VALIDATED D-07 |
 | deleted_at | timestamptz null (soft delete) | VALIDATED D-22 |
 | created_at, updated_at | timestamptz | VALIDATED (created_at, brief) |

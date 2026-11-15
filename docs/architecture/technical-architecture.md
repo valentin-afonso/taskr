@@ -190,6 +190,22 @@ Constats : voir [../history/2026-11-15-phase-6.md](../history/2026-11-15-phase-6
 Constats : voir [../history/2026-11-15-phase-7.md](../history/2026-11-15-phase-7.md). Bundle du Worker : 1 048 Kio gzip
 (contre 1 034 Kio en phase 6), sans nouvelle dépendance.
 
+## 2 undecies. État du repo après la phase 8 (2026-11-15, D-60, D-61)
+
+| Changement | Fichier(s) |
+|---|---|
+| Colonne `version.target_date`, contrainte `task_dates_check` (start ≤ due) précédée d'un échange des dates inversées ; migration appliquée sur la branche `dev` | `src/server/db/schema/{project,task}.ts`, `drizzle/0005_gantt.sql` |
+| Helpers de jours (`YYYY-MM-DD`) sortis de `activity.rules.ts` vers `src/lib/days.ts` (+ `daysBetween`, `addMonths`, formats), importés par activity, stats, profile et le Gantt | `src/lib/days.ts` (+ test) |
+| Règles pures du Gantt : forme d'une task (barre, barre ouverte, losange), plage et échelle de la frise, graduations, géométrie, glisser (`draggedDates`), description des dates, retard, jalons | `src/features/tasks/gantt.rules.ts` (+ test) |
+| `datesInOrder` (BR-066) : Zod (création, modification), serveur (`editTask`, contre la date enregistrée) | `src/features/tasks/task.{rules,schemas}.ts`, `server/tasks.ts` |
+| Serveur : `findGantt` (`db.batch` : tasks datées, non planifiées avec total, versions avec jour de release dans le fuseau du viewer) ; `filterConditions` et `listColumns` exportés de `tasks.ts` ; server function `getGantt`, `ganttQuery`, clés `taskKeys.gantts` / `gantt` | `src/features/tasks/server/gantt.ts` (+ test d'intégration), `task.{functions,queries}.ts` |
+| UI : `GanttView` (chargée en `lazy`), `GanttChart` (frise, en-tête, jalons, aujourd'hui, zoom, légende), `GanttBar` (pointer events, clavier, annonces), `useScheduleTask` (optimiste, via `updateTask`) ; vue « Gantt » dans le sélecteur ; `?view=gantt&zoom=` | `src/features/tasks/components/gantt/**`, `components/tasks-page.tsx`, route `tasks/index.tsx` |
+| Versions : `updateVersionTargetDate` (admin, version planned), formulaire « Target date », date cible affichée | `src/features/versions/**` |
+| Détail d'une task : `min` / `max` sur les champs Start / Due | `src/features/tasks/components/task-properties.tsx` |
+
+Constats : voir [../history/2026-11-15-phase-8.md](../history/2026-11-15-phase-8.md). Bundle du Worker : 1 056 Kio gzip
+(contre 1 048 Kio en phase 7), sans nouvelle dépendance ; chunk client du Gantt : 5 Kio gzip.
+
 ## 3. Runtime Cloudflare : contraintes et hypothèses
 
 | Sujet | Contenu | Statut |
@@ -294,7 +310,7 @@ Constats : voir [../history/2026-11-15-phase-7.md](../history/2026-11-15-phase-7
 | TanStack Form + Zod partagés | Formulaires | PROPOSED (P-03) |
 | `@dnd-kit/core` + `@dnd-kit/sortable` (+ `@dnd-kit/utilities`) | Kanban | VALIDATED (D-54), installé en phase 5 |
 | `fractional-indexing` | Ordre des colonnes (phase 3) et des cartes (une seule ligne modifiée par déplacement) | VALIDATED (D-50), installé en phase 3 |
-| `date-fns` | Calculs de dates (Gantt) | PROPOSED (P-03) |
+| ~~`date-fns`~~ | Calculs de dates (Gantt) | REJECTED (R-60b, D-60) : helpers maison dans `src/lib/days.ts` |
 | `react-markdown` | Rendu Markdown | VALIDATED (D-19), installé en phase 4 |
 | `cmdk` (via shadcn) | Palette ⌘K | VALIDATED (fonction D-27, `cmdk` cité dans l'option) |
 | `uuidv7` | IDs | PROPOSED (P-07) |
@@ -302,7 +318,7 @@ Constats : voir [../history/2026-11-15-phase-7.md](../history/2026-11-15-phase-7
 ### 7.2 Routes (PROPOSED, P-06, sauf le préfixe validé en D-29, les routes du projet validées en D-50, `/tasks` validée en D-52 et le profil validé en D-58)
 Faites en phase 4 : `/w/$ws/p/$KEY/tasks?view=list&status=&type=&tag=&assignee=&version=&task=42` (filtres validés par
 Zod, valeurs invalides retirées de l'URL) et `/w/$ws/p/$KEY/tasks/$number`. Faite en phase 5 : `?view=kanban` (D-55 ;
-sans `view`, la liste).
+sans `view`, la liste). Faite en phase 8 : `?view=gantt&zoom=day|month` (D-60 ; sans `zoom`, la semaine).
 Faites en phase 3 : `/w/$ws` (projets), `/w/$ws/p/$KEY` (vue d'ensemble), `/w/$ws/p/$KEY/versions`,
 `/w/$ws/p/$KEY/settings` (général, changelog public, membres, colonnes, tags, suppression). Faites en phase 6 :
 `/w/$ws/p/$KEY/changelog` et `/changelog/$ws/$KEY` (D-56). Faite en phase 7 : `/u/$userId?workspace=&project=` (D-58, hors
@@ -344,12 +360,24 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
 ### 7.4 Liste (PROPOSED, P-03)
 - TanStack Table : tri, groupement par statut ou version, édition inline du statut et de l'assigné.
 
-### 7.5 Gantt (fait maison, PROPOSED, P-05)
-- Pourquoi pas une lib : les libs seraient lourdes ou sous licence GPL (H-22), et le faire soi-même montre mieux ses compétences.
+### 7.5 Gantt (fait maison, VALIDATED D-60 ; fait en phase 8, D-61)
+- Pourquoi pas une lib : H-22 n'est qu'en partie vraie (frappe-gantt et SVAR React Gantt sont MIT). Le choix tient à
+  l'intégration (SSR, thème, filtres partagés, Sheet, mise à jour optimiste, verrou D-45), à des besoins simples (pas de
+  dépendances, R-27a) et à la démonstration de compétences.
 - Liste à gauche (réutilise les colonnes de la Table), frise en CSS grid avec en-tête figé et zoom jour / semaine / mois.
 - Barres positionnées en absolu de start à due ; une task qui n'a qu'une échéance s'affiche en losange.
 - Glisser pour déplacer ou redimensionner (pointer events, calé sur le jour) → mutation `updateTaskDates`.
-- Ligne « aujourd'hui », jalons de version (VALIDATED D-07 ; date cible des versions planned : P-27), section « Unscheduled » (VALIDATED D-07).
+- Ligne « aujourd'hui », jalons de version (VALIDATED D-07 ; date cible des versions planned : D-60), section « Unscheduled » (VALIDATED D-07).
+- **Fait** (phase 8) : une seule zone de défilement (grille CSS à deux colonnes : tasks `sticky` à gauche, frise à droite ;
+  en-tête `sticky` de trois lignes : mois / jours, semaines ou mois / jalons). Fond de la frise en dégradés CSS (une
+  ligne par jour ou par semaine, week-ends grisés au zoom jour), lignes de mois en éléments au zoom mois. Plage :
+  tasks et jalons + marge, aujourd'hui inclus, alignée sur la semaine ou le mois, bornée de 2 ans avant à 3 ans après
+  aujourd'hui (au-delà, la barre est coupée et marquée d'un chevron). La liste de gauche ne réutilise pas les colonnes
+  de la Table (clé + titre seulement).
+- Glisser : souris et stylet (`setPointerCapture`, seuil de 4 px, un clic ouvre la Sheet, Échap annule) ; corps =
+  déplacer, bords = début / échéance. Au toucher, pas de glisser (un balayage fait défiler) : on ouvre la task.
+  Clavier : flèches / Maj + flèches, enregistré 800 ms après la dernière touche (ou à la perte du focus), annonce
+  `aria-live`, focus rendu à la barre si sa ligne change de place après rechargement.
 
 ### 7.6 Grid de contribution (P-19 ; fenêtre VALIDATED D-58 ; fait en phase 7)
 - Grille SVG 53 × 7, 5 niveaux d'intensité (quantiles), tooltip, `aria-label` par case, navigable au clavier.
@@ -360,7 +388,7 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
   Rampe d'une teinte (emerald), contrôlée (contraste ≥ 2:1 du premier niveau, luminosité monotone) en clair et sombre.
 
 ### 7.7 Performance (PROPOSED, P-24)
-- SSR, découpage du code par route, `defaultPreload: 'intent'`, Gantt et aperçu Markdown en `lazy`.
+- SSR, découpage du code par route, `defaultPreload: 'intent'`, Gantt et aperçu Markdown en `lazy`. Gantt en `lazy` : fait en phase 8 (rendu aussi en SSR).
 
 ### 7.8 Divers
 - UI en anglais, textes centralisés (VALIDATED D-26).
@@ -417,7 +445,7 @@ src/
     tags/                     tags du projet (phase 3) : tag.{schemas,functions}.ts, server/tags.ts, components/tags-card
     versions/                 versions (phase 3 ; release en phase 6) : version.{rules,schemas,functions}.ts,
                               server/versions.ts (+ release.int.test.ts), components/ (versions-page,
-                              release-dialog, version-notes-form, version-progress)
+                              release-dialog, version-notes-form, version-progress, version-target-date-form)
     changelog/                changelog privé et public (phase 6) : changelog.{rules,schemas,functions}.ts,
                               server/changelog.ts, components/ (changelog-page, changelog-versions,
                               public-changelog-page, public-changelog-card)
@@ -426,7 +454,9 @@ src/
                               components/ (tasks-page, task-table, task-filters, create-task-form, task-detail,
                               task-properties, task-description, subtask-list, comment-thread, task-history,
                               task-page, task-badges) ; kanban (phase 5) : kanban.rules.ts (+ test),
-                              components/kanban/ (kanban-board, kanban-column, kanban-card, use-move-task)
+                              components/kanban/ (kanban-board, kanban-column, kanban-card, use-move-task) ;
+                              Gantt (phase 8) : gantt.rules.ts (+ test), server/gantt.ts (+ test d'intégration),
+                              components/gantt/ (gantt-view, gantt-chart, gantt-bar, use-schedule-task)
     activity/                 grids de contribution (phase 7) : activity.{rules,functions}.ts (+ test),
                               server/activity.ts (requêtes des grids, + test d'intégration),
                               components/contribution-grid
@@ -448,7 +478,7 @@ src/
     form-error.tsx, color-dot.tsx, color-picker.tsx, native-select.tsx, markdown.tsx, markdown-editor.tsx,
     toast.tsx, date-time.tsx, user-avatar.tsx   composants génériques, sans métier
   lib/                        utilitaires isomorphes sans métier : cn, colors, action-result, use-action,
-                              use-query-action
+                              use-query-action, days (jours YYYY-MM-DD, fuseaux)
   router.tsx  styles.css  routeTree.gen.ts
 drizzle/                      migrations versionnées
 ```
@@ -516,7 +546,7 @@ server            →  jamais features
 5. Kanban. ✅ **Faite le 2026-11-15** (D-54, D-55, §2 octies).
 6. Release + changelog privé et public. ✅ **Faite le 2026-11-15** (D-56, D-57, §2 nonies).
 7. Grids + vue d'ensemble du projet + profil. ✅ **Faite le 2026-11-15** (D-58, D-59, §2 decies).
-8. Gantt.
+8. Gantt. ✅ **Faite le 2026-11-15** (D-60, D-61, §2 undecies).
 9. Sandbox démo (modèle, fonction de clonage, cron, plafond).
 10. ⌘K, raccourcis, accessibilité, e2e Playwright, previews et déploiement prod.
 

@@ -3,6 +3,7 @@
 import { type SQL, sql } from 'drizzle-orm'
 import {
   boolean,
+  date,
   index,
   integer,
   pgEnum,
@@ -103,6 +104,9 @@ export const version = pgTable(
     // Release notes in Markdown (O-10 → D-56), shown at the top of the version in the changelog. Locked with the
     // version once released, like its tasks.
     notes: text('notes').notNull().default(''),
+    // Target date of a planned version (P-27 → D-60): its milestone in the Gantt. A released version is placed at
+    // released_at instead.
+    targetDate: date('target_date', { mode: 'string' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

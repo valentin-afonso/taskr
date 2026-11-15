@@ -33,6 +33,7 @@ export function findVersions(ctx: ProjectContext) {
       status: version.status,
       releasedAt: version.releasedAt,
       notes: version.notes,
+      targetDate: version.targetDate,
       // db.$count keeps the outer column qualified (see statuses.ts).
       taskCount: db.$count(task, ofVersion),
       doneCount: db.$count(
@@ -94,6 +95,22 @@ export async function editVersionNotes(ctx: ProjectContext, versionId: string, n
   return updated.length > 0
     ? { ok: true as const }
     : fail('Only the notes of a planned version can change. Reload the page.')
+}
+
+// Target date (P-27 → D-60): a planned version's milestone in the Gantt. Locked once released, like the notes.
+export async function editVersionTargetDate(
+  ctx: ProjectContext,
+  versionId: string,
+  targetDate: string | null,
+) {
+  const updated = await db
+    .update(version)
+    .set({ targetDate })
+    .where(plannedVersion(ctx, versionId))
+    .returning({ id: version.id })
+  return updated.length > 0
+    ? { ok: true as const }
+    : fail('Only the target date of a planned version can change. Reload the page.')
 }
 
 // D-44: only a planned version can be deleted; its tasks go back to the backlog (version_id SET NULL in the schema).

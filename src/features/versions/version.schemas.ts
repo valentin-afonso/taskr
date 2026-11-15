@@ -23,6 +23,12 @@ export const updateVersionNotesSchema = z.object({
   notes: versionNotesSchema,
 })
 
+// Milestone of a planned version in the Gantt (P-27 → D-60), YYYY-MM-DD; null removes it.
+export const updateVersionTargetDateSchema = z.object({
+  versionId: z.uuid(),
+  targetDate: z.iso.date().nullable(),
+})
+
 export const releasePreviewSchema = z.object({ versionId: z.uuid() })
 
 // D-21: the unfinished tasks go to another planned version (`moveTo`), or to the backlog (null). The notes typed in

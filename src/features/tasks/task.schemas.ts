@@ -2,14 +2,16 @@
 // Lengths are bounded (D-48): title 200, description 20 000, comment 5 000.
 import { z } from 'zod'
 
+import { ganttZooms } from '#/features/tasks/gantt.rules'
 import { boardColumnLimit, boardColumnMaxLimit } from '#/features/tasks/kanban.rules'
-import { taskTypes } from '#/features/tasks/task.rules'
+import { datesInOrder, datesOrderMessage, taskTypes } from '#/features/tasks/task.rules'
 
 export const taskTitleSchema = z.string().trim().min(1, 'The title cannot be empty.').max(200)
 // Markdown (D-19).
 export const taskDescriptionSchema = z.string().trim().max(20_000)
 export const taskTypeSchema = z.enum(taskTypes)
-// Planning dates, YYYY-MM-DD (D-07). No start ≤ due check: P-28 is not validated (D-49, D-51).
+// Planning dates, YYYY-MM-DD (D-07); start ≤ due (P-28 → D-60), checked below, by the server against the stored
+// dates, and by the database.
 export const taskDateSchema = z.iso.date().nullable()
 // Better Auth user ids are text.
 export const userIdSchema = z.string().min(1).max(128)
@@ -29,13 +31,18 @@ const taskFields = {
   tagIds: tagIdsSchema,
 }
 
-export const createTaskSchema = z.object({
-  ...taskFields,
-  description: taskDescriptionSchema.default(''),
-  tagIds: tagIdsSchema.default([]),
-  startDate: taskDateSchema.default(null),
-  dueDate: taskDateSchema.default(null),
-})
+export const createTaskSchema = z
+  .object({
+    ...taskFields,
+    description: taskDescriptionSchema.default(''),
+    tagIds: tagIdsSchema.default([]),
+    startDate: taskDateSchema.default(null),
+    dueDate: taskDateSchema.default(null),
+  })
+  .refine((t) => datesInOrder(t.startDate, t.dueDate), {
+    message: datesOrderMessage,
+    path: ['dueDate'],
+  })
 
 // One or several fields; the server ignores those that do not change.
 export const updateTaskSchema = z.object({
@@ -43,7 +50,12 @@ export const updateTaskSchema = z.object({
   changes: z
     .object(taskFields)
     .partial()
-    .refine((changes) => Object.keys(changes).length > 0, 'Nothing to change.'),
+    .refine((changes) => Object.keys(changes).length > 0, 'Nothing to change.')
+    // When only one date is sent, the server checks it against the stored one.
+    .refine((c) => datesInOrder(c.startDate ?? null, c.dueDate ?? null), {
+      message: datesOrderMessage,
+      path: ['dueDate'],
+    }),
 })
 
 export const taskIdSchema = z.object({ taskId: z.uuid() })
@@ -85,14 +97,15 @@ export const moveTaskSchema = z
     'A task cannot be its own neighbor.',
   )
 
-// Views of /tasks (BR-140): list (phase 4), kanban (phase 5); gantt comes in phase 8.
-export const taskViews = ['list', 'kanban'] as const
+// Views of /tasks (BR-140): list (phase 4), kanban (phase 5), gantt (phase 8).
+export const taskViews = ['list', 'kanban', 'gantt'] as const
 export type TaskView = (typeof taskViews)[number]
 
 // Search params of /tasks: the filters, the view (the list when absent, so that phase 4 links keep working) and the
-// task open in the Sheet (?task=42, D-47).
+// task open in the Sheet (?task=42, D-47), and the zoom of the Gantt (D-60; the week when absent).
 export const taskSearchSchema = taskFiltersSchema.extend({
   view: z.enum(taskViews).optional().catch(undefined),
+  zoom: z.enum(ganttZooms).optional().catch(undefined),
   task: taskNumberSchema.optional().catch(undefined),
 })
 

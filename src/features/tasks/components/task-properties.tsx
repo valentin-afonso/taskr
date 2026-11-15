@@ -113,6 +113,8 @@ export function TaskProperties({
             id={id('start')}
             type="date"
             value={task.startDate ?? ''}
+            // P-28 → D-60: not after the due date (the server refuses it too).
+            max={task.dueDate ?? undefined}
             disabled={disabled}
             onChange={(e) => onChange({ startDate: e.target.value || null })}
           />
@@ -122,6 +124,7 @@ export function TaskProperties({
             id={id('due')}
             type="date"
             value={task.dueDate ?? ''}
+            min={task.startDate ?? undefined}
             disabled={disabled}
             onChange={(e) => onChange({ dueDate: e.target.value || null })}
           />

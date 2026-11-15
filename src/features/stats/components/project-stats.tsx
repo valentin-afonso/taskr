@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 
 import { ColorDot } from '#/components/color-dot'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
-import { formatShortDay } from '#/features/activity/activity.rules'
 import type { ProjectRef } from '#/features/projects/project.schemas'
 import type { ProjectStats } from '#/features/stats/stats.functions'
 import { averageOf, percentDone } from '#/features/stats/stats.rules'
@@ -12,6 +11,7 @@ import { TaskTypeBadge } from '#/features/tasks/components/task-badges'
 import { taskTypeLabels, taskTypes } from '#/features/tasks/task.rules'
 import type { VersionRow } from '#/features/versions/version.functions'
 import { nextPlanned } from '#/features/versions/version.rules'
+import { formatShortDay } from '#/lib/days'
 
 // Bars of the overview: one hue (magnitude, not identity); each bar is named by its text label.
 const barClass = 'bg-sky-600 dark:bg-sky-400'

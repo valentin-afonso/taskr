@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-59)
+## Partie A — Décisions validées (D-01 à D-61)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -702,6 +702,51 @@
 - **Choix d'implémentation sans décision préalable** (PROPOSED, à valider) : listés dans la session (semaines du lundi,
   niveaux par quartiles, sa propre grid limitée à ses projets actuels, vélocité en tasks distinctes, etc.).
 
+### D-60 — Phase 8 : Gantt fait maison, task sans échéance, zooms, date cible des versions, start ≤ due
+- **Statut** : VALIDATED (2026-11-15, réponses aux quatre questions de la session [phase 8](../history/2026-11-15-phase-8.md),
+  option recommandée à chaque fois)
+- **Contexte** : le porteur a demandé quelle librairie et quelle stratégie utiliser pour le Gantt ; Claude a proposé
+  un Gantt fait maison et listé six points à trancher. Le porteur a répondu « ok implement la phase 8 », puis aux
+  questions ci-dessous.
+- **Contenu** :
+  - **P-05 promue** : Gantt **fait maison**, sans librairie de Gantt. Barres en `div` positionnées en absolu sur une
+    frise dont le fond est dessiné en dégradés CSS, une seule zone de défilement (colonne des tasks et en-tête
+    `sticky`), glisser par pointer events. H-22 n'est qu'en partie vraie (frappe-gantt et SVAR React Gantt sont sous
+    licence MIT) : le choix tient à l'intégration (SSR, thème, filtres partagés, Sheet, mise à jour optimiste, verrou
+    D-45) et à des besoins simples (pas de dépendances entre tasks, R-27a). R-60a — librairie de Gantt : non retenue.
+  - **Pas de `date-fns`** (P-03 amendée sur ce point) : les dates de planification sont des chaînes `YYYY-MM-DD` ;
+    les helpers de jours de la phase 7 passent dans `src/lib/days.ts`, partagés par les grids et le Gantt. R-60b —
+    `date-fns` : non retenu.
+  - **Task avec un début mais sans échéance** : **barre d'un jour**, « ouverte » (elle s'estompe à droite) ; l'étirer
+    vers la droite lui donne une échéance. Le losange reste réservé à l'échéance seule (BR-142). R-60c — losange au
+    début : non retenu ; R-60d — la ranger dans « Unscheduled » : non retenu.
+  - **Trois zooms** : jour, semaine (par défaut), mois, dans l'URL (`?zoom=day|month`, absent = semaine). R-60e —
+    semaine et mois seulement : non retenu.
+  - **P-27 promue** : colonne `version.target_date` (`date`, nullable), modifiable par un admin tant que la version
+    est planned ; jalon des versions planned. Une version released est placée à son jour de release.
+  - **P-28 promue pour `start_date ≤ due_date`** : vérifié par Zod, par le serveur (contre la date déjà enregistrée
+    quand une seule change) et par une contrainte `CHECK` en base. Les autres contraintes de P-28 (regex de la clé,
+    colonne done, tag insensible à la casse) restent PROPOSED.
+- **Conséquences** : F-17 devient VALIDATED ; BR-142 et BR-049 VALIDATED ; BR-066 VALIDATED ; nouvelles règles BR-148
+  (task sans échéance) et BR-149 (zooms, glisser). H-22 close (non bloquante).
+
+### D-61 — Phase 8 : exécution et périmètre
+- **Statut** : VALIDATED (2026-11-15, session [phase 8](../history/2026-11-15-phase-8.md))
+- **Source** : demande explicite du porteur « ok implement la phase 8 », puis réponses aux questions (D-60).
+- **Contenu** :
+  - Migration `0005_gantt` : `version.target_date` ; contrainte `task_dates_check`, précédée d'un `UPDATE` qui
+    **échange** les deux dates des tasks enregistrées à l'envers (aucune sur `dev`).
+  - Vue `/w/$ws/p/$KEY/tasks?view=gantt` : tasks datées (500 au plus, les plus tôt d'abord), section « Unscheduled »
+    (100 au plus, les plus récentes, avec le total), jalons des versions, ligne « aujourd'hui » dans le fuseau du
+    viewer (D-23). Une seule server function `getGantt` (un `db.batch` de trois requêtes). Les filtres de la vue
+    s'appliquent aux tasks, pas aux jalons.
+  - Modification des dates par `updateTask` (historique, verrou, contrôle start ≤ due) avec mise à jour optimiste
+    dans le gestionnaire d'événement (comme le kanban, D-55).
+  - Vue chargée à la demande (`React.lazy`, P-24 pour le Gantt) : chunk client de 5 Kio gzip.
+  - Date cible éditable sur la page Versions ; `min` / `max` sur les champs de date du détail d'une task.
+- **Choix d'implémentation sans décision préalable** (PROPOSED, à valider) : listés dans la session (glisser désactivé
+  au toucher, sauvegarde clavier après 800 ms, portée de la frise de 2 ans avant à 3 ans après aujourd'hui, etc.).
+
 ---
 
 ## Partie B — Propositions (P-01 à P-32) — statut PROPOSED
@@ -714,15 +759,16 @@
 > P-12 → D-48, P-31 → D-45, P-30 remplacée en partie par D-44 (2026-11-15) ; P-04 et P-06 promues **en partie** → D-50
 > (2026-11-15) ; P-03 et P-06 promues **en partie** → D-52 (2026-11-15) ; P-04 promue **en entier** → D-54
 > (2026-11-15) ; P-16 promue et P-06 promue pour l'URL du changelog public → D-56 (2026-11-15) ; P-19 promue pour la
-> fenêtre d'un an glissant et P-06 promue pour la route du profil → D-58 (2026-11-15).
+> fenêtre d'un an glissant et P-06 promue pour la route du profil → D-58 (2026-11-15) ; P-05 et P-27 promues, P-28
+> promue **en partie** (start ≤ due), P-03 amendée (sans `date-fns`) → D-60 (2026-11-15).
 
 | ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
 |---|---|---|---|---|---|
 | P-01 | Driver `drizzle-orm/neon-http` ; suppression de `pg` et `src/db.ts` ; atomicité via `db.batch()` ou CTE | Deux clients concurrents dans le scaffold ; client TCP global inadapté à Workers (H-08) | `node-postgres` actuel | Sans état, compatible Workers. `db.batch()` est cité dans D-21 et la compatibilité `neon-http` dans D-25. | Pas de transaction interactive (H-09) |
 | P-02 | Remise au propre du scaffold (phase 0) : passage à pnpm, retrait de `vite-plugin-neon-new` / `neon-vite-plugin.ts` / `db/init.sql` / `todos`, `drizzle-kit` en devDependencies, wrangler `name: taskr`, `drizzleAdapter` | Constats du §2 de l'architecture | — | Aligner le repo sur la stack (pnpm) et sur la propre base Neon du porteur | Résout C-04 |
-| P-03 | Bibliothèques : TanStack Query (+ SSR query), TanStack Table, TanStack Form, `date-fns`, `drizzle-zod` | Réponse de Claude à « améliorations de la stack ? » | react-hook-form (non discuté) | Écosystème TanStack cohérent, cache, mises à jour optimistes | — |
+| P-03 | Bibliothèques : TanStack Query (+ SSR query), TanStack Table, TanStack Form, `date-fns`, `drizzle-zod` | Réponse de Claude à « améliorations de la stack ? » | react-hook-form (non discuté) | Écosystème TanStack cohérent, cache, mises à jour optimistes | `date-fns` écarté par D-60 (R-60b) |
 | P-04 | Kanban : `@dnd-kit` + `fractional-indexing` ; `moveTask` recalcule la clé côté serveur à partir des voisins ; « load more » au-delà de 100 cartes | Réponse de Claude à « comment implémenter le kanban ? » | — | Accessible au clavier ; un déplacement ne modifie qu'une ligne | — |
-| P-05 | Gantt **fait maison** (CSS grid, zoom, pointer events, losange pour une task qui n'a qu'une échéance) | Réponse de Claude à « comment implémenter le Gantt ? » | Libs (lourdes ou GPL, H-22) | Léger, montre mieux les compétences | Charge de dev plus élevée |
+| P-05 | Gantt **fait maison** (CSS grid, zoom, pointer events, losange pour une task qui n'a qu'une échéance) | Réponse de Claude à « comment implémenter le Gantt ? » | Libs (lourdes ou GPL, H-22) | Léger, montre mieux les compétences | Charge de dev plus élevée. **Promue → D-60** |
 | P-06 | Route unique `/tasks?view=…` avec filtres partagés dans l'URL ; détail de task en Sheet via `?task=` ; profil `/u/$userId` ; changelog public `/changelog/$ws/$KEY` | Rédaction du plan | Exemples d'URL de D-15 et D-20 | URL partageable, board qui reste monté | **Conflits C-06, C-07** |
 | P-07 | IDs du domaine en uuid v7 générés côté application ; `text` pour Better-auth ; `timestamptz` | — | serial, nanoid | Index ordonnés dans le temps | — |
 | P-08 | Détail du schéma (colonnes, contraintes, index, enum des événements dont `reopened`) | Rédaction du plan | — | — | Voir [../architecture/data-model.md](../architecture/data-model.md) |
@@ -744,8 +790,8 @@
 | P-24 | Performance : découpage du code par route, Gantt et aperçu Markdown en lazy, `defaultPreload: 'intent'` | Objectif « rapide » | — | — | — |
 | P-25 | Temps réel via Durable Objects + WebSocket en **v2 « si besoin »** | Texte de l'option D-18 | — | — | H-12 |
 | P-26 | Enum `task_type` : feat, fix, perf, refactor, chore, docs, style, test, ci | Le brief cite « feat, fix, chore, style, test, etc. » | Ajouter build, revert… | Conventional Commits | — |
-| P-27 | `version.target_date` pour placer les versions planned en jalons dans le Gantt | D-07 parle de « date de release », qui n'existe pas pour une version planned | — | — | Comble un manque de D-07 |
-| P-28 | Contraintes : regex de la clé projet, au moins une colonne done, tag unique insensible à la casse, `start_date ≤ due_date` | — | — | Intégrité | — |
+| P-27 | `version.target_date` pour placer les versions planned en jalons dans le Gantt | D-07 parle de « date de release », qui n'existe pas pour une version planned | — | — | Comble un manque de D-07. **Promue → D-60** |
+| P-28 | Contraintes : regex de la clé projet, au moins une colonne done, tag unique insensible à la casse, `start_date ≤ due_date` | — | — | Intégrité | `start_date ≤ due_date` **promue → D-60** ; le reste PROPOSED |
 | P-29 | Thème clair / sombre (shadcn) | — | — | — | — |
 | P-30 | Supprimer une version → ses tasks passent au backlog (`ON DELETE SET NULL`) | Non discuté | Interdire la suppression d'une version non vide | — | O-08 |
 | P-31 | Une task d'une version released refuse **toute** modification | D-14 ne vise que l'ajout de tasks et la réouverture | Verrou limité à ce que dit D-14 | Changelog immuable | O-09 |
@@ -856,3 +902,8 @@
 | R-58e | Sélecteur d'année façon GitHub | D-58 | Non retenu (O-14) ; une requête de plus |
 | R-58f | Profil visible par tout utilisateur connecté | D-58 | Révèle l'existence et le nom des comptes |
 | R-58g | Seulement son propre profil en v1 | D-58 | Non retenu (O-15) |
+| R-60a | Librairie de Gantt (frappe-gantt, SVAR, dhtmlx…) | D-60 | Intégration (SSR, thème, filtres, optimiste) plus coûteuse que des besoins simples |
+| R-60b | `date-fns` pour les calculs de dates | D-60 | Dates en chaînes `YYYY-MM-DD` ; helpers maison déjà testés |
+| R-60c | Task sans échéance : losange sur le début | D-60 | Le losange désigne une échéance |
+| R-60d | Task sans échéance : section « Unscheduled » | D-60 | Elle a un début : sa place est sur la frise |
+| R-60e | Deux zooms (semaine, mois) | D-60 | Non retenu |
