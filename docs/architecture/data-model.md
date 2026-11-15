@@ -5,13 +5,18 @@
 > alors que le *détail* (nom exact, type, index, contrainte) est **PROPOSED** (P-08), sauf mention contraire.
 > **Phase 1 (2026-11-14)** : les tables Better-auth du §2.1 sont écrites dans `src/server/db/schema/auth.ts` (anciennement `src/db/auth-schema.ts`, déplacé par D-40)
 > (migration `drizzle/0000_auth.sql`), sauf les champs `timezone`, `is_bot` et `isAnonymous` du `user`, reportés aux
-> phases 7 et 9 (D-39). Les tables du domaine (§2.2 et suivants) arrivent en phase 2.
+> phases 7 et 9 (D-39).
+> **Phase 2 (2026-11-15, D-49)** : les tables du domaine (§2.2 et suivants) sont écrites dans
+> `src/server/db/schema/{project,task,activity}.ts` (migration `drizzle/0001_domain.sql`), et les triggers de D-42 dans
+> `drizzle/0002_access_triggers.sql`. Les écarts avec la proposition d'origine sont signalés « **Fait** » dans les tableaux.
 
 ## 1. Conventions — PROPOSED (P-07)
 - IDs du domaine : `uuid`, générés en **v7** côté application (index ordonnés dans le temps).
+  **Fait** (D-49, P-07 non validée) : uuid **v4** par défaut en base (`gen_random_uuid()`).
 - IDs des tables Better-auth : `text` (format par défaut de Better-auth). Les FK vers `user.id` sont donc en `text`.
 - Dates et heures : `timestamptz`. Dates de planification (`start_date`, `due_date`, `target_date`) : `date`.
-- Fichiers de schéma : `src/server/db/schema/*` (auth, workspace, project, task, activity).
+- Fichiers de schéma : `src/server/db/schema/*` (auth, project, task, activity ; aides de colonnes dans `columns.ts`).
+- Clés d'ordre (`position`) : `text COLLATE "C"` (comparaison octet par octet, indépendante de la collation de la base). **Fait** (D-49).
 - Migrations : `drizzle-kit generate` → dossier `drizzle/` versionné → `migrate` en CI (VALIDATED D-31).
 
 ## 2. Tables
@@ -31,7 +36,7 @@
 |---|---|---|
 | id | uuid PK | PROPOSED |
 | workspace_id | → `organization.id`, ON DELETE CASCADE | VALIDATED (cascade, D-22) |
-| key | varchar, `^[A-Z][A-Z0-9]{1,5}$`, **unique (workspace_id, key)** | VALIDATED (clé, D-20) / PROPOSED (regex P-28) |
+| key | varchar, `^[A-Z][A-Z0-9]{1,5}$`, **unique (workspace_id, key)** | VALIDATED (clé, D-20) / PROPOSED (regex P-28). **Fait** : `text`, unicité seule ; la regex n'est pas en base. |
 | name, description | text (description en Markdown) | VALIDATED (brief, D-19) |
 | task_seq | int default 0 (compteur des numéros de task) | VALIDATED D-20 |
 | changelog_public | bool default **false** | VALIDATED D-15 |
@@ -40,7 +45,8 @@
 ### 2.3 `project_member`
 | Colonne | Type / contrainte | Statut |
 |---|---|---|
-| (project_id, user_id) | PK composite | PROPOSED |
+| (project_id, user_id) | PK composite | PROPOSED. **Remplacé** par D-41 : voir la ligne suivante. |
+| (project_id, member_id) | PK composite ; `member_id → member.id ON DELETE CASCADE` (adhésion au workspace) : seul un membre du workspace a un rôle projet, et quitter le workspace supprime ses rôles projet | VALIDATED D-41 (fait en phase 2) |
 | role | enum `admin` / `member` | VALIDATED D-09 |
 | created_at | — | PROPOSED |
 
@@ -52,23 +58,25 @@
 | category | enum `todo` / `in_progress` / `done` | VALIDATED D-05 |
 | position | text (clé fractionnaire) | PROPOSED (P-04) |
 Règles : colonnes par défaut à la création (VALIDATED D-05) ; au moins une colonne de catégorie done (PROPOSED P-28).
+**Fait** : pas d'unicité `(project_id, name)` en base (P-28 non validée) ; index `(project_id, position)`.
+Suppression d'une colonne qui contient des tasks : transfert d'abord (D-43), RESTRICT en base.
 
 ### 2.5 `version`
 | Colonne | Type / contrainte | Statut |
 |---|---|---|
 | id, project_id | uuid ; FK cascade | PROPOSED |
-| name | text, semver validé par Zod | VALIDATED D-14 |
+| name | text, semver validé par Zod | VALIDATED D-14. **Fait** : colonne **générée** `major.minor.patch` (D-46). |
 | major, minor, patch | int ; **unique (project_id, major, minor, patch)** ; index de tri décroissant | VALIDATED (tri D-14) / PROPOSED (unicité, index) |
 | status | enum `planned` / `released` | VALIDATED D-14 |
 | released_at | timestamptz null | VALIDATED D-14 |
-| target_date | date null (jalon du Gantt pour les versions planned) | PROPOSED P-27 |
-Pre-release (`-beta.1`) non modélisé : OPEN O-03.
+| target_date | date null (jalon du Gantt pour les versions planned) | PROPOSED P-27. **Pas encore créée** (phase 8). |
+Pas de pre-release (`-beta.1`) en v1 : VALIDATED D-46. Seule une version planned peut être supprimée (D-44).
 
 ### 2.6 `tag`
 | Colonne | Type / contrainte | Statut |
 |---|---|---|
 | id, project_id | uuid ; FK cascade | PROPOSED |
-| name, color | unique (project_id, lower(name)) | VALIDATED (tags du projet, brief) / PROPOSED (unicité P-28) |
+| name, color | unique (project_id, lower(name)) | VALIDATED (tags du projet, brief) / PROPOSED (unicité P-28). **Fait** : sans unicité en base ; index `(project_id)`. |
 
 ### 2.7 `task`
 | Colonne | Type / contrainte | Statut |
@@ -78,18 +86,20 @@ Pre-release (`-beta.1`) non modélisé : OPEN O-03.
 | number | int ; **unique (project_id, number)** | VALIDATED D-20 |
 | title | varchar(200) | VALIDATED (champ) / PROPOSED (longueur P-12) |
 | description | text ≤ 20 000, Markdown | VALIDATED (D-19) / PROPOSED (longueur) |
-| type | enum `task_type` (feat, fix, perf, refactor, chore, docs, style, test, ci) | VALIDATED (enum Conventional Commits D-13) / PROPOSED (liste P-26) |
-| status_id | → `task_status`, ON DELETE RESTRICT | VALIDATED (D-05) / PROPOSED (restrict, O-07) |
+| type | enum `task_type` (feat, fix, perf, refactor, chore, docs, style, test, ci) | VALIDATED (enum Conventional Commits D-13) / PROPOSED (liste P-26). **Fait** : feat, fix, perf, chore, style, test (D-49). |
+| status_id | → `task_status`, ON DELETE RESTRICT | VALIDATED (D-05, D-43) |
 | position | text (clé fractionnaire dans la colonne) | PROPOSED P-04 |
-| version_id | → `version`, **nullable**, ON DELETE SET NULL | VALIDATED (nullable D-01) / PROPOSED (set null P-30) |
-| assignee_id | → `user`, nullable, ON DELETE SET NULL | VALIDATED (1 assigné D-08) / PROPOSED (set null, O-06) |
+| version_id | → `version`, **nullable**, ON DELETE SET NULL | VALIDATED (nullable D-01, set null D-44) |
+| assignee_id | → `user`, nullable, ON DELETE SET NULL ; remis à NULL par trigger quand l'assigné perd l'accès au projet | VALIDATED (1 assigné D-08, désassignation D-42) |
 | created_by | → `user` | PROPOSED (nécessaire pour « supprimer ses tasks », D-17) |
-| start_date, due_date | date null ; check (start_date ≤ due_date) | VALIDATED D-07 / PROPOSED (check P-28) |
+| start_date, due_date | date null ; check (start_date ≤ due_date) | VALIDATED D-07 / PROPOSED (check P-28). **Fait** : sans le check. |
 | completed_at | timestamptz null, renseignée automatiquement | VALIDATED D-07 |
 | deleted_at | timestamptz null (soft delete) | VALIDATED D-22 |
 | created_at, updated_at | timestamptz | VALIDATED (created_at, brief) |
 Index **partiels** `WHERE deleted_at IS NULL` (le principe est VALIDATED D-22, la liste est PROPOSED) :
 (project_id, status_id, position), (project_id, version_id), (assignee_id).
+**Fait** : `task_board_idx` partiel (project_id, status_id, position) ; index **complets** sur `status_id`, `version_id`,
+`assignee_id` (ils servent aussi les contrôles RESTRICT / SET NULL, qu'un index partiel ne sert pas).
 
 ### 2.8 `task_tag`
 (task_id, tag_id) PK, cascade des deux côtés. PROPOSED.
@@ -104,7 +114,7 @@ Index (task_id). Progression calculée **par agrégat** à la lecture, sans comp
 | Colonne | Statut |
 |---|---|
 | id, task_id (cascade), author_id, body (≤ 5 000, Markdown), created_at | VALIDATED (concept : brief, D-19) / PROPOSED (longueur) |
-| edited_at | PROPOSED (édition des commentaires : OPEN O-16) |
+| edited_at | PROPOSED (édition des commentaires : OPEN O-16). **Pas encore créée.** |
 Index (task_id, created_at). PROPOSED.
 
 ### 2.11 `task_event` (journal append-only) — VALIDATED dans son principe (D-16)
@@ -112,13 +122,22 @@ Index (task_id, created_at). PROPOSED.
 |---|---|---|
 | id | bigint identity | PROPOSED |
 | project_id | FK cascade | PROPOSED |
-| task_id | uuid, **sans FK** (pour que la purge à 30 j des tasks soft-deleted n'efface pas l'historique des grids) | PROPOSED P-09 (résout C-08) |
-| actor_id | → `user` | PROPOSED |
-| type | enum : created, updated, status_changed, completed, reopened, commented, subtask_changed, assigned, version_changed, deleted, restored | PROPOSED (P-08) ; événements comptés dans la grid : O-12 |
+| task_id | uuid, **sans FK** (pour que la purge à 30 j des tasks soft-deleted n'efface pas l'historique des grids) | PROPOSED P-09 (résout C-08). **Fait** : FK `ON DELETE CASCADE` (P-09 non validée, D-49) ; C-08 à trancher avant la purge (phase 9). |
+| actor_id | → `user`, null = système (ex. désassignation D-42), ON DELETE SET NULL | PROPOSED / fait |
+| type | enum : created, updated, status_changed, completed, reopened, commented, subtask_changed, assigned, version_changed, deleted, restored | PROPOSED (P-08) ; événements comptés dans la grid : O-12. **Fait** : created, updated, status_changed, completed, commented, assigned, version_changed (D-49). |
 | credited_user_id | text null : **assigné figé** au moment d'un `completed` | VALIDATED D-08 |
 | payload | jsonb `{ field, from, to }` | PROPOSED |
 | created_at | timestamptz default now() | PROPOSED |
 Index : (project_id, created_at) ; (credited_user_id, created_at) `WHERE type = 'completed'` ; (task_id, created_at). PROPOSED.
+
+### 2.12 Triggers — VALIDATED (D-42), fait en phase 2
+`drizzle/0002_access_triggers.sql` (migration écrite à la main, `drizzle-kit generate --custom`) :
+- `unassign_tasks_without_access(workspace_id, user_id)` : met `assignee_id = NULL` sur les tasks des projets du
+  workspace auxquels l'utilisateur n'a plus accès (ni owner / admin du workspace, ni ligne `project_member`), et écrit
+  un événement `assigned` (`actor_id` NULL, payload `{ field: 'assignee', from, to: null }`).
+- Appelée après la suppression d'un `member`, le changement de son `role`, et la suppression d'un `project_member`.
+- Raison : couvrir tous les chemins (dont `/organization/leave` de Better Auth, sans hook) dans la même transaction que
+  le retrait.
 
 ## 3. Requêtes clés
 

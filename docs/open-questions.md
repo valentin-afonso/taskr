@@ -2,7 +2,7 @@
 
 > Statuts : voir [INDEX.md](INDEX.md#statuts-utilisés-partout). **Ne pas supprimer** une entrée résolue :
 > la marquer `RÉSOLUE → D-xx (date)`.
-> Dernière revue : 2026-11-14 (après la phase 1).
+> Dernière revue : 2026-11-15 (après la phase 2).
 
 ## 1. Contradictions et conflits (C-xx)
 
@@ -14,8 +14,8 @@
 | C-04 | La stack demande **pnpm**, mais le repo est sur **npm** (`package-lock.json`, README). | Brief ↔ repo | **RÉSOLU → D-33 (2026-11-14)** : migration vers pnpm faite en phase 0 | — |
 | C-05 | D-15 dit « Cache-Control et **invalidation à chaque release** » ; le plan propose un **TTL de 60 s sans purge** (P-16), parce que le Cache API est local à chaque datacenter. | D-15 ↔ P-16 | **NON RÉSOLU**, décision du porteur requise | TTL court (P-16), ou purge via l'API Cloudflare (nécessite une zone / un domaine) |
 | C-06 | D-15 donne en exemple l'URL publique `/c/$workspace/$project` ; le plan utilise `/changelog/$ws/$KEY`. | D-15 ↔ P-06 | **NON RÉSOLU** (mineur) | Choisir l'une des deux |
-| C-07 | D-20 donne en exemple l'URL de task `/w/acme/p/TSK/tasks/42` ; le plan ouvre le détail via `?task=42` en Sheet. | D-20 ↔ P-06 | **NON RÉSOLU** | Les deux peuvent coexister : route `/tasks/$number` canonique, et Sheet sur le board. À décider. |
-| C-08 | D-22 promet que « les grids ne changent pas après une suppression », mais une purge à 30 j avec FK en cascade effacerait les événements. | D-22 ↔ purge | Résolution **PROPOSED** | P-09 (`task_event.task_id` sans FK) |
+| C-07 | D-20 donne en exemple l'URL de task `/w/acme/p/TSK/tasks/42` ; le plan ouvre le détail via `?task=42` en Sheet. | D-20 ↔ P-06 | **RÉSOLU → D-47 (2026-11-15)** : les deux (route canonique + Sheet) | — |
+| C-08 | D-22 promet que « les grids ne changent pas après une suppression », mais une purge à 30 j avec FK en cascade effacerait les événements. | D-22 ↔ purge | Résolution **PROPOSED**, non retenue en phase 2 (D-49) : `task_event.task_id` a une FK en cascade. **À trancher avant la purge (phase 9).** | P-09 (`task_event.task_id` sans FK) |
 | C-09 | Quota Neon : le porteur dit **1 Go** ; Claude se souvient de **0,5 Go par projet** sur le free tier actuel. | Porteur ↔ Claude | **À vérifier** (H-04) | Consulter le dashboard Neon |
 | C-10 | Plafond de **200 sandboxes** (D-30) × ~2 Mo (H-06) ≈ **400 Mo**, à comparer à un quota possiblement de 0,5 Go. | D-24 / D-30 ↔ H-04 | **Risque**, à mesurer | Mesurer la taille réelle d'une sandbox, puis ajuster le plafond ou le volume du seed |
 | C-11 | Objectif « sécurisé » contre PBKDF2 avec un nombre d'itérations **réduit** pour tenir dans 10 ms CPU (sous la recommandation OWASP). | Objectifs ↔ D-11 | **RÉSOLU → D-38 (2026-11-14)** : compromis accepté, 10 000 itérations, documenté dans le README | — |
@@ -32,13 +32,13 @@
 |---|---|---|---|
 | O-01 | Comment récupérer son compte (**reset du mot de passe**) sans service d'email en v1 ? **RÉSOLUE → D-36 (2026-11-14) : pas de reset en v1.** | L'option recommandée en Q4 disait « pas de reset en v1 », mais la réponse libre du porteur n'en parle pas | D-04, BR-224 |
 | O-02 | Un visiteur démo peut-il **convertir sa sandbox** en compte réel ? | Non discuté | D-03, BR-205 |
-| O-03 | Faut-il supporter les versions **pre-release** semver (`1.0.0-beta.1`) ? | Non discuté ; le tri major / minor / patch les ignore | D-14, BR-050 |
+| O-03 | Faut-il supporter les versions **pre-release** semver (`1.0.0-beta.1`) ? **RÉSOLUE → D-46 (2026-11-15) : non en v1.** | Non discuté ; le tri major / minor / patch les ignore | D-14, BR-050 |
 | O-04 | Quels rôles du **workspace** peuvent **créer un projet** ? **RÉSOLUE → D-37 (2026-11-14) : owner et admin.** | Non discuté | BR-010 |
-| O-05 | Faut-il être membre du workspace pour être ajouté à un projet ? | Le plan le suppose | BR-029 |
-| O-06 | Quand un membre est **retiré** (workspace ou projet), que deviennent ses tasks assignées ? | Non discuté | BR-011 |
-| O-07 | Peut-on **supprimer une colonne** qui contient des tasks ? Si oui, où vont-elles ? | Non discuté ; le plan met `ON DELETE RESTRICT` | BR-106 |
-| O-08 | Que se passe-t-il quand on **supprime une version** ? | P-30 propose le retour au backlog | BR-048 |
-| O-09 | Dans une version released, les champs d'une task (titre, description, tags…) restent-ils modifiables ? | D-14 ne vise que l'ajout et la réouverture ; P-31 propose de tout verrouiller | BR-047 |
+| O-05 | Faut-il être membre du workspace pour être ajouté à un projet ? **RÉSOLUE → D-41 (2026-11-15) : oui.** | Le plan le suppose | BR-029 |
+| O-06 | Quand un membre est **retiré** (workspace ou projet), que deviennent ses tasks assignées ? **RÉSOLUE → D-42 (2026-11-15) : désassignées.** | Non discuté | BR-011 |
+| O-07 | Peut-on **supprimer une colonne** qui contient des tasks ? Si oui, où vont-elles ? **RÉSOLUE → D-43 (2026-11-15) : oui, après transfert vers une colonne choisie.** | Non discuté ; le plan met `ON DELETE RESTRICT` | BR-106 |
+| O-08 | Que se passe-t-il quand on **supprime une version** ? **RÉSOLUE → D-44 (2026-11-15) : planned seulement, tasks au backlog.** | P-30 propose le retour au backlog | BR-048 |
+| O-09 | Dans une version released, les champs d'une task (titre, description, tags…) restent-ils modifiables ? **RÉSOLUE → D-45 (2026-11-15) : non, tout est verrouillé (commentaires permis).** | D-14 ne vise que l'ajout et la réouverture ; P-31 propose de tout verrouiller | BR-047 |
 | O-10 | Faut-il des **notes de release** en texte libre par version dans le changelog ? | Non discuté | BR-127 |
 | O-11 | Le projet affiche-t-il une « **version actuelle** » ? Le brief dit « pour chaque projet, on peut lui attribuer une version (ex : 1.0.1) ». | Ambiguïté du brief : D-14 / D-28 parlent de versions multiples et de « version courante = prochaine planned » | BR-030 |
 | O-12 | Quels **événements** comptent exactement dans la grid projet (sub-task modifiée, suppression, restauration) ? | D-16 liste : créées, modifiées, déplacées, commentées, terminées | BR-167 |
@@ -61,19 +61,19 @@
 | O-23 | Accepter le compromis PBKDF2 (C-11), ou basculer sur Workers Paid si le benchmark l'exige ? **RÉSOLUE → D-38 (2026-11-14) : compromis accepté.** | D-11, P-17 |
 | O-24 | Installer `intent` (et adapter `AGENTS.md` à pnpm), ou retirer la procédure ? Reportée : la phase 0 a été faite sans (D-33). Piste : les « agent skills » gérés par pnpm 12 (`pnpm approve`) pourraient remplacer `intent`. | C-13 |
 | O-25 | Une **intégration GitHub** (liens commits / PR ↔ `TSK-42`) est-elle envisagée, et pour quand ? | C-12 |
-| O-26 | Trancher C-05, C-06 et C-07 (cache du changelog, URL publique, URL de task). | D-15, D-20, P-06, P-16 |
+| O-26 | Trancher C-05, C-06 et C-07 (cache du changelog, URL publique, URL de task). C-07 tranchée le 2026-11-15 (D-47). | D-15, D-20, P-06, P-16 |
 
 ### À trancher avant quelle phase
 | Phase (P-22) | Questions bloquantes |
 |---|---|
 | 0 — Scaffold | ✅ Faite le 2026-11-14 (D-33). O-18 résolue (D-34) ; O-24 reportée. |
 | 1 — Auth / workspaces | ✅ Faite le 2026-11-14 (D-39). O-01 → D-36, O-04 → D-37, O-23 → D-38. H-03 à mesurer en prod. |
-| 2 — Schéma / droits | O-05, O-06, O-07, O-08, O-09, O-03, C-07 (structure des routes) |
+| 2 — Schéma / droits | ✅ Faite le 2026-11-15 (D-49). O-05 → D-41, O-06 → D-42, O-07 → D-43, O-08 → D-44, O-09 → D-45, O-03 → D-46, C-07 → D-47. |
 | 3 — Projets | O-11 |
 | 4 — Tasks | O-16, O-27, O-28 |
 | 6 — Release / changelog | O-10, C-05, C-06, O-17 |
 | 7 — Grids / stats | O-12, O-13, O-14, O-15 |
-| 9 — Démo | O-02, C-10 (mesure du stockage : H-06) |
+| 9 — Démo | O-02, C-10 (mesure du stockage : H-06), **C-08** (FK de `task_event.task_id` avant la purge à 30 j) |
 | 10 — Finitions | O-20, O-21, O-22 |
 
 ## 3. Hypothèses à vérifier (H-xx)
@@ -109,10 +109,10 @@
 
 ## 4. Ce qui attend la validation du porteur (synthèse)
 
-1. **Conflits non résolus** : C-05 (cache), C-06 (URL du changelog public), C-07 (URL de task), C-16 (invitations liées à un email).
+1. **Conflits non résolus** : C-05 (cache), C-06 (URL du changelog public), C-08 (purge et grids, avant la phase 9), C-16 (invitations liées à un email).
 2. **Propositions P-01 à P-31** : approuvées globalement, mais non validées une à une. Les plus structurantes à confirmer :
-   P-01 (driver), P-05 (Gantt maison), P-06 (routes), P-09 (`task_event` sans FK), P-14 (clonage SQL de la démo),
-   P-16 (cache), P-30 / P-31 (version supprimée ou verrouillée).
-3. **Questions de règles métier** O-01 à O-16, O-27, O-28.
+   P-05 (Gantt maison), P-06 (routes), P-07 (uuid v7), P-09 (`task_event` sans FK), P-14 (clonage SQL de la démo),
+   P-16 (cache), P-26 (liste des types), P-28 (contraintes). Tranchées le 2026-11-15 : P-12 (D-48), P-30 (D-44), P-31 (D-45).
+3. **Questions de règles métier** encore ouvertes : O-02, O-10 à O-16, O-27, O-28.
 4. **Questions de stratégie** O-17 à O-25.
 5. **Hypothèses** H-01 à H-23 (vérification factuelle, pas une décision).

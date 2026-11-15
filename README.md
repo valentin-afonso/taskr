@@ -27,7 +27,8 @@ pnpm dev                     # http://localhost:3000, runs in workerd via @cloud
 | `pnpm deploy` | Build + `wrangler deploy` |
 | `pnpm check` / `pnpm check:fix` | Biome lint + format (check / apply fixes) |
 | `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm test` / `pnpm test:watch` | Vitest |
+| `pnpm test` / `pnpm test:watch` | Vitest unit tests (no database) |
+| `pnpm test:integration` | Integration tests (`*.int.test.ts`) on the Neon `dev` branch from `.env.local`; they create and delete their own data. Never run them against production. |
 | `pnpm db:generate` | Generate a SQL migration from the Drizzle schema into `drizzle/` |
 | `pnpm db:migrate` | Apply pending migrations to `DATABASE_URL` |
 | `pnpm db:studio` | Drizzle Studio |

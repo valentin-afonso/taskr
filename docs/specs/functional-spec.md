@@ -20,7 +20,7 @@
 | BR-008 | URLs préfixées par le workspace : `/w/$workspace/p/$KEY/…` | VALIDATED | D-29 |
 | BR-009 | Le workspace actif est déduit de l'URL, et non de `session.activeOrganizationId`. | PROPOSED | P-13 |
 | BR-010 | Seuls les **owners et admins** du workspace peuvent créer un projet. | VALIDATED | D-37 (O-04) |
-| BR-011 | Retrait d'un membre : sort de ses tasks assignées et de ses rôles projet ? | OPEN | O-06 |
+| BR-011 | Un membre qui perd l'accès à un projet (retrait du workspace ou du projet, rétrogradation) est **désassigné** de ses tasks, avec un événement `assigned` ; les grids passées ne changent pas. Quitter le workspace supprime ses rôles projet. | VALIDATED | D-41, D-42 (O-05, O-06) |
 | BR-012 | Supprimer un workspace supprime en cascade ses projets et tout leur contenu. | VALIDATED | D-22 |
 
 ## 2. Projets
@@ -36,7 +36,7 @@
 | BR-026 | Un projet peut rendre son changelog **public** (interrupteur, **désactivé par défaut**). | VALIDATED | D-15 |
 | BR-027 | Un projet affiche une barre de progression et des statistiques (voir §9). | VALIDATED | brief, D-28 |
 | BR-028 | Un projet affiche une grid de contribution (voir §8). | VALIDATED | brief, D-16 |
-| BR-029 | Pour être ajouté à un projet, il faut être membre du workspace. | PROPOSED | O-05 |
+| BR-029 | Pour être ajouté à un projet, il faut être membre du workspace. | VALIDATED | D-41 (O-05) |
 | BR-030 | Le projet affiche-t-il une « version actuelle » (ex. dernière released) ? Le brief dit « on peut lui attribuer une version (ex : 1.0.1) ». | OPEN | O-11 |
 
 ## 3. Versions
@@ -50,10 +50,10 @@
 | BR-044 | Un **admin** peut « dé-publier » une version en cas d'erreur. | VALIDATED | D-14 |
 | BR-045 | À la release, une fenêtre liste les tasks **non terminées** de la version et les déplace vers la **prochaine version planned** (choix par défaut) ou vers le **backlog**. Le déplacement est atomique, avec un événement par task. | VALIDATED | D-21 |
 | BR-046 | Le changelog publié ne contient donc que des tasks terminées. | VALIDATED | D-21 |
-| BR-047 | Les autres modifications (titre, description…) d'une task d'une version released sont-elles aussi interdites ? Le plan propose de refuser **toute** modification. | OPEN | P-31, O-09 |
-| BR-048 | Supprimer une version planned renvoie ses tasks au backlog (`version_id` à NULL). | PROPOSED | P-30, O-08 |
+| BR-047 | Une task d'une version released refuse **toute** modification et tout déplacement ; on peut encore la commenter. Pour corriger, un admin dé-publie la version. | VALIDATED | D-45 (O-09, P-31) |
+| BR-048 | Seule une version **planned** peut être supprimée ; ses tasks reviennent au backlog (`version_id` à NULL). Une version released doit d'abord être dé-publiée. | VALIDATED | D-44 (O-08) |
 | BR-049 | Une version planned peut avoir une date cible (`target_date`), affichée en jalon dans le Gantt. | PROPOSED | P-27 |
-| BR-050 | Versions pre-release (`1.0.0-beta.1`) ? | OPEN | O-03 |
+| BR-050 | Pas de versions pre-release (`1.0.0-beta.1`) en v1 : `MAJOR.MINOR.PATCH` uniquement. | VALIDATED | D-46 (O-03) |
 | BR-051 | Seuls les admins du projet gèrent les versions, publication comprise. | VALIDATED | D-17 |
 
 ## 4. Tasks
@@ -99,7 +99,7 @@
 | BR-103 | Une task est « terminée » si sa colonne est de catégorie **done**, quel que soit le nom de la colonne. Le changelog, les grids et les stats reposent sur cette catégorie. | VALIDATED | D-05 |
 | BR-104 | Passage vers une colonne done : `completed_at = now()` + événement `completed` qui crédite **l'assigné du moment**. Retour hors done : `completed_at = NULL` + événement `reopened`. | VALIDATED (crédit, D-08) / PROPOSED (événement `reopened`, P-08) | D-07, D-08 |
 | BR-105 | Un projet doit garder au moins une colonne de catégorie done. | PROPOSED | P-28 |
-| BR-106 | Suppression d'une colonne contenant des tasks ? | OPEN | O-07 |
+| BR-106 | Supprimer une colonne qui contient des tasks : l'admin choisit une colonne de destination, les tasks y sont déplacées en lot atomique, puis la colonne est supprimée. | VALIDATED | D-43 (O-07) |
 | BR-107 | Seuls les admins du projet gèrent les colonnes. | VALIDATED | D-17 |
 
 ## 6. Changelog
@@ -123,7 +123,7 @@
 | BR-141 | Gantt : affiche les tasks qui ont des dates ; les autres vont dans une section « non planifiées / Unscheduled ». Les versions apparaissent en jalons. | VALIDATED | D-07 |
 | BR-142 | Gantt : une task avec seulement une `due_date` s'affiche en losange. | PROPOSED | P-05 |
 | BR-143 | Les filtres (statut, type, tag, assigné, version) sont partagés par les trois vues et placés dans l'URL. | PROPOSED | P-06 |
-| BR-144 | Le détail d'une task s'ouvre-t-il via un chemin `/tasks/42` (exemple de D-20) ou via `?task=42` en Sheet (plan) ? | OPEN | C-07 |
+| BR-144 | Détail d'une task : route canonique `/w/$ws/p/$KEY/tasks/$number` (page complète, lien partageable) **et** Sheet `?task=42` au-dessus du board. | VALIDATED | D-47 (C-07) |
 
 ## 8. Grids de contribution
 
@@ -175,11 +175,11 @@
 
 Rôle effectif sur un projet = max(rôle workspace, rôle projet). Owner et admin du workspace sont traités comme
 **admin** sur tous les projets du workspace. La matrice est codée **une seule fois** dans `can(role, action)`
-et testée unitairement (D-17).
+et testée unitairement (D-17) : `src/features/projects/project.rules.ts` (phase 2, D-49).
 
 | Action | Non-membre | Member du projet | Admin du projet (ou owner / admin du workspace) |
 |---|---|---|---|
-| Voir le projet et ses tasks | ❌ (réponse **404**, P-12) | ✅ | ✅ |
+| Voir le projet et ses tasks | ❌ (réponse **404**, D-48) | ✅ | ✅ |
 | Créer une task | ❌ | ✅ | ✅ |
 | Modifier / déplacer **n'importe quelle** task | ❌ | ✅ | ✅ |
 | Supprimer **ses** tasks | ❌ | ✅ | ✅ |

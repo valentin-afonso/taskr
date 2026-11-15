@@ -26,7 +26,7 @@ pratiques de développement** ».
 Comment ces objectifs se traduisent (détails dans l'architecture) :
 - **Rapide / optimisé** : SSR à l'edge (Cloudflare Workers), requêtes agrégées en SQL, mises à jour optimistes,
   découpage du code (P-03, P-24).
-- **Sécurisé** : contrôle d'accès applicatif centralisé (D-25), réponse 404 sur les ressources non accessibles (P-12),
+- **Sécurisé** : contrôle d'accès applicatif centralisé (D-25), réponse 404 sur les ressources non accessibles (D-48),
   grids filtrées par accès (D-12), anti-abus (D-30), Markdown sans HTML brut (D-19), headers de sécurité (P-18).
 - **Bonnes pratiques** : migrations versionnées (D-31), CI complète, tests de droits prioritaires (D-32).
 - **Tension connue** : sécurité contre coût sur le hash des mots de passe (C-11 dans [../open-questions.md](../open-questions.md)).

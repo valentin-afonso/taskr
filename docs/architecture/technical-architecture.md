@@ -93,6 +93,20 @@ schéma écrit à la main. Bundle du Worker : 714 Kio gzip (H-16).
 | UI sortie des routes vers des composants `…Page` dans les features ; `FormError` → `src/components/form-error.tsx`. | `src/routes/**`, `src/features/**/components/**` |
 | Import protection de Start (`**/*.server.*`, `**/server/**` refusés côté client) et règles Biome `noRestrictedImports` par dossier. Les deux ont été testées avec un import interdit ajouté exprès, puis retiré. | `vite.config.ts`, `biome.json` |
 
+## 2 quinquies. État du repo après la phase 2 (2026-11-15, D-49)
+
+| Changement | Fichier(s) |
+|---|---|
+| Tables du domaine : `project`, `project_member` (sur `member.id`, D-41), `task_status`, `version` (nom généré, D-46), `tag`, `task`, `task_tag`, `subtask`, `comment`, `task_event`. Enums `project_role`, `status_category`, `version_status`, `task_type`, `task_event_type`. Clés d'ordre en `text COLLATE "C"`. | `src/server/db/schema/{columns,project,task,activity}.ts`, `drizzle/0001_domain.sql` |
+| Triggers de désassignation (D-42) | `drizzle/0002_access_triggers.sql` |
+| `can(role, action)`, `effectiveProjectRole`, `canDelete`, `assertCan` / `ForbiddenError` (matrice D-17, une seule fois) | `src/features/projects/project.rules.ts` (+ test) |
+| `projectRefSchema` (`{ workspace, project }`, objet « loose » : le reste de l'entrée passe au validateur de la server function) | `src/features/projects/project.schemas.ts` |
+| `resolveProjectAccess` : session + workspace + projet + rôle effectif en **une** requête ; `ProjectContext` (D-48) | `src/features/projects/server/project-access.ts` (+ test d'intégration) |
+| `projectMiddleware` (D-25) : 404 sans accès, `context.project` ensuite ; `getProject`, première server function qui l'utilise | `src/features/projects/project.{middleware,functions}.ts` |
+| Tests d'intégration sur la branche Neon `dev` : `pnpm test:integration` (config séparée ; `pnpm test` et la CI restent sans base). Données créées puis supprimées par `createFixtures()`. | `vitest.integration.config.ts`, `vitest.integration.setup.ts`, `src/server/db/fixtures.ts`, `src/**/*.int.test.ts` |
+
+Bundle du Worker : 763 Kio gzip (`wrangler deploy --dry-run`, contre 714 Kio en phase 1).
+
 ## 3. Runtime Cloudflare : contraintes et hypothèses
 
 | Sujet | Contenu | Statut |
@@ -139,21 +153,22 @@ schéma écrit à la main. Bundle du Worker : 714 Kio gzip (H-16).
 ## 6. Back-end : logique serveur
 
 ### 6.1 Server functions et validation
-- `createServerFn` + validation Zod de chaque entrée (longueurs bornées, ids validés en uuid). PROPOSED (P-12).
+- `createServerFn` + validation Zod de chaque entrée (longueurs bornées, ids validés en uuid). VALIDATED (D-48).
 
 ### 6.2 Contrôle d'accès — VALIDATED dans son principe (D-25)
 - Contrôle **applicatif** (pas de RLS Postgres). RLS REJECTED (R-25a) : il faudrait transmettre l'identité à chaque requête, ce qui se marie mal avec `neon-http`.
 - `authMiddleware` : session via `auth.api.getSession({ headers })`. PROPOSED (détail).
-- `requireProject(role)` / `projectMiddleware` : résout session + projet + rôle effectif **en une seule requête** et injecte le contexte. VALIDATED (texte de l'option D-25).
-- Projet inaccessible → **404** (pas 403) pour ne pas révéler son existence. PROPOSED (P-12).
-- `can(role, action)` : matrice pure, testée unitairement. VALIDATED (D-17).
-- Couche d'accès aux données (`repos/*`) : chaque fonction reçoit `ctx { userId, projectId, role }` et filtre **toujours** par `project_id`. PROPOSED (P-12).
+- `requireProject(role)` / `projectMiddleware` : résout session + projet + rôle effectif **en une seule requête** et injecte le contexte. VALIDATED (texte de l'option D-25), fait en phase 2 : `projectMiddleware`, entrée `{ workspace, project }` (slug et clé de l'URL).
+- Projet inaccessible → **404** (pas 403) pour ne pas révéler son existence. VALIDATED (D-48), fait en phase 2.
+- Action refusée à un membre du projet (ex. un member qui gère les versions) → `assertCan` lève `ForbiddenError`.
+- `can(role, action)` : matrice pure, testée unitairement. VALIDATED (D-17), fait en phase 2. Isomorphe (`features/projects/project.rules.ts`) : l'UI s'en sert pour masquer ce qui est interdit, le serveur pour le refuser.
+- Couche d'accès aux données : chaque fonction reçoit `ctx { userId, projectId, role }` (`ProjectContext`) et filtre **toujours** par `project_id`. VALIDATED (D-48). Ces fonctions vivent dans `features/<domaine>/server/` (D-40), pas dans un dossier `repos/`.
 
 ### 6.3 Opérations clés (PROPOSED, sauf mention)
 | Opération | Logique |
 |---|---|
 | Création de task | Une CTE : `UPDATE project SET task_seq = task_seq + 1 RETURNING` → `INSERT task` → `INSERT task_event`. Le compteur atomique `UPDATE … RETURNING` est **VALIDATED** (D-20) ; la CTE est P-11. |
-| Mise à jour de task | Calcul du diff → batch [update task, insert des événements]. Refus si la task appartient à une version released (portée exacte : O-09 / P-31). |
+| Mise à jour de task | Calcul du diff → batch [update task, insert des événements]. Refus de **toute** modification si la task appartient à une version released ; commentaires permis (D-45). |
 | `moveTask({taskId, statusId, beforeId, afterId})` | Le serveur relit les positions des voisins et génère la clé fractionnaire (`generateKeyBetween`). Passage en done → `completed_at` + événement `completed` avec `credited_user_id = assignee_id` (crédit **VALIDATED** D-08). Sortie de done → `completed_at = NULL` + `reopened`. (P-04) |
 | `releaseVersion` (admin) | Batch atomique : déplace les tasks non terminées (version cible ou backlog), passe la version en released, écrit les événements. **VALIDATED** (D-21). |
 | Grids | Agrégation SQL sur `task_event` (data-model.md §3). **VALIDATED** (D-16, D-12, D-23). |
@@ -214,7 +229,7 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
 /changelog/$ws/$KEY       changelog public            ← conflit C-06 (D-15 citait /c/$workspace/$project)
 ```
 - Une seule route `/tasks` : la vue est un paramètre de recherche, les filtres validés par Zod (`validateSearch`) sont partagés entre les vues.
-- Détail de task en **Sheet** via `?task=42` (URL partageable, board monté). **Conflit C-07** avec l'exemple `/w/acme/p/TSK/tasks/42` de D-20.
+- Détail de task : Sheet via `?task=42` (board monté) **et** route canonique `/w/$ws/p/$KEY/tasks/$number` (VALIDATED D-47, résout C-07).
 
 ### 7.3 Kanban (PROPOSED, P-04)
 - dnd-kit : `SortableContext` par colonne, `DragOverlay`, `KeyboardSensor` (accessibilité).
@@ -275,12 +290,19 @@ src/
       workspace.schemas.ts    schémas Zod partagés (nom, slug) (+ test)
       workspace.rules.ts      règles pures : slugify, canManageWorkspace, invitableRoles, parseInvitationId (+ test)
       workspace.functions.ts  listMyWorkspaces, getWorkspace, getInvitationDetails, type WorkspaceDetails
+    projects/                 projets, droits (phase 2)
+      project.rules.ts        can(), effectiveProjectRole, canDelete, assertCan (+ test)
+      project.schemas.ts      projectKeySchema, projectRefSchema
+      project.middleware.ts   projectMiddleware (D-25)
+      project.functions.ts    getProject
+      server/                 project-access.ts : resolveProjectAccess, ProjectContext (+ test d'intégration)
     landing/components/       landing-page (le bouton démo y arrivera en phase 9)
-    (phases suivantes)        projects/ tasks/ versions/ changelog/ activity/ demo/ … même gabarit
+    (phases suivantes)        tasks/ versions/ changelog/ activity/ demo/ … même gabarit
   server/                     infrastructure serveur transverse, sans logique métier
-    db/                       client.ts (neon-http), schema/{index.ts, auth.ts}
+    db/                       client.ts (neon-http), schema/{index,auth,columns,project,task,activity}.ts,
+                              fixtures.ts (données des tests d'intégration)
     auth/                     auth.ts (instance Better Auth), password.ts (+ test), session.ts (readSession)
-    (phase 2 : authz/ — can(), middleware projet ; phase 9 : cron/)
+    (phase 9 : cron/)
   components/
     ui/                       shadcn (généré : `pnpm dlx shadcn@latest add <comp>`)
     form-error.tsx            composants génériques, sans métier
@@ -300,6 +322,7 @@ drizzle/                      migrations versionnées
 | `<x>.server.ts` ou `server/` | Requêtes Drizzle, opérations atomiques (`db.batch`, CTE) | **non, refusé au build** |
 | `<x>.queries.ts` | `queryOptions` TanStack Query (si P-03 est validée) | oui |
 | `*.test.ts` | À côté du fichier testé | — |
+| `*.int.test.ts` | Test d'intégration (base Neon `dev`), lancé par `pnpm test:integration` | — |
 
 Quand un domaine grossit, on crée des sous-dossiers **dans** le domaine (`features/tasks/components/kanban/`,
 `features/tasks/server/move-task.ts`), pas de nouveau dossier à la racine de `src/`.
@@ -334,7 +357,7 @@ server            →  jamais features
 |---|---|---|
 | Branches Neon `main` (prod) / `dev` (local + previews) | VALIDATED | D-31 |
 | Biome (lint + format), `tsc --noEmit` | VALIDATED | D-32 |
-| Vitest : tests unitaires + intégration sur la base Neon de dev | VALIDATED | D-32 |
+| Vitest : tests unitaires + intégration sur la base Neon de dev (`pnpm test` / `pnpm test:integration`, phase 2) | VALIDATED | D-32 |
 | Playwright : parcours e2e (démo, kanban, release → changelog) | VALIDATED | D-32 |
 | GitHub Actions ; déploiement automatique sur `main` ; previews Cloudflare par PR | VALIDATED | D-32 |
 | Déploiement prod : job `deploy` (`needs: check`, push sur `main`) → `pnpm db:migrate` (dès qu'une migration existe) → `pnpm run deploy`. **En place** depuis le 2026-11-14. Previews par PR : pas encore (C-15). | VALIDATED | D-35 |
@@ -345,7 +368,7 @@ server            →  jamais features
 ## 10. Ordre d'implémentation (PROPOSED, P-22)
 0. Remise au propre du scaffold (P-02) + CI de base (Biome, tsc, Vitest). ✅ **Faite le 2026-11-14** (D-33, §2 bis).
 1. Auth + workspaces + onboarding + invitations + PBKDF2 + Turnstile + rate limit. ✅ **Faite le 2026-11-14** (D-39, §2 ter).
-2. Schéma du domaine + migrations + couche d'accès + middlewares + `can()` + **tests de droits**.
+2. Schéma du domaine + migrations + couche d'accès + middlewares + `can()` + **tests de droits**. ✅ **Faite le 2026-11-15** (D-49, §2 quinquies).
 3. Projets : CRUD, membres, colonnes par défaut, tags, versions.
 4. Tasks : création, détail (Sheet), sub-tasks, commentaires, événements, vue liste.
 5. Kanban.

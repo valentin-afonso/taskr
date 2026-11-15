@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-40)
+## Partie A — Décisions validées (D-01 à D-49)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -398,6 +398,100 @@
   P-12 (couche `repos/*` avec `ctx`) reste PROPOSED ; si elle est validée, ses fonctions vont dans les `*.server.ts`
   du domaine.
 
+### D-41 — Seul un membre du workspace peut être ajouté à un projet
+- **Statut** : VALIDATED (2026-11-15, réponse à O-05, option recommandée, session [phase 2](../history/2026-11-15-phase-2.md))
+- **Alternatives** : ✅ obligatoire : retirer quelqu'un du workspace le retire aussi de tous ses projets ; R-41a — des
+  membres de projet externes au workspace : non retenu (il faudrait des invitations au niveau du projet).
+- **Mise en œuvre** : `project_member` référence la **ligne `member`** (adhésion au workspace), pas l'utilisateur :
+  `member_id → member.id ON DELETE CASCADE`. La règle tient donc dans le schéma, quel que soit le chemin de retrait.
+- **Conséquences** : écart assumé avec data-model.md (PK `(project_id, user_id)` proposée, devenue
+  `(project_id, member_id)`). Résout O-05 / BR-029.
+
+### D-42 — Perdre l'accès à un projet désassigne ses tasks
+- **Statut** : VALIDATED (2026-11-15, réponse à O-06, option recommandée, session [phase 2](../history/2026-11-15-phase-2.md))
+- **Alternatives** : ✅ les tasks passent à `assignee_id = NULL` avec un événement `assigned` ; les grids passées ne
+  changent pas (crédit figé dans `task_event`, D-08) ; R-42a — les tasks restent assignées : non retenu ; R-42b — retrait
+  refusé tant que les tasks ne sont pas réassignées : non retenu.
+- **Mise en œuvre** : triggers Postgres (`drizzle/0002_access_triggers.sql`) sur la suppression d'un `member`, le
+  changement de son rôle et la suppression d'un `project_member`. Ils désassignent les tasks des projets du workspace
+  auxquels l'utilisateur n'a plus accès et écrivent un événement `assigned` dont l'acteur est NULL (système).
+- **Pourquoi des triggers** : l'endpoint `/organization/leave` de Better Auth 1.7.22 n'appelle pas les hooks
+  `beforeRemoveMember` / `afterRemoveMember` ; un hook applicatif laisserait donc un chemin non couvert. Et
+  `neon-http` n'a pas de transaction interactive : faire l'opération depuis l'application ne serait pas atomique avec
+  le retrait. Résout O-06 / BR-011.
+
+### D-43 — Supprimer une colonne qui contient des tasks : transfert d'abord
+- **Statut** : VALIDATED (2026-11-15, réponse à O-07, option recommandée, session [phase 2](../history/2026-11-15-phase-2.md))
+- **Alternatives** : ✅ l'admin choisit une colonne de destination, les tasks y sont déplacées en lot atomique, puis la
+  colonne est supprimée ; `ON DELETE RESTRICT` en base sert de filet ; R-43a — refuser tant que la colonne n'est pas
+  vide : non retenu.
+- **Conséquences** : le schéma (RESTRICT) est en place ; l'opération de transfert arrive avec la gestion des colonnes
+  (phase 3). Résout O-07 / BR-106.
+
+### D-44 — Seule une version planned peut être supprimée ; ses tasks reviennent au backlog
+- **Statut** : VALIDATED (2026-11-15, réponse à O-08, option recommandée, session [phase 2](../history/2026-11-15-phase-2.md))
+- **Remplace en partie** : P-30 (qui permettait de supprimer toute version).
+- **Alternatives** : ✅ planned seulement → `version_id = NULL` pour ses tasks ; une version released doit d'abord être
+  dé-publiée (D-14) ; R-44a — toute version supprimable (P-30) : non retenu ; R-44b — seulement si vide : non retenu.
+- **Conséquences** : `task.version_id ON DELETE SET NULL` en base ; le refus pour une version released est un contrôle
+  applicatif (phase 3). Résout O-08 / BR-048.
+
+### D-45 — Une task d'une version released est entièrement verrouillée (P-31)
+- **Statut** : VALIDATED (2026-11-15, réponse à O-09, option recommandée, session [phase 2](../history/2026-11-15-phase-2.md))
+- **Alternatives** : ✅ **P-31 promue** : aucune modification ni déplacement ; les commentaires restent possibles ; pour
+  corriger, un admin dé-publie la version ; R-45a — verrou limité à ce que dit D-14 (ajout et réouverture) : non retenu.
+- **Conséquences** : contrôle applicatif dans les server functions des tasks (phase 4). Résout O-09 / BR-047.
+
+### D-46 — Pas de versions pre-release en v1
+- **Statut** : VALIDATED (2026-11-15, réponse à O-03, option recommandée, session [phase 2](../history/2026-11-15-phase-2.md))
+- **Alternatives** : ✅ `MAJOR.MINOR.PATCH` uniquement ; une colonne `prerelease` pourra être ajoutée plus tard ;
+  R-46a — pre-releases avec tri semver complet : non retenu.
+- **Mise en œuvre** : `version.major / minor / patch` + `name` **colonne générée** (`major.minor.patch`), unicité
+  `(project_id, major, minor, patch)`. Résout O-03 / BR-050.
+
+### D-47 — Détail d'une task : route canonique et Sheet
+- **Statut** : VALIDATED (2026-11-15, réponse à C-07, option recommandée, session [phase 2](../history/2026-11-15-phase-2.md))
+- **Alternatives** : ✅ les deux : route canonique `/w/$ws/p/$KEY/tasks/$number` (page complète, lien partageable) et
+  Sheet `?task=42` au-dessus du board ; R-47a — route seule : non retenu ; R-47b — Sheet seule (P-06) : non retenu.
+- **Conséquences** : toutes les routes projet partagent le préfixe `/w/$ws/p/$KEY`, que le middleware projet reçoit
+  sous la forme `{ workspace, project }`. Routes créées en phases 3 et 4. Résout C-07 / BR-144.
+
+### D-48 — Validation Zod bornée, 404 pour un projet inaccessible, accès aux données avec `ctx` (P-12)
+- **Statut** : VALIDATED (2026-11-15, validation explicite de P-12, session [phase 2](../history/2026-11-15-phase-2.md))
+- **Contenu** : **P-12 promue** : validation Zod partagée avec longueurs bornées (titre 200, description 20 000,
+  commentaire 5 000) ; un projet inexistant ou inaccessible répond **404** ; les fonctions d'accès aux données
+  reçoivent `ctx { userId, projectId, role }` et filtrent toujours par `project_id`.
+- **Placement** (D-40) : ces fonctions vont dans le code serveur du domaine (`features/<domaine>/server/`), pas dans un
+  dossier `repos/` transverse.
+
+### D-49 — Phase 2 : exécution et périmètre
+- **Statut** : VALIDATED (2026-11-15, session [phase 2](../history/2026-11-15-phase-2.md))
+- **Source** : demande explicite du porteur « ok implemente la phase 2 », puis réponses aux questions bloquantes
+  (D-41 à D-47), choix des propositions (P-12 seule, D-48) et accord pour migrer la branche `dev`.
+- **Contenu** :
+  - Tables du domaine (`project`, `project_member`, `task_status`, `version`, `tag`, `task`, `task_tag`, `subtask`,
+    `comment`, `task_event`), migration `drizzle/0001_domain.sql` ; triggers D-42, migration
+    `drizzle/0002_access_triggers.sql`.
+  - `can(role, action)`, `effectiveProjectRole`, `canDelete`, `assertCan` (`features/projects/project.rules.ts`),
+    `resolveProjectAccess` (une requête, `features/projects/server/project-access.ts`), `projectMiddleware`
+    (`features/projects/project.middleware.ts`), première server function `getProject`.
+  - Tests : matrice des droits complète (unitaires) ; résolution d'accès par rôle et comportements du schéma
+    (intégration, `pnpm test:integration` sur la branche `dev`).
+- **Propositions non validées, donc appliquées a minima** (elles restent PROPOSED) :
+  - P-07 : IDs en uuid **v4** (`gen_random_uuid()`), sans dépendance `uuidv7`. Passer en v7 plus tard ne change que
+    la valeur par défaut, pas le type.
+  - P-09 : `task_event.task_id` **garde une FK** (`ON DELETE CASCADE`). **C-08 reste ouvert** : à trancher avant la
+    purge à 30 j (phase 9), sinon la purge effacerait des événements des grids (contraire à D-22).
+  - P-26 : enum `task_type` limité aux types du brief et de D-13 : feat, fix, perf, chore, style, test.
+  - P-28 : aucune des quatre contraintes (regex de clé, colonne done obligatoire, tag unique sans casse,
+    `start_date ≤ due_date`).
+  - P-08 : schéma de data-model.md, sauf l'enum des événements, limité à ce que des décisions nomment (created,
+    updated, status_changed, completed, commented, assigned, version_changed) ; `reopened`, `subtask_changed`,
+    `deleted`, `restored` arriveront avec la phase qui en a besoin. `version.target_date` (P-27) non créée.
+  - Ajouté sans proposition préalable : clés d'ordre (`position`) en `text COLLATE "C"`, pour que l'ordre reste
+    octet par octet quelle que soit la collation de la base.
+- **Alternatives** : R-49a — adopter P-07, P-08 complète, P-09, P-26, P-28 avec la phase 2 : non retenu (non cochées).
+
 ---
 
 ## Partie B — Propositions (P-01 à P-31) — statut PROPOSED
@@ -406,7 +500,8 @@
 > dans le plan approuvé globalement, mais **aucune n'a été validée individuellement**. Elles deviennent VALIDATED
 > seulement sur confirmation explicite (nouvelle entrée D-xx).
 >
-> **Promotions** : P-01 → D-33 ; P-02 (amendée) → D-33 ; P-17 → D-38 (2026-11-14) ; P-21 remplacée par D-40 (2026-11-14).
+> **Promotions** : P-01 → D-33 ; P-02 (amendée) → D-33 ; P-17 → D-38 (2026-11-14) ; P-21 remplacée par D-40 (2026-11-14) ;
+> P-12 → D-48, P-31 → D-45, P-30 remplacée en partie par D-44 (2026-11-15).
 
 | ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
 |---|---|---|---|---|---|
@@ -509,3 +604,14 @@
 | R-38b | Workers Paid | D-38 | Coût (confirme R-04c) |
 | R-39a | P-13, P-18, P-21 avec la phase 1 | D-39 | Non cochées par le porteur |
 | R-40a | P-21 telle quelle (découpage par couche) | D-40 | Une fonctionnalité serait dispersée dans cinq dossiers |
+| R-41a | Membres de projet externes au workspace | D-41 | Invitations au niveau projet à construire |
+| R-42a | Tasks laissées assignées à un ex-membre | D-42 | Non retenu |
+| R-42b | Retrait refusé tant que les tasks ne sont pas réassignées | D-42 | Non retenu |
+| R-43a | Suppression d'une colonne refusée tant qu'elle n'est pas vide | D-43 | Non retenu |
+| R-44a | Toute version supprimable, released comprise (P-30) | D-44 | Le changelog publié doit rester protégé |
+| R-44b | Suppression d'une version seulement si elle est vide | D-44 | Non retenu |
+| R-45a | Verrou limité à l'ajout et à la réouverture | D-45 | Changelog publié modifiable |
+| R-46a | Pre-releases semver | D-46 | Non retenu pour la v1 |
+| R-47a | Détail de task en route seule | D-47 | Non retenu |
+| R-47b | Détail de task en Sheet seule (P-06) | D-47 | Non retenu |
+| R-49a | P-07, P-08 complète, P-09, P-26, P-28 avec la phase 2 | D-49 | Non cochées par le porteur |

@@ -72,13 +72,14 @@
 
 ### J-04 — Créer et configurer un projet (admin)
 1. Crée un projet : nom, description, **clé** (ex. `TSK`) (D-20).
-   - OPEN : quels rôles du workspace peuvent créer un projet (O-04) ?
+   - Seuls les owners et admins du workspace créent un projet (D-37).
 2. Les colonnes par défaut sont créées : Backlog, Todo, In progress, Review, Done (D-05).
 3. Gère les tags, les colonnes, les versions et les membres du projet (droits admin, D-17).
 4. Option : active « changelog public » (désactivé par défaut, D-15).
 
 ### J-05 — Gérer les tasks au quotidien (member)
-1. Ouvre `/w/$ws/p/$KEY/tasks` et choisit une vue (kanban / liste / gantt). URL exacte : C-07.
+1. Ouvre `/w/$ws/p/$KEY/tasks` et choisit une vue (kanban / liste / gantt). Le détail d'une task s'ouvre en Sheet
+   (`?task=42`) ou sur sa page `/w/$ws/p/$KEY/tasks/42` (D-47).
 2. Crée une task (raccourci `c` ou ⌘K) : titre, type, statut, version (optionnelle → backlog), assigné, tags,
    dates, description Markdown.
 3. Déplace la carte dans le kanban. Passer dans une colonne de catégorie *done* renseigne `completed_at` et
@@ -109,4 +110,5 @@
 
 ### J-10 — Administration du workspace
 - Gérer les membres et leurs rôles, générer ou révoquer des liens d'invitation (D-09, D-10).
-- OPEN : retrait d'un membre et sort de ses tasks (O-06).
+- Retirer un membre (ou le rétrograder) le désassigne des tasks des projets auxquels il n'a plus accès, et quitter le
+  workspace supprime ses rôles projet (D-41, D-42).
