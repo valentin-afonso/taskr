@@ -1,8 +1,19 @@
 import { Link } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
+import { TryDemo } from '#/features/demo/components/try-demo'
 
-export function LandingPage({ signedIn }: { signedIn: boolean }) {
+export function LandingPage({
+  signedIn,
+  inDemo,
+  siteKey,
+}: {
+  signedIn: boolean
+  // A demo visitor goes back to their sandbox (D-03).
+  inDemo: boolean
+  siteKey: string
+}) {
+  const openLabel = inDemo ? 'Back to the demo' : 'Open Taskr'
   return (
     <main className="flex min-h-screen flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4">
@@ -10,7 +21,7 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
         <nav className="flex items-center gap-2">
           {signedIn ? (
             <Button asChild size="sm">
-              <Link to="/w">Open Taskr</Link>
+              <Link to="/w">{openLabel}</Link>
             </Button>
           ) : (
             <>
@@ -31,9 +42,18 @@ export function LandingPage({ signedIn }: { signedIn: boolean }) {
         <p className="text-lg text-muted-foreground">
           Versions, tasks, kanban, Gantt, changelog and contribution grids, for small teams.
         </p>
-        <Button asChild size="lg">
-          <Link to={signedIn ? '/w' : '/sign-up'}>{signedIn ? 'Open Taskr' : 'Get started'}</Link>
-        </Button>
+        {signedIn ? (
+          <Button asChild size="lg">
+            <Link to="/w">{openLabel}</Link>
+          </Button>
+        ) : (
+          <div className="flex flex-col items-center gap-4">
+            <Button asChild size="lg">
+              <Link to="/sign-up">Get started</Link>
+            </Button>
+            <TryDemo siteKey={siteKey} />
+          </div>
+        )}
       </section>
     </main>
   )

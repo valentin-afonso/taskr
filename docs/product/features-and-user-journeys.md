@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | F-01 | Inscription / connexion email + mot de passe, sans vérification d'email | v1 | VALIDATED | D-04, D-11 |
 | F-02 | Connexion GitHub OAuth | v2 | VALIDATED (report) | D-04 |
-| F-03 | Mode démo « Try demo » : sandbox personnelle éphémère (24 h) avec bots et un an d'historique | v1 | VALIDATED | D-03, D-24, D-30 |
+| F-03 | Mode démo « Try demo » : sandbox personnelle éphémère (24 h) avec bots et un an d'historique | v1 | VALIDATED (fait en phase 9) | D-03, D-24, D-30, D-62, D-63 |
 | F-04 | Onboarding : créer un workspace ou rejoindre via un lien d'invitation | v1 | VALIDATED | D-29 |
 | F-05 | Workspaces : membres, rôles owner / admin / member, invitations par lien (7 j) | v1 | VALIDATED | D-02, D-09, D-10 |
 | F-06 | Projets : titre, description, clé courte, membres (admin / member), réglages | v1 | VALIDATED | brief, D-09, D-20 |
@@ -20,7 +20,7 @@
 | F-11 | Tasks : titre, description Markdown, type, statut, tags, assigné, version (optionnelle), start / due, sub-tasks, commentaires, clé `KEY-n` | v1 | VALIDATED | brief, D-01, D-06, D-07, D-08, D-13, D-19, D-20 |
 | F-12 | Barre de progression des sub-tasks sur une task | v1 | VALIDATED | brief, D-06 |
 | F-13 | Commentaires en « petit chat » : envoi optimiste, polling ~5 s quand le panneau est ouvert | v1 | VALIDATED | brief, D-18 |
-| F-14 | Soft delete des tasks avec « Annuler » ; purge à 30 j | v1 | VALIDATED | D-22 |
+| F-14 | Soft delete des tasks avec « Annuler » ; purge à 30 j (qui garde l'historique) | v1 | VALIDATED (purge faite en phase 9) | D-22, D-62 |
 | F-15 | Vue **Kanban** (drag & drop) | v1 | VALIDATED (fonction ; implémentation D-54, faite en phase 5) | brief, D-54 |
 | F-16 | Vue **Liste** (tri, groupement, édition inline) | v1 | VALIDATED (fonction) / PROPOSED (détails P-03) | brief |
 | F-17 | Vue **Gantt** (start → due, jalons de version, section « Unscheduled ») ; fait en phase 8 | v1 | VALIDATED | brief, D-07, D-60, D-61 |
@@ -41,7 +41,7 @@
 | F-32 | Burn-up chart | — | REJECTED pour v1 | Q28 |
 | F-33 | Traduction FR / EN | — | REJECTED pour v1 (UI en anglais) | D-26 |
 | F-34 | Réinitialisation du mot de passe | ? | OPEN | O-01 |
-| F-35 | Conversion d'une sandbox démo en compte réel | ? | OPEN | O-02 |
+| F-35 | Conversion d'une sandbox démo en compte réel | — | REJECTED pour la v1 | D-62 (O-02) |
 | F-36 | Notes de release libres par version (Markdown) | v1 | VALIDATED (fait en phase 6) | D-56 |
 | F-37 | Intégration GitHub (commits / PR) | ? | OPEN | O-25 |
 
@@ -57,7 +57,7 @@
    Si 200 sandboxes sont déjà actives, la plus ancienne est supprimée (D-30).
 4. Arrive dans le workspace démo, explore les vues, déplace des cartes, publie une version, consulte les grids.
 5. Après 24 h, la sandbox et l'utilisateur anonyme sont purgés par le cron (D-03).
-- OPEN : peut-il convertir sa sandbox en compte réel (O-02) ?
+- Pas de conversion en compte réel (D-62) : s'inscrire depuis la démo la termine. Il peut aussi la terminer lui-même (« End demo »).
 
 ### J-02 — Inscription et création d'un workspace
 1. `/sign-up` : email + mot de passe, sans vérification d'email (D-04), protégé par Turnstile (D-30).

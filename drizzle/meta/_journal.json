@@ -43,6 +43,20 @@
       "when": 1794765163190,
       "tag": "0005_gantt",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794766870552,
+      "tag": "0006_demo",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794766909873,
+      "tag": "0007_demo_functions",
+      "breakpoints": true
     }
   ]
 }

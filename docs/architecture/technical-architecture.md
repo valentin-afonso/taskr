@@ -206,6 +206,21 @@ Constats : voir [../history/2026-11-15-phase-7.md](../history/2026-11-15-phase-7
 Constats : voir [../history/2026-11-15-phase-8.md](../history/2026-11-15-phase-8.md). Bundle du Worker : 1 056 Kio gzip
 (contre 1 048 Kio en phase 7), sans nouvelle dépendance ; chunk client du Gantt : 5 Kio gzip.
 
+## 2 duodecies. État du repo après la phase 9 (2026-11-15, D-62, D-63)
+
+| Changement | Fichier(s) |
+|---|---|
+| Colonnes `user.is_anonymous` (plugin `anonymous`) et `user.is_bot` (D-24), index partiel pour la purge ; tables `demo_template` et `demo_sandbox` ; **clé étrangère de `task_event.task_id` supprimée** (P-09 → D-62) ; migrations appliquées sur la branche `dev` | `src/server/db/schema/{auth,activity,demo}.ts`, `drizzle/0006_demo.sql` |
+| Fonctions SQL de la démo : `clone_demo_workspace(user_id, max)` (plafond, copie, remappage des ids et des `payload`, décalage des dates) ; trigger `BEFORE DELETE` sur `user` qui supprime les sandboxes du visiteur | `drizzle/0007_demo_functions.sql` (écrite à la main) |
+| Nouveau domaine `demo/` : règles (plafond, durée de vie, temps restant), schéma du jeton, générateur déterministe du modèle (pur, testé), écriture du modèle, clonage, `startDemo` (Turnstile → `auth.api.signInAnonymous` → clonage), composants `TryDemo`, `DemoBanner`, `EndDemoButton`, `DemoExitNotice`, `DemoGonePage` | `src/features/demo/**` (+ tests unitaires et d'intégration) |
+| Script `pnpm db:seed-template` (réécrit le modèle seulement si la version du générateur change) ; étape du job `deploy` après les migrations | `scripts/seed-demo-template.ts`, `package.json`, `.github/workflows/ci.yml` |
+| Better Auth : plugin `anonymous` (nom « Demo visitor »), `captcha` aussi sur `/sign-in/anonymous`, création de workspace refusée à un visiteur ; vérification Turnstile côté serveur pour la démo ; `anonymousClient` | `src/server/auth/{auth,turnstile}.ts`, `src/features/auth/auth-client.ts` |
+| Entrée du Worker `src/server.ts` (`fetch` de Start + `scheduled`), purge horaire (`purgeExpired` : visiteurs de plus de 24 h, tasks supprimées depuis plus de 30 j, invitations expirées), Cron Trigger `0 * * * *` | `src/server.ts`, `src/server/cron/purge.ts` (+ test d'intégration), `wrangler.jsonc` |
+| UI : bouton « Try the demo » sur la landing (« Back to the demo » pour un visiteur), bandeau de démo dans le layout `_authed`, « End demo » à la place de « Sign out », avertissement sur `/sign-in` et `/sign-up` (accessibles à un visiteur), page dédiée à l'onboarding d'un visiteur sans sandbox ; `getCurrentUser` renvoie `isAnonymous` et `createdAt` | `src/routes/{index,_authed,sign-in,sign-up}.tsx`, `src/routes/_authed/onboarding.tsx`, `src/features/{landing,auth,workspaces}/**` |
+
+Constats : voir [../history/2026-11-15-phase-9.md](../history/2026-11-15-phase-9.md). Bundle du Worker : 1 065 Kio gzip
+(contre 1 056 Kio en phase 8), sans nouvelle dépendance ; le générateur du modèle n'est pas dans le Worker.
+
 ## 3. Runtime Cloudflare : contraintes et hypothèses
 
 | Sujet | Contenu | Statut |
@@ -215,7 +230,7 @@ Constats : voir [../history/2026-11-15-phase-8.md](../history/2026-11-15-phase-8
 | Bundle | ≤ 3 Mo compressé (plan Free) | HYPOTHESIS H-16 |
 | Connexions DB | Réutiliser une connexion TCP d'une requête à l'autre est interdit sur Workers | HYPOTHESIS H-08 |
 | Cache | Le Cache API est local à chaque datacenter et inopérant sur `*.workers.dev` | HYPOTHESIS H-11 |
-| Cron | Cron Triggers gratuits ; TanStack Start permet un point d'entrée exportant `fetch` + `scheduled` | HYPOTHESIS H-15 |
+| Cron | Cron Triggers gratuits ; TanStack Start permet un point d'entrée exportant `fetch` + `scheduled` | HYPOTHESIS H-15 (point d'entrée vérifié en phase 9) |
 | Observabilité | Suivi du CPU time via Workers Observability | PROPOSED (P-23) |
 
 ## 4. Accès aux données
@@ -239,7 +254,7 @@ Constats : voir [../history/2026-11-15-phase-8.md](../history/2026-11-15-phase-8
 | `drizzleAdapter` + tables Better-auth (écrites à la main d'après `getAuthTables`, §2 ter) | VALIDATED, **fait en phase 1** | D-33 (P-02), D-39 |
 | Plugin `organization` (workspaces, membres, invitations) | VALIDATED | D-02, D-10 |
 | Invitations : callback `sendInvitationEmail` sans effet, l'UI affiche le lien ; expiration 7 j | VALIDATED | D-10 |
-| Plugin `anonymous` (démo) | VALIDATED | D-03 |
+| Plugin `anonymous` (démo) | VALIDATED, **fait en phase 9** (D-63) : nom « Demo visitor », création de workspace refusée, anonyme supprimé à l'inscription ou à la connexion | D-03, D-62 |
 | Plugin `captcha` avec Cloudflare Turnstile sur l'**inscription** et la **démo** | VALIDATED | D-30 |
 | Turnstile également sur la **connexion** | PROPOSED (pas mentionné dans D-30) | P-18 |
 | `rateLimit.storage = 'database'` (le stockage mémoire est inopérant sur Workers) | VALIDATED | D-30, H-10 |
@@ -279,11 +294,28 @@ Constats : voir [../history/2026-11-15-phase-8.md](../history/2026-11-15-phase-8
 - Plafond d'environ 200 sandboxes : au-delà, la plus ancienne est supprimée. **VALIDATED** (D-30).
 - Mécanisme : fonction PL/pgSQL `clone_demo_workspace(user_id)` qui copie un **workspace modèle** en décalant
   toutes les dates de (now − ancre du modèle), en **un seul aller-retour** pour économiser le CPU du Worker.
-  Modèle généré une fois par `pnpm db:seed-template` (script Node, déterministe). **PROPOSED** (P-14, H-23).
+  Modèle généré une fois par `pnpm db:seed-template` (script Node, déterministe). **VALIDATED** (P-14 → D-62).
+- **Fait** (phase 9, D-63) :
+  - `startDemo` (server function publique) : session existante → visiteur renvoyé vers sa sandbox (un compte réel
+    n'est pas déconnecté) ; sinon vérification Turnstile (`siteverify`), `auth.api.signInAnonymous` (cookie posé par
+    `tanstackStartCookies`), puis `clone_demo_workspace(user_id, 200)`. En cas d'échec du clonage, le visiteur est
+    supprimé. Le plugin `captcha` couvre `/sign-in/anonymous` pour les appels HTTP directs.
+  - Le clonage applique d'abord le plafond (les visiteurs les plus anciens au-delà de 199 sont supprimés), puis copie
+    le modèle : ids remappés par `md5(nouveau workspace || ancien id)` (sans table de correspondance), ids des
+    `payload` d'événements remappés (colonnes, versions, tags, assigné), visiteur substitué au « visiteur » du modèle,
+    bots partagés, horodatages décalés de `now() - ancre`, dates de planification du même nombre de jours UTC.
+  - **Une sandbox vit aussi longtemps que son visiteur** : un trigger `BEFORE DELETE` sur `user` supprime ses
+    sandboxes (projets d'abord, pour que les triggers D-42 n'aient rien à réécrire). Toutes les sorties passent par
+    là : cron, plafond, « End demo » (`deleteAnonymousUser`), inscription ou connexion depuis la démo (D-62).
+  - Mesures (branche `dev`) : clonage 164 à 178 ms aller-retour, `startDemo` ≈ 0,7 s en local, ≈ 1,2 Mo par sandbox.
 
 ### 6.5 Cron (Cloudflare Cron Trigger)
 - Purges : sandboxes de plus de 24 h (D-03), tasks soft-deleted de plus de 30 j (D-22), invitations expirées. **VALIDATED** sur le fond.
-- Fréquence horaire (`0 * * * *`) et point d'entrée custom `src/server.ts` exportant `fetch` + `scheduled`. **PROPOSED** (P-15). Reporté en phase 9 (D-33).
+- Fréquence horaire (`0 * * * *`) et point d'entrée custom `src/server.ts` exportant `fetch` + `scheduled`. **VALIDATED** (P-15 → D-62).
+- **Fait** (phase 9) : `purgeExpired` (`src/server/cron/purge.ts`), un `db.batch` de trois `DELETE` (visiteurs
+  anonymes créés il y a plus de 24 h, tasks avec `deleted_at` de plus de 30 j, invitations dont `expires_at` est
+  passé) ; le résultat est écrit dans les logs (`{"event":"purge",…}`). Les événements d'une task purgée restent
+  (`task_event.task_id` sans clé étrangère, D-62). En local : `/cdn-cgi/handler/scheduled?cron=0+*+*+*+*`.
 
 ### 6.6 Sécurité transverse
 | Mesure | Statut | Réf. |
@@ -465,13 +497,17 @@ src/
     profile/                  page profil et fuseau du viewer (phase 7) : profile.{rules,schemas,functions}.ts
                               (+ test), server/profile.ts (+ test d'intégration), components/ (profile-page,
                               time-zone-card, time-zone-sync)
-    landing/components/       landing-page (le bouton démo y arrivera en phase 9)
-    (phases suivantes)        demo/ … même gabarit
+    landing/components/       landing-page (bouton « Try the demo » de la phase 9)
+    demo/                     sandbox démo (phase 9) : demo.{rules,schemas,functions}.ts (+ test), server/ (template-data
+                              (générateur déterministe, + test), template (écriture du modèle), sandbox (clonage,
+                              + test d'intégration), start-demo), components/ (try-demo, demo-banner, end-demo-button,
+                              demo-exit-notice, demo-gone-page)
   server/                     infrastructure serveur transverse, sans logique métier
-    db/                       client.ts (neon-http), schema/{index,auth,columns,project,task,activity}.ts,
+    db/                       client.ts (neon-http), schema/{index,auth,columns,project,task,activity,demo}.ts,
                               fixtures.ts (données des tests d'intégration), errors.ts (codes Postgres)
-    auth/                     auth.ts (instance Better Auth), password.ts (+ test), session.ts (readSession)
-    (phase 9 : cron/)
+    auth/                     auth.ts (instance Better Auth), password.ts (+ test), session.ts (readSession),
+                              turnstile.ts (vérification serveur d'un jeton Turnstile)
+    cron/                     purge.ts : purge horaire (+ test d'intégration)
   components/
     ui/                       shadcn (généré : `pnpm dlx shadcn@latest add <comp>` ; vérifier l'import de `cn`, la CLI
                               le résout en paquet npm `cn`)
@@ -480,7 +516,9 @@ src/
   lib/                        utilitaires isomorphes sans métier : cn, colors, action-result, use-action,
                               use-query-action, days (jours YYYY-MM-DD, fuseaux)
   router.tsx  styles.css  routeTree.gen.ts
+  server.ts                   entrée du Worker : fetch de Start + scheduled (cron)
 drizzle/                      migrations versionnées
+scripts/                      scripts Node (tsx) : seed-demo-template.ts
 ```
 
 ### 8.2 Gabarit d'un domaine
@@ -547,7 +585,7 @@ server            →  jamais features
 6. Release + changelog privé et public. ✅ **Faite le 2026-11-15** (D-56, D-57, §2 nonies).
 7. Grids + vue d'ensemble du projet + profil. ✅ **Faite le 2026-11-15** (D-58, D-59, §2 decies).
 8. Gantt. ✅ **Faite le 2026-11-15** (D-60, D-61, §2 undecies).
-9. Sandbox démo (modèle, fonction de clonage, cron, plafond).
+9. Sandbox démo (modèle, fonction de clonage, cron, plafond). ✅ **Faite le 2026-11-15** (D-62, D-63, §2 duodecies).
 10. ⌘K, raccourcis, accessibilité, e2e Playwright, previews et déploiement prod.
 
 **Préalable à toute implémentation** : trancher les questions ouvertes de la phase concernée

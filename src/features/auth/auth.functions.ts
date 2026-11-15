@@ -6,10 +6,20 @@ import { readSession } from '#/server/auth/session'
 export const getCurrentUser = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await readSession()
   if (!session) return null
-  const { id, name, email, timezone } = session.user
-  // timezone: null until the browser has reported it (D-23, TimeZoneSync).
-  return { id, name, email, timezone: timezone ?? null }
+  const { id, name, email, timezone, isAnonymous, createdAt } = session.user
+  return {
+    id,
+    name,
+    email,
+    // null until the browser has reported it (D-23, TimeZoneSync).
+    timezone: timezone ?? null,
+    // Demo visitor (D-03): the layout shows the demo banner, sign-in and sign-up stay reachable.
+    isAnonymous: isAnonymous === true,
+    createdAt,
+  }
 })
+
+export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>
 
 // Public: the Turnstile site key is a public value, read per request (Worker env).
 export const getTurnstileSiteKey = createServerFn({ method: 'GET' }).handler(

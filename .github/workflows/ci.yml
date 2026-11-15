@@ -64,6 +64,12 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
+      # Demo template (D-62): written only when its generator version changed, so most deploys skip it.
+      - name: Seed the demo template
+        run: pnpm db:seed-template
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
       # `pnpm run deploy`, not `pnpm deploy` (a pnpm built-in command).
       - name: Build and deploy to Cloudflare Workers
         run: pnpm run deploy

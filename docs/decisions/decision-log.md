@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-61)
+## Partie A — Décisions validées (D-01 à D-63)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -747,6 +747,55 @@
 - **Choix d'implémentation sans décision préalable** (PROPOSED, à valider) : listés dans la session (glisser désactivé
   au toucher, sauvegarde clavier après 800 ms, portée de la frise de 2 ans avant à 3 ans après aujourd'hui, etc.).
 
+### D-62 — Phase 9 : historique gardé à la purge, pas de conversion de sandbox, clonage SQL d'un modèle, cron horaire
+- **Statut** : VALIDATED (2026-11-15, réponses aux quatre questions de la session [phase 9](../history/2026-11-15-phase-9.md),
+  option recommandée à chaque fois)
+- **Contexte** : le porteur a demandé « implémente la phase 9 ». Les questions bloquantes listées pour cette phase
+  (C-08, O-02) et les propositions dont dépend la démo (P-14, P-15) ont été posées avant de coder.
+- **Contenu** :
+  - **C-08 résolu, P-09 promue** : `task_event.task_id` **sans clé étrangère**. La purge à 30 j d'une task
+    soft-deleted (D-22) garde ses événements, donc les grids ne changent pas après une suppression. Les événements
+    partent toujours avec leur projet (`project_id` en cascade). R-62a — garder la cascade (l'activité d'une task
+    purgée disparaît des grids au bout de 30 j) : non retenu. R-62b — ne pas purger les tasks : non retenu.
+  - **O-02 résolue : pas de conversion** d'une sandbox en compte réel en v1. S'inscrire ou se connecter depuis la
+    démo supprime l'utilisateur anonyme (comportement du plugin `anonymous`) et sa sandbox ; le nouveau compte part
+    vide. R-62c — garder la sandbox dans le nouveau compte : non retenu.
+  - **P-14 promue** : un **workspace modèle** caché, généré par un script déterministe (`pnpm db:seed-template`) que
+    le job de déploiement lance après les migrations ; une fonction PL/pgSQL `clone_demo_workspace(user_id, max)` le
+    copie pour chaque visiteur en **un aller-retour**, en décalant les dates à maintenant, et applique le plafond de
+    D-30. R-62d — générateur en PL/pgSQL : non retenu (contenu pauvre, difficile à maintenir) ; R-62e — génération
+    dans le Worker : non retenue (budget CPU, H-01).
+  - **P-15 promue** : Cron Trigger **horaire** (`0 * * * *`), point d'entrée `src/server.ts` qui exporte `fetch` et
+    `scheduled`. Trois purges : sandboxes de plus de 24 h (avec leur utilisateur anonyme), tasks soft-deleted depuis
+    plus de 30 j, invitations expirées. R-62f — ajouter le ménage des sessions expirées et des lignes `rate_limit` :
+    non retenu.
+- **Conséquences** : BR-201, BR-204 et BR-205 tranchées ; F-35 rejetée pour la v1 ; C-08 et O-02 résolues.
+
+### D-63 — Phase 9 : exécution et périmètre
+- **Statut** : VALIDATED (2026-11-15, session [phase 9](../history/2026-11-15-phase-9.md))
+- **Source** : demande explicite du porteur « implémente la phase 9 », puis réponses aux questions (D-62).
+- **Contenu** :
+  - Migration `0006_demo` : `user.is_anonymous` (plugin `anonymous`), `user.is_bot` (D-24), tables `demo_template`
+    (une ligne : workspace modèle, utilisateur « visiteur » à remplacer, version du générateur, ancre des dates) et
+    `demo_sandbox` (workspace, visiteur) ; suppression de la clé étrangère `task_event.task_id` (D-62).
+  - Migration `0007_demo_functions` (écrite à la main) : `clone_demo_workspace()` (ids remappés par
+    `md5(nouveau workspace || ancien id)`, ids des `payload` d'événements remappés, visiteur substitué, horodatages
+    décalés de `now() - ancre`, dates de planification du même nombre de jours UTC) ; trigger `BEFORE DELETE` sur
+    `user` qui supprime les sandboxes du visiteur, donc **une sandbox vit aussi longtemps que son visiteur** (cron,
+    plafond, « End demo », inscription depuis la démo).
+  - Modèle : 1 workspace « Orbit (demo) », 2 projets (ORB avec changelog public, MOB), 4 bots + le visiteur, 305 tasks,
+    2 731 événements, 590 commentaires, versions released sur un an, version courante avec travail en cours et tasks
+    en retard, dates pour le Gantt.
+  - « Try the demo » sur la landing : Turnstile, puis la server function `startDemo` vérifie le jeton, crée le visiteur
+    par `auth.api.signInAnonymous` et clone sa sandbox. Le plugin `captcha` couvre aussi `/sign-in/anonymous` (appel
+    HTTP direct refusé sans jeton). Un visiteur ne peut pas créer de workspace.
+  - Bandeau de démo sur les pages connectées, « End demo » à la place de « Sign out », avertissement sur les pages de
+    connexion et d'inscription, page dédiée si le visiteur a supprimé sa sandbox.
+  - Plafond de 200 sandboxes conservé (mesure : ≈ 1,2 Mo par sandbox, H-06).
+- **Choix d'implémentation sans décision préalable** (PROPOSED, à valider) : listés dans la session (contenu du
+  modèle, sandbox liée au visiteur par un trigger, slug `demo-<12 hex>`, réécriture du modèle seulement quand la
+  version du générateur change, etc.).
+
 ---
 
 ## Partie B — Propositions (P-01 à P-32) — statut PROPOSED
@@ -760,7 +809,8 @@
 > (2026-11-15) ; P-03 et P-06 promues **en partie** → D-52 (2026-11-15) ; P-04 promue **en entier** → D-54
 > (2026-11-15) ; P-16 promue et P-06 promue pour l'URL du changelog public → D-56 (2026-11-15) ; P-19 promue pour la
 > fenêtre d'un an glissant et P-06 promue pour la route du profil → D-58 (2026-11-15) ; P-05 et P-27 promues, P-28
-> promue **en partie** (start ≤ due), P-03 amendée (sans `date-fns`) → D-60 (2026-11-15).
+> promue **en partie** (start ≤ due), P-03 amendée (sans `date-fns`) → D-60 (2026-11-15) ; P-09, P-14 et P-15 promues
+> → D-62 (2026-11-15).
 
 | ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
 |---|---|---|---|---|---|
@@ -772,13 +822,13 @@
 | P-06 | Route unique `/tasks?view=…` avec filtres partagés dans l'URL ; détail de task en Sheet via `?task=` ; profil `/u/$userId` ; changelog public `/changelog/$ws/$KEY` | Rédaction du plan | Exemples d'URL de D-15 et D-20 | URL partageable, board qui reste monté | **Conflits C-06, C-07** |
 | P-07 | IDs du domaine en uuid v7 générés côté application ; `text` pour Better-auth ; `timestamptz` | — | serial, nanoid | Index ordonnés dans le temps | — |
 | P-08 | Détail du schéma (colonnes, contraintes, index, enum des événements dont `reopened`) | Rédaction du plan | — | — | Voir [../architecture/data-model.md](../architecture/data-model.md) |
-| P-09 | `task_event.task_id` **sans FK** | La purge à 30 j des tasks soft-deleted effacerait les événements par cascade, contrairement à D-22 | FK `SET NULL` (casse `COUNT(DISTINCT)`) | Garde les grids stables | Résout C-08 |
+| P-09 | `task_event.task_id` **sans FK** | La purge à 30 j des tasks soft-deleted effacerait les événements par cascade, contrairement à D-22 | FK `SET NULL` (casse `COUNT(DISTINCT)`) | Garde les grids stables | Résout C-08. **Promue → D-62** |
 | P-10 | Progression des sub-tasks calculée par agrégat (pas de compteurs dénormalisés) | — | Compteurs sur `task` | Pas de risque d'incohérence à cette échelle | — |
 | P-11 | Allocation du numéro de task par une CTE (`UPDATE … RETURNING` → `INSERT`) | `neon-http` sans transaction interactive | Deux requêtes | Atomique en une instruction | H-19 |
 | P-12 | Validation Zod partagée, bornes de longueur (titre 200, description 20 k, commentaire 5 k), réponse **404** pour un projet inaccessible, couche d'accès `repos/*` avec `ctx` | Sécurité | 403 | Ne révèle pas l'existence d'un projet | — |
 | P-13 | Workspace actif déduit de l'URL, pas de `session.activeOrganizationId` | Le plugin `organization` gère une organisation active en session (mentionné en D-02) | Organisation active en session | Plusieurs onglets ou workspaces sans conflit | — |
-| P-14 | Démo : fonction PL/pgSQL `clone_demo_workspace(user_id)` qui copie un workspace modèle en décalant les dates ; modèle généré par `pnpm db:seed-template` | Générer ~3 000 lignes dans le Worker dépasserait le budget CPU (H-01, H-23) | Génération dans le Worker | Un seul aller-retour, le travail est fait par Postgres | — |
-| P-15 | Cron horaire `0 * * * *` ; point d'entrée `src/server.ts` qui exporte `fetch` + `scheduled` | D-03, D-22, invitations | — | — | H-15 |
+| P-14 | Démo : fonction PL/pgSQL `clone_demo_workspace(user_id)` qui copie un workspace modèle en décalant les dates ; modèle généré par `pnpm db:seed-template` | Générer ~3 000 lignes dans le Worker dépasserait le budget CPU (H-01, H-23) | Génération dans le Worker | Un seul aller-retour, le travail est fait par Postgres | **Promue → D-62** (+ plafond D-30 dans la même fonction) |
+| P-15 | Cron horaire `0 * * * *` ; point d'entrée `src/server.ts` qui exporte `fetch` + `scheduled` | D-03, D-22, invitations | — | — | H-15. **Promue → D-62** |
 | P-16 | Changelog public : `Cache-Control: public, s-maxage=60, stale-while-revalidate=600` **sans purge** | Le Cache API est local à chaque datacenter (H-11) | Purge à la release (texte de D-15) | Simplicité | **Conflit C-05** ; domaine requis (O-17). **Promue → D-56** (2026-11-15), sans domaine pour l'instant |
 | P-17 | Format de hash versionné `pbkdf2$<iter>$<salt>$<hash>` ; itérations calibrées par benchmark ; compromis OWASP documenté dans le README | D-11 | — | Pouvoir augmenter les itérations plus tard | C-11, O-23. **Promue → D-38** |
 | P-18 | Sécurité complémentaire : headers (CSP, nosniff, Referrer-Policy, `frame-ancestors 'none'`), liens Markdown en `rel="noopener nofollow"` sans `rehype-raw`, cookies httpOnly / Secure / SameSite=Lax, `trustedOrigins`, Turnstile **aussi sur la connexion** | Objectif « sécurisé » | — | Bonnes pratiques | — |
@@ -907,3 +957,9 @@
 | R-60c | Task sans échéance : losange sur le début | D-60 | Le losange désigne une échéance |
 | R-60d | Task sans échéance : section « Unscheduled » | D-60 | Elle a un début : sa place est sur la frise |
 | R-60e | Deux zooms (semaine, mois) | D-60 | Non retenu |
+| R-62a | Garder la cascade de `task_event.task_id` | D-62 | La purge à 30 j changerait les grids (contraire à D-22) |
+| R-62b | Ne pas purger les tasks soft-deleted | D-62 | Contraire à la purge à 30 j de D-22 |
+| R-62c | Convertir la sandbox en compte réel | D-62 | Code en plus ; la sandbox sortirait du plafond et de la purge |
+| R-62d | Générateur de la démo en PL/pgSQL | D-62 | Contenu pauvre, difficile à maintenir |
+| R-62e | Génération de la démo dans le Worker | D-62 | Budget CPU (H-01) |
+| R-62f | Purger aussi les sessions expirées et `rate_limit` | D-62 | Hors des décisions ; non retenu |

@@ -5,7 +5,6 @@ import { bigint, index, jsonb, pgEnum, pgTable, text, uuid } from 'drizzle-orm/p
 import { user } from './auth.ts'
 import { createdAt } from './columns.ts'
 import { project } from './project.ts'
-import { task } from './task.ts'
 
 // Events named by validated decisions: created / updated / moved (status_changed) / commented / completed (D-16,
 // D-08), assigned (D-42), version_changed (release, D-21). Other values of P-08 (reopened, subtask_changed,
@@ -31,11 +30,9 @@ export const taskEvent = pgTable(
     projectId: uuid('project_id')
       .notNull()
       .references(() => project.id, { onDelete: 'cascade' }),
-    // Foreign key with cascade: P-09 (no foreign key, so the 30-day purge keeps the grids) is not validated.
-    // C-08 must be settled before the purge exists (phase 9).
-    taskId: uuid('task_id')
-      .notNull()
-      .references(() => task.id, { onDelete: 'cascade' }),
+    // No foreign key (P-09 → D-62, C-08): purging a task soft-deleted 30 days ago (D-22) keeps its events, so the
+    // grids do not change after a deletion. The events still go with their project (project_id cascade).
+    taskId: uuid('task_id').notNull(),
     // Null for system changes (e.g. unassignment when a member loses access, D-42).
     actorId: text('actor_id').references(() => user.id, { onDelete: 'set null' }),
     type: taskEventType('type').notNull(),

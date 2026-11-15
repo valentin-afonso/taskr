@@ -3,5 +3,8 @@
   "name": "taskr",
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "@tanstack/react-start/server-entry"
+  // Custom entry (P-15 → D-62): Start's fetch handler + the scheduled handler of the cron below.
+  "main": "src/server.ts",
+  // Hourly purge: demo sandboxes after 24 h, soft-deleted tasks after 30 days, expired invitations.
+  "triggers": { "crons": ["0 * * * *"] }
 }

@@ -43,7 +43,7 @@ vocation à générer de revenus. Ne rien concevoir (pricing, plans, limites par
 | Risque | Statut | Détail | Lien |
 |---|---|---|---|
 | Dépassement des 10 ms CPU (hash des mots de passe, SSR lourd, seed de la démo) | HYPOTHESIS | Mitigé par PBKDF2 (D-11) et le clonage SQL de la démo (P-14). À mesurer en prod. | H-01, H-02, H-03, C-11 |
-| Quota de stockage Neon saturé par les sandboxes démo | HYPOTHESIS | Estimation : 200 sandboxes × ~2 Mo ≈ 400 Mo, à comparer à un quota possiblement de 0,5 Go. | H-04, H-06, C-10 |
+| Quota de stockage Neon saturé par les sandboxes démo | HYPOTHESIS | Estimation : 200 sandboxes × ~2 Mo ≈ 400 Mo, à comparer à un quota possiblement de 0,5 Go. **Mesure (phase 9)** : ≈ 1,2 Mo par sandbox, soit ≈ 240 Mo pour 200. | H-04, H-06, C-10 |
 | Domaine personnalisé payant pour bénéficier du cache edge | OPEN | Le Cache API serait inopérant sur `*.workers.dev`. | H-11, O-17, P-16 |
 | Bascule forcée vers Workers Paid | OPEN | Seulement si la mesure CPU l'impose (O-23). Sinon REJECTED (Q4). | — |
 | Abus de la démo par des bots | Mitigé, VALIDATED | Turnstile + plafond d'environ 200 sandboxes + rate limit en base (D-30). | — |

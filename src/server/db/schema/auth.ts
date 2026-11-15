@@ -4,6 +4,7 @@
 // its CLI could not be run here. Keys of each table object (`emailVerified`, `userId`…) must match Better Auth's
 // field names: the Drizzle adapter maps by key. Columns are snake_case in Postgres.
 // Better Auth generates its own text ids. Dates are timestamptz.
+import { sql } from 'drizzle-orm'
 import {
   bigint,
   boolean,
@@ -23,19 +24,31 @@ const updatedAt = () =>
     .defaultNow()
     .$onUpdate(() => new Date())
 
-export const user = pgTable('user', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  email: text('email').notNull().unique(),
-  emailVerified: boolean('email_verified').notNull().default(false),
-  image: text('image'),
-  // IANA time zone of the viewer (D-23): the days of the grids and "today" (overdue tasks, velocity weeks) are
-  // computed in it. Detected by the browser on the first signed-in visit, changeable on the profile page. Null
-  // until then (UTC is used). Declared in Better Auth's additionalFields so that the session carries it.
-  timezone: text('timezone'),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
+export const user = pgTable(
+  'user',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    email: text('email').notNull().unique(),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    image: text('image'),
+    // IANA time zone of the viewer (D-23): the days of the grids and "today" (overdue tasks, velocity weeks) are
+    // computed in it. Detected by the browser on the first signed-in visit, changeable on the profile page. Null
+    // until then (UTC is used). Declared in Better Auth's additionalFields so that the session carries it.
+    timezone: text('timezone'),
+    // Demo visitor (D-03), set by Better Auth's anonymous plugin. Deleted with their sandbox after 24 h (BR-201).
+    isAnonymous: boolean('is_anonymous').notNull().default(false),
+    // Fictional teammate of the demo (D-24): no account row, so no way to sign in. Shared by every sandbox.
+    // Not a Better Auth field: only Taskr's own queries read it.
+    isBot: boolean('is_bot').notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    // Hourly purge of the demo visitors older than 24 h (P-15 → D-62).
+    index('user_anonymous_created_at_idx').on(t.createdAt).where(sql`${t.isAnonymous}`),
+  ],
+)
 
 export const session = pgTable(
   'session',

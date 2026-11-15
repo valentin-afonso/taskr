@@ -1,13 +1,19 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { getCurrentUser } from '#/features/auth/auth.functions'
+import { getCurrentUser, getTurnstileSiteKey } from '#/features/auth/auth.functions'
 import { LandingPage } from '#/features/landing/components/landing-page'
 
 export const Route = createFileRoute('/')({
-  loader: () => getCurrentUser(),
+  loader: async () => {
+    const [user, siteKey] = await Promise.all([getCurrentUser(), getTurnstileSiteKey()])
+    return { user, siteKey }
+  },
   component: HomeRoute,
 })
 
 function HomeRoute() {
-  return <LandingPage signedIn={Route.useLoaderData() !== null} />
+  const { user, siteKey } = Route.useLoaderData()
+  return (
+    <LandingPage signedIn={user !== null} inDemo={user?.isAnonymous === true} siteKey={siteKey} />
+  )
 }

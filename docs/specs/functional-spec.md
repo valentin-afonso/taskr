@@ -73,7 +73,7 @@
 | BR-068 | Chaque task a un **numéro séquentiel par projet**, affiché `KEY-number` (ex. `TSK-42`), alloué de façon atomique. | VALIDATED | D-20 |
 | BR-069 | Description et commentaires en **Markdown**, rendus sans HTML brut. | VALIDATED | D-19 |
 | BR-070 | Tags : propres au projet, créés et gérés par les **admins du projet**. Une task peut avoir plusieurs tags. Nom unique par projet, insensible à la casse (PROPOSED). | VALIDATED (principe) | brief, D-17, P-28 |
-| BR-071 | Une task supprimée est **soft-deleted** (`deleted_at`) : toast « Annuler », puis purge définitive après 30 j par le cron. Fait en phase 4 (toast « Undo », restauration avec les mêmes droits que la suppression) ; la purge arrive en phase 9. | VALIDATED | D-22, D-53 |
+| BR-071 | Une task supprimée est **soft-deleted** (`deleted_at`) : toast « Annuler », puis purge définitive après 30 j par le cron. Fait en phase 4 (toast « Undo », restauration avec les mêmes droits que la suppression) ; purge horaire faite en phase 9, qui **garde les événements** de la task (D-62). | VALIDATED | D-22, D-53 |
 | BR-072 | Une suppression ne modifie pas les grids passées. | VALIDATED | D-22 (mécanisme P-09, voir C-08) |
 | BR-073 | Limites de longueur : titre ≤ 200, description ≤ 20 000, commentaire ≤ 5 000 caractères. | VALIDATED | D-48 (P-12) |
 | BR-074 | Au plus **100 sub-tasks** et **1 000 commentaires** par task, vérifiés dans la requête d'insertion. Pas de plafond de tasks par projet. | VALIDATED | D-52 (O-28) |
@@ -165,12 +165,12 @@
 
 | ID | Règle | Statut | Réf. |
 |---|---|---|---|
-| BR-200 | Le bouton « Try demo » crée un utilisateur **anonyme** et une **sandbox personnelle** copiée d'un modèle. | VALIDATED | D-03 |
-| BR-201 | Sandbox **purgée après 24 h** (cron), avec l'utilisateur anonyme. | VALIDATED | D-03 |
-| BR-202 | La sandbox contient **4 bots** partagés (`is_bot`, sans connexion possible) et environ **un an d'activité antidatée** (seed déterministe, ~300 tasks, ~3 000 événements). | VALIDATED | D-24 |
-| BR-203 | Protection par **Turnstile**. **Plafond d'environ 200 sandboxes actives** : au-delà, la plus ancienne est supprimée. | VALIDATED | D-30 |
-| BR-204 | Mécanisme : fonction PL/pgSQL qui clone un workspace modèle en décalant les dates. | PROPOSED | P-14 |
-| BR-205 | Conversion d'une sandbox en compte réel ? | OPEN | O-02 |
+| BR-200 | Le bouton « Try demo » crée un utilisateur **anonyme** et une **sandbox personnelle** copiée d'un modèle. Fait en phase 9 (« Try the demo » sur la landing ; un visiteur déjà dans la démo retrouve sa sandbox). | VALIDATED | D-03, D-63 |
+| BR-201 | Sandbox **purgée après 24 h** (cron), avec l'utilisateur anonyme. Fait en phase 9 : la sandbox est supprimée avec son visiteur quelle que soit la raison (cron horaire, plafond, « End demo », inscription ou connexion depuis la démo). | VALIDATED | D-03, D-62 |
+| BR-202 | La sandbox contient **4 bots** partagés (`is_bot`, sans connexion possible) et environ **un an d'activité antidatée** (seed déterministe, ~300 tasks, ~3 000 événements). Fait en phase 9 : 305 tasks, 2 731 événements, 2 projets. | VALIDATED | D-24 |
+| BR-203 | Protection par **Turnstile**. **Plafond d'environ 200 sandboxes actives** : au-delà, la plus ancienne est supprimée. Fait en phase 9 (plafond appliqué dans la fonction de clonage). Un visiteur ne peut pas créer de workspace. | VALIDATED | D-30, D-63 |
+| BR-204 | Mécanisme : fonction PL/pgSQL qui clone un workspace modèle en décalant les dates. | VALIDATED | D-62 (P-14) |
+| BR-205 | Pas de conversion d'une sandbox en compte réel en v1 : s'inscrire ou se connecter depuis la démo supprime la sandbox, le nouveau compte part vide. | VALIDATED | D-62 (O-02) |
 
 ## 11. Authentification
 

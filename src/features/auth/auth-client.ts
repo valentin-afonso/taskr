@@ -1,8 +1,8 @@
-import { organizationClient } from 'better-auth/client/plugins'
+import { anonymousClient, organizationClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
 
 export const authClient = createAuthClient({
-  plugins: [organizationClient()],
+  plugins: [organizationClient(), anonymousClient()],
 })
 
 // Better Auth client calls resolve to { data, error } instead of throwing.

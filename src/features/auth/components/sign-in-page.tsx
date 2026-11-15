@@ -8,8 +8,15 @@ import { Label } from '#/components/ui/label'
 import { authClient } from '#/features/auth/auth-client'
 import { AuthShell } from '#/features/auth/components/auth-shell'
 import { safeRedirect } from '#/features/auth/redirect'
+import { DemoExitNotice } from '#/features/demo/components/demo-exit-notice'
 
-export function SignInPage({ redirectTo }: { redirectTo: string | undefined }) {
+export function SignInPage({
+  redirectTo,
+  inDemo,
+}: {
+  redirectTo: string | undefined
+  inDemo: boolean
+}) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -50,6 +57,7 @@ export function SignInPage({ redirectTo }: { redirectTo: string | undefined }) {
       }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        {inDemo && <DemoExitNotice action="sign-in" />}
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
           <Input id="email" name="email" type="email" autoComplete="email" required />

@@ -28,6 +28,10 @@
 > **Phase 7 (2026-11-15, D-58, D-59)** : migration `drizzle/0004_user_timezone.sql`, `user.timezone text` nullable (D-23),
 > déclarée dans les `additionalFields` de Better Auth. Aucun index ajouté : la grid projet utilise
 > `task_event_project_id_created_at_idx`, la grid user `task_event_credited_idx`. Requêtes des §3.1, §3.2 et §3.4 faites.
+> **Phase 9 (2026-11-15, D-62, D-63)** : migration `drizzle/0006_demo.sql` : `user.is_anonymous` et `user.is_bot`
+> (`boolean NOT NULL DEFAULT false`, index partiel `user_anonymous_created_at_idx` pour la purge), tables
+> `demo_template` et `demo_sandbox` (§2.13), **suppression de la clé étrangère de `task_event.task_id`** (P-09 → D-62).
+> Migration écrite à la main `drizzle/0007_demo_functions.sql` : fonction de clonage et trigger sur `user` (§2.13).
 
 ## 1. Conventions — PROPOSED (P-07)
 - IDs du domaine : `uuid`, générés en **v7** côté application (index ordonnés dans le temps).
@@ -43,7 +47,7 @@
 ### 2.1 Tables Better-auth (générées par la CLI Better-auth)
 | Table | Contenu | Statut |
 |---|---|---|
-| `user` | Champs standard + `timezone text` (D-23) + `is_bot bool` (D-24) + `isAnonymous` (plugin anonymous, D-03) | VALIDATED (concept) / PROPOSED (noms). **Fait** (phase 7) : `timezone` (null = UTC tant que le navigateur ne l'a pas fourni). `is_bot` et `isAnonymous` : phase 9. |
+| `user` | Champs standard + `timezone text` (D-23) + `is_bot bool` (D-24) + `isAnonymous` (plugin anonymous, D-03) | VALIDATED (concept) / PROPOSED (noms). **Fait** (phase 7) : `timezone` (null = UTC tant que le navigateur ne l'a pas fourni). **Fait** (phase 9) : `is_anonymous` (champ du plugin `anonymous`) et `is_bot` (hors Better Auth, lu par Taskr seulement). |
 | `session`, `account`, `verification` | Standard Better-auth | PROPOSED (nécessaire) |
 | `organization` | **= workspace** : name, slug unique | VALIDATED D-02 |
 | `member` | Membres du workspace, `role` owner / admin / member | VALIDATED D-09 |
@@ -142,7 +146,7 @@ Index (task_id, created_at). PROPOSED.
 |---|---|---|
 | id | bigint identity | PROPOSED |
 | project_id | FK cascade | PROPOSED |
-| task_id | uuid, **sans FK** (pour que la purge à 30 j des tasks soft-deleted n'efface pas l'historique des grids) | PROPOSED P-09 (résout C-08). **Fait** : FK `ON DELETE CASCADE` (P-09 non validée, D-49) ; C-08 à trancher avant la purge (phase 9). |
+| task_id | uuid, **sans FK** (pour que la purge à 30 j des tasks soft-deleted n'efface pas l'historique des grids) | PROPOSED P-09 (résout C-08). Phase 2 : FK `ON DELETE CASCADE` (P-09 non validée, D-49). **VALIDATED (D-62), fait en phase 9** : FK supprimée ; les événements partent avec leur projet (`project_id` en cascade). |
 | actor_id | → `user`, null = système (ex. désassignation D-42), ON DELETE SET NULL | PROPOSED / fait |
 | type | enum : created, updated, status_changed, completed, reopened, commented, subtask_changed, assigned, version_changed, deleted, restored | PROPOSED (P-08) ; événements comptés dans la grid : O-12. **Fait** : created, updated, status_changed, completed, commented, assigned, version_changed (D-49). |
 | credited_user_id | text null : **assigné figé** au moment d'un `completed` | VALIDATED D-08 |
@@ -158,6 +162,15 @@ Index : (project_id, created_at) ; (credited_user_id, created_at) `WHERE type = 
 - Appelée après la suppression d'un `member`, le changement de son `role`, et la suppression d'un `project_member`.
 - Raison : couvrir tous les chemins (dont `/organization/leave` de Better Auth, sans hook) dans la même transaction que
   le retrait.
+
+### 2.13 Démo (D-03, D-24, D-30) — VALIDATED (P-14 → D-62), fait en phase 9
+| Objet | Contenu |
+|---|---|
+| `demo_template` | Une ligne au plus (`singleton boolean PK`, `CHECK (singleton)`) : `workspace_id` (→ organization, cascade), `visitor_id` (→ user : l'utilisateur « Demo visitor » du modèle, remplacé par le visiteur dans chaque copie), `version` (version du générateur), `anchored_at` (instant de référence des dates du modèle). |
+| `demo_sandbox` | Une ligne par sandbox : `workspace_id` PK (→ organization, cascade), `user_id` (→ user, cascade), `created_at`. Index sur `user_id` et `created_at`. |
+| Modèle | Workspace `demo-template` (« Orbit (demo) ») écrit par `pnpm db:seed-template` : 5 utilisateurs `is_bot` sans ligne `account` (4 bots partagés + le « visiteur »), 2 projets, 305 tasks, 2 731 événements, 590 commentaires. |
+| `clone_demo_workspace(user_id, max)` | PL/pgSQL, `RETURNS TABLE (workspace_slug, project_key)`. Supprime les visiteurs les plus anciens au-delà de `max - 1` sandboxes, puis copie le modèle : ids `md5(nouveau workspace || ancien id)` (`demo_uuid`), visiteur substitué (`demo_user`), `payload` des événements remappés (`demo_payload` : colonnes, versions, tags, assigné, dates), horodatages + `now() - anchored_at`, dates + le même nombre de jours UTC ; événements insérés dans l'ordre des ids. |
+| Trigger `user_delete_demo_sandboxes` | `BEFORE DELETE ON "user"` : supprime les projets puis les workspaces des sandboxes de l'utilisateur. Une sandbox vit donc aussi longtemps que son visiteur. |
 
 ## 3. Requêtes clés
 
@@ -226,3 +239,5 @@ de ligne pris par l'UPDATE sérialise les créations simultanées. H-19 : Drizzl
 - 10 projets × 500 tasks × 20 événements ≈ **30 Mo** avec les index (H-05).
 - Une sandbox démo (~300 tasks, ~3 000 événements) ≈ **~2 Mo** avec les index (estimation de Claude : H-06).
   **200 sandboxes ≈ 400 Mo**, à comparer au quota Neon réel (H-04 ; risque C-10).
+  **Mesuré en phase 9** (branche `dev`) : 305 tasks, 2 731 événements, 590 commentaires ; ≈ 600 Ko de données,
+  ≈ 1,2 Mo avec les index ; **200 sandboxes ≈ 240 Mo**. Un événement pèse ≈ 165 octets (`payload` compris).

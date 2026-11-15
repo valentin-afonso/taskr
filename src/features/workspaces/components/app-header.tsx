@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/features/auth/auth-client'
+import { EndDemoButton } from '#/features/demo/components/end-demo-button'
 import {
   type WorkspaceSummary,
   WorkspaceSwitcher,
@@ -19,7 +20,8 @@ export function AppHeader({
 }: {
   current?: WorkspaceSummary
   workspaces?: WorkspaceSummary[]
-  user: { id: string; name: string }
+  // A demo visitor (D-03) ends the demo instead of signing out: they could not sign back in.
+  user: { id: string; name: string; isAnonymous?: boolean }
 }) {
   const navigate = useNavigate()
   const router = useRouter()
@@ -74,9 +76,13 @@ export function AppHeader({
           >
             {user.name}
           </Link>
-          <Button variant="outline" size="sm" onClick={signOut} disabled={signingOut}>
-            Sign out
-          </Button>
+          {user.isAnonymous ? (
+            <EndDemoButton />
+          ) : (
+            <Button variant="outline" size="sm" onClick={signOut} disabled={signingOut}>
+              Sign out
+            </Button>
+          )}
         </div>
       </div>
     </header>

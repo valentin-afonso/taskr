@@ -9,13 +9,16 @@ import { authClient, errorMessage } from '#/features/auth/auth-client'
 import { AuthShell } from '#/features/auth/components/auth-shell'
 import { Turnstile } from '#/features/auth/components/turnstile'
 import { safeRedirect } from '#/features/auth/redirect'
+import { DemoExitNotice } from '#/features/demo/components/demo-exit-notice'
 
 export function SignUpPage({
   siteKey,
   redirectTo,
+  inDemo,
 }: {
   siteKey: string
   redirectTo: string | undefined
+  inDemo: boolean
 }) {
   const router = useRouter()
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
@@ -66,6 +69,7 @@ export function SignUpPage({
     >
       {siteKey ? (
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
+          {inDemo && <DemoExitNotice action="sign-up" />}
           <div className="flex flex-col gap-2">
             <Label htmlFor="name">Name</Label>
             <Input id="name" name="name" autoComplete="name" required maxLength={64} />
