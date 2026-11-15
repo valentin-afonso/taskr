@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-57)
+## Partie A — Décisions validées (D-01 à D-59)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -664,6 +664,44 @@
   = la plus petite version planned **au-dessus** de celle publiée, sinon le backlog ; notes limitées à 10 000
   caractères ; versions sans task visible gardées avec « No notable changes » ; etc.).
 
+### D-58 — Phase 7 : événements comptés, recomptage, fenêtre des grids, visibilité du profil
+- **Statut** : VALIDATED (2026-11-15, réponses aux quatre questions de la session [phase 7](../history/2026-11-15-phase-7.md),
+  option recommandée à chaque fois)
+- **Contenu** :
+  - **O-12 → la grid projet compte tous les événements écrits par une personne** : created, updated,
+    status_changed, completed, commented, assigned, version_changed (ceux que le code écrit). Les événements
+    **système** (sans auteur : désassignation automatique de D-42) ne comptent pas. **Aucun nouvel événement** :
+    cocher une sub-task, supprimer ou restaurer une task ne compte pas. R-58a — ajouter subtask_changed, deleted,
+    restored : non retenu ; R-58b — compter aussi les événements système : non retenu.
+  - **O-13 → chaque passage en done compte le jour où il a lieu**, au plus une fois par task et par jour. Une task
+    terminée, rouverte puis terminée un autre jour compte deux fois ; les grids passées ne bougent jamais. R-58c —
+    premier passage seulement : non retenu ; R-58d — dernier passage seulement : non retenu.
+  - **O-14 → un an glissant** : les 53 dernières semaines jusqu'à aujourd'hui, une seule grille (P-19 promue pour la
+    fenêtre). R-58e — sélecteur d'année façon GitHub : non retenu.
+  - **O-15 → page profil `/u/$userId` visible par soi-même et par qui partage au moins un workspace**, 404 sinon
+    (P-06 promue pour cette route). La grid reste filtrée par D-12. R-58f — tout utilisateur connecté : non retenu
+    (révèle l'existence et le nom des comptes) ; R-58g — son propre profil seulement : non retenu.
+- **Conséquences** : résout O-12 à O-15 ; BR-166 à BR-169 ; F-26 devient VALIDATED.
+
+### D-59 — Phase 7 : exécution et périmètre
+- **Statut** : VALIDATED (2026-11-15, session [phase 7](../history/2026-11-15-phase-7.md))
+- **Source** : demande explicite du porteur « implémente la phase 7 », puis réponses aux questions (D-58).
+- **Contenu** :
+  - **Fuseau du viewer** (D-23) : colonne `user.timezone` (migration `0004_user_timezone`), déclarée dans les
+    `additionalFields` de Better Auth (lue dans la session, non modifiable par ses endpoints). Remplie au premier
+    passage connecté par le fuseau du navigateur, **seulement si elle est vide** ; modifiable sur son profil. Le
+    serveur refuse un nom que Postgres ne connaît pas (`pg_timezone_names`). UTC tant qu'elle est vide.
+  - **Grid projet** (F-21) sur la vue d'ensemble, **grid user** (F-22) sur le profil, filtrable par workspace ou
+    projet (`?workspace=…&project=…`, BR-163). Une requête agrégée par grid (`count(distinct task_id)` par jour dans
+    le fuseau du viewer).
+  - **Vue d'ensemble** (F-23, D-28) : progression de la prochaine version planned, une barre par version (planned et
+    3 dernières released), répartition par statut et par type, tasks en retard (5 listées + total), vélocité sur
+    12 semaines. Les quatre blocs de stats en un `db.batch` (une requête par bloc, BR-183).
+  - **Profil** (F-26) : nom, grid, filtre, carte « Time zone » sur son propre profil ; liens vers le profil depuis
+    l'en-tête (son nom) et l'équipe du projet.
+- **Choix d'implémentation sans décision préalable** (PROPOSED, à valider) : listés dans la session (semaines du lundi,
+  niveaux par quartiles, sa propre grid limitée à ses projets actuels, vélocité en tasks distinctes, etc.).
+
 ---
 
 ## Partie B — Propositions (P-01 à P-32) — statut PROPOSED
@@ -675,7 +713,8 @@
 > **Promotions** : P-01 → D-33 ; P-02 (amendée) → D-33 ; P-17 → D-38 (2026-11-14) ; P-21 remplacée par D-40 (2026-11-14) ;
 > P-12 → D-48, P-31 → D-45, P-30 remplacée en partie par D-44 (2026-11-15) ; P-04 et P-06 promues **en partie** → D-50
 > (2026-11-15) ; P-03 et P-06 promues **en partie** → D-52 (2026-11-15) ; P-04 promue **en entier** → D-54
-> (2026-11-15) ; P-16 promue et P-06 promue pour l'URL du changelog public → D-56 (2026-11-15).
+> (2026-11-15) ; P-16 promue et P-06 promue pour l'URL du changelog public → D-56 (2026-11-15) ; P-19 promue pour la
+> fenêtre d'un an glissant et P-06 promue pour la route du profil → D-58 (2026-11-15).
 
 | ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
 |---|---|---|---|---|---|
@@ -810,3 +849,10 @@
 | R-56c | Pas de cache du changelog public en v1 | D-56 | Non retenu |
 | R-56d | Pas de notes de release en v1 | D-56 | Non retenu (O-10) |
 | R-56e | Changelog public identique au privé (avec « Upcoming ») | D-56 | Exposerait la feuille de route ; contenu moins stable |
+| R-58a | Ajouter les événements subtask_changed, deleted, restored, comptés dans la grid projet | D-58 | Non retenu (O-12) ; plus de code pour peu de signal |
+| R-58b | Compter aussi les événements système (désassignation automatique) | D-58 | Une perte d'accès n'est pas une activité du projet |
+| R-58c | Grid user : premier passage en done seulement | D-58 | Non retenu (O-13) |
+| R-58d | Grid user : dernier passage en done seulement | D-58 | Une case passée pourrait diminuer |
+| R-58e | Sélecteur d'année façon GitHub | D-58 | Non retenu (O-14) ; une requête de plus |
+| R-58f | Profil visible par tout utilisateur connecté | D-58 | Révèle l'existence et le nom des comptes |
+| R-58g | Seulement son propre profil en v1 | D-58 | Non retenu (O-15) |

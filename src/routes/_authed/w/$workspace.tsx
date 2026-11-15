@@ -26,7 +26,7 @@ function WorkspaceLayout() {
 
   return (
     <div className="min-h-screen bg-muted/40">
-      <AppHeader current={workspace} workspaces={workspaces} userName={user.name} />
+      <AppHeader current={workspace} workspaces={workspaces} user={user} />
       <main className="mx-auto max-w-6xl px-4 py-8">
         <Outlet />
       </main>

@@ -25,6 +25,9 @@
 > (notes de release, D-56). La release déplace les tasks non terminées et écrit leurs événements `version_changed` dans
 > une CTE (`with moved as (update task … returning id) insert into task_event … from moved`), dans le même `db.batch`
 > que l'UPDATE de la version.
+> **Phase 7 (2026-11-15, D-58, D-59)** : migration `drizzle/0004_user_timezone.sql`, `user.timezone text` nullable (D-23),
+> déclarée dans les `additionalFields` de Better Auth. Aucun index ajouté : la grid projet utilise
+> `task_event_project_id_created_at_idx`, la grid user `task_event_credited_idx`. Requêtes des §3.1, §3.2 et §3.4 faites.
 
 ## 1. Conventions — PROPOSED (P-07)
 - IDs du domaine : `uuid`, générés en **v7** côté application (index ordonnés dans le temps).
@@ -40,7 +43,7 @@
 ### 2.1 Tables Better-auth (générées par la CLI Better-auth)
 | Table | Contenu | Statut |
 |---|---|---|
-| `user` | Champs standard + `timezone text` (D-23) + `is_bot bool` (D-24) + `isAnonymous` (plugin anonymous, D-03) | VALIDATED (concept) / PROPOSED (noms) |
+| `user` | Champs standard + `timezone text` (D-23) + `is_bot bool` (D-24) + `isAnonymous` (plugin anonymous, D-03) | VALIDATED (concept) / PROPOSED (noms). **Fait** (phase 7) : `timezone` (null = UTC tant que le navigateur ne l'a pas fourni). `is_bot` et `isAnonymous` : phase 9. |
 | `session`, `account`, `verification` | Standard Better-auth | PROPOSED (nécessaire) |
 | `organization` | **= workspace** : name, slug unique | VALIDATED D-02 |
 | `member` | Membres du workspace, `role` owner / admin / member | VALIDATED D-09 |
@@ -166,6 +169,10 @@ WHERE project_id = $projectId
   AND created_at >= now() - interval '1 year'      -- fenêtre : P-19 / O-14
 GROUP BY day;
 ```
+**Fait** (phase 7, D-58) : `AND actor_id IS NOT NULL` (les événements système ne comptent pas, O-12) ; la fenêtre part
+du début du lundi d'il y a 52 semaines **dans le fuseau du viewer** (`($start::date)::timestamp AT TIME ZONE $tz`,
+O-14) ; jour rendu en `to_char(…, 'YYYY-MM-DD')`. Le fuseau est un paramètre : Postgres ne voit pas deux paramètres
+comme la même expression, donc la requête groupe et trie par position (`GROUP BY 1`).
 
 ### 3.2 Grid user — VALIDATED (D-08, D-12, D-23)
 ```sql
@@ -179,7 +186,11 @@ GROUP BY day;
 ```
 `$projetsAccessiblesAuViewer` = projets des workspaces où le viewer est owner ou admin, plus les projets où il figure
 dans `project_member` (D-09). Pour sa propre grid, ce sont tous ses projets, avec un filtre optionnel par workspace ou projet.
-Comptage double si une task est rouverte puis terminée un autre jour : OPEN O-13.
+Comptage double si une task est rouverte puis terminée un autre jour : OPEN O-13. **RÉSOLU → D-58** : chaque jour
+compte.
+**Fait** (phase 7) : `$projetsAccessiblesAuViewer` est une sous-requête (`viewerProjectIds`, à côté de
+`resolveProjectAccess`), y compris pour sa propre grid (projets auxquels on a accès **aujourd'hui** ; choix à valider,
+D-59) ; le filtre workspace / projet s'y ajoute (`organization.slug`, `project.key`).
 
 ### 3.3 Changelog — VALIDATED (D-13, D-14)
 Versions du projet ; pour chaque version : tasks avec `deleted_at IS NULL`, statut de catégorie `done` et
@@ -193,6 +204,11 @@ et résout le projet par une sous-requête (`organization.slug`, `project.key`, 
 - Progression de version : `COUNT(*) FILTER (WHERE category = 'done') / COUNT(*)` par version.
 - Répartition par statut et par type ; tasks en retard (`due_date < today AND category <> 'done'`).
 - Vélocité : nombre d'événements `completed` par semaine sur 12 semaines (depuis `task_event`).
+**Fait** (phase 7, D-59) : la progression vient de `findVersions` (phase 6, deux `db.$count` par version). Les quatre
+autres blocs sont lus dans un `db.batch` : colonnes avec `count(task.id)` en LEFT JOIN (colonnes vides incluses) ;
+`GROUP BY type` ; tasks en retard avec `count(*) over ()` et `LIMIT 5` (`today` = date du jour dans le fuseau du
+viewer) ; vélocité en `count(DISTINCT task_id)` par `date_trunc('week', created_at AT TIME ZONE $tz)` (semaines du
+lundi), les semaines vides complétées en TypeScript.
 
 ### 3.5 Allocation du numéro de task — VALIDATED (compteur D-20) / PROPOSED (CTE P-11)
 ```sql

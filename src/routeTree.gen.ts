@@ -15,6 +15,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AuthedOnboardingRouteImport } from './routes/_authed/onboarding'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
+import { Route as AuthedUUserIdRouteImport } from './routes/_authed/u/$userId'
 import { Route as AuthedWIndexRouteImport } from './routes/_authed/w/index'
 import { Route as AuthedWWorkspaceRouteImport } from './routes/_authed/w/$workspace'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -57,6 +58,11 @@ const InviteIdRoute = InviteIdRouteImport.update({
   id: '/invite/$id',
   path: '/invite/$id',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedUUserIdRoute = AuthedUUserIdRouteImport.update({
+  id: '/u/$userId',
+  path: '/u/$userId',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedWIndexRoute = AuthedWIndexRouteImport.update({
   id: '/w/',
@@ -139,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRoute
   '/onboarding': typeof AuthedOnboardingRoute
   '/invite/$id': typeof InviteIdRoute
+  '/u/$userId': typeof AuthedUUserIdRoute
   '/w/$workspace': typeof AuthedWWorkspaceRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/changelog/$workspace/$project': typeof ChangelogWorkspaceProjectRoute
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/onboarding': typeof AuthedOnboardingRoute
   '/invite/$id': typeof InviteIdRoute
+  '/u/$userId': typeof AuthedUUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/changelog/$workspace/$project': typeof ChangelogWorkspaceProjectRoute
   '/w': typeof AuthedWIndexRoute
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   '/sign-up': typeof SignUpRoute
   '/_authed/onboarding': typeof AuthedOnboardingRoute
   '/invite/$id': typeof InviteIdRoute
+  '/_authed/u/$userId': typeof AuthedUUserIdRoute
   '/_authed/w/$workspace': typeof AuthedWWorkspaceRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/changelog/$workspace/$project': typeof ChangelogWorkspaceProjectRoute
@@ -201,6 +210,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/onboarding'
     | '/invite/$id'
+    | '/u/$userId'
     | '/w/$workspace'
     | '/api/auth/$'
     | '/changelog/$workspace/$project'
@@ -221,6 +231,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/onboarding'
     | '/invite/$id'
+    | '/u/$userId'
     | '/api/auth/$'
     | '/changelog/$workspace/$project'
     | '/w'
@@ -240,6 +251,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/_authed/onboarding'
     | '/invite/$id'
+    | '/_authed/u/$userId'
     | '/_authed/w/$workspace'
     | '/api/auth/$'
     | '/changelog/$workspace/$project'
@@ -308,6 +320,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/invite/$id'
       preLoaderRoute: typeof InviteIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authed/u/$userId': {
+      id: '/_authed/u/$userId'
+      path: '/u/$userId'
+      fullPath: '/u/$userId'
+      preLoaderRoute: typeof AuthedUUserIdRouteImport
+      parentRoute: typeof AuthedRoute
     }
     '/_authed/w/': {
       id: '/_authed/w/'
@@ -449,12 +468,14 @@ const AuthedWWorkspaceRouteWithChildren =
 
 interface AuthedRouteChildren {
   AuthedOnboardingRoute: typeof AuthedOnboardingRoute
+  AuthedUUserIdRoute: typeof AuthedUUserIdRoute
   AuthedWWorkspaceRoute: typeof AuthedWWorkspaceRouteWithChildren
   AuthedWIndexRoute: typeof AuthedWIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedOnboardingRoute: AuthedOnboardingRoute,
+  AuthedUUserIdRoute: AuthedUUserIdRoute,
   AuthedWWorkspaceRoute: AuthedWWorkspaceRouteWithChildren,
   AuthedWIndexRoute: AuthedWIndexRoute,
 }

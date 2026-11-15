@@ -9,6 +9,7 @@ import {
   project,
   projectMember,
   task,
+  taskEvent,
   taskStatus,
   user,
   version,
@@ -112,6 +113,16 @@ export function createFixtures() {
         })
         .returning({ id: task.id })
       return row.id
+    },
+
+    // A journal event, possibly backdated (grids and velocity read task_event, D-16).
+    async event(
+      projectId: string,
+      taskId: string,
+      type: (typeof taskEvent.$inferInsert)['type'],
+      fields: { actorId?: string | null; creditedUserId?: string; createdAt?: Date } = {},
+    ) {
+      await db.insert(taskEvent).values({ projectId, taskId, type, ...fields })
     },
 
     async cleanup() {

@@ -8,14 +8,18 @@ import {
   WorkspaceSwitcher,
 } from '#/features/workspaces/components/workspace-switcher'
 
+const navLinkClass =
+  'rounded-md px-3 py-1.5 hover:bg-accent data-[status=active]:font-medium data-[status=active]:bg-accent'
+
+// Without a current workspace (profile pages), the header only links back to the workspaces.
 export function AppHeader({
   current,
-  workspaces,
-  userName,
+  workspaces = [],
+  user,
 }: {
-  current: WorkspaceSummary
-  workspaces: WorkspaceSummary[]
-  userName: string
+  current?: WorkspaceSummary
+  workspaces?: WorkspaceSummary[]
+  user: { id: string; name: string }
 }) {
   const navigate = useNavigate()
   const router = useRouter()
@@ -34,26 +38,42 @@ export function AppHeader({
         <Link to="/" className="font-bold tracking-tight">
           Taskr
         </Link>
-        <WorkspaceSwitcher current={current} workspaces={workspaces} />
-        <nav className="flex items-center gap-1 text-sm">
-          <Link
-            to="/w/$workspace"
-            params={{ workspace: current.slug }}
-            activeOptions={{ exact: true }}
-            className="rounded-md px-3 py-1.5 hover:bg-accent data-[status=active]:font-medium data-[status=active]:bg-accent"
-          >
-            Projects
-          </Link>
-          <Link
-            to="/w/$workspace/settings"
-            params={{ workspace: current.slug }}
-            className="rounded-md px-3 py-1.5 hover:bg-accent data-[status=active]:font-medium data-[status=active]:bg-accent"
-          >
-            Settings
-          </Link>
-        </nav>
+        {current ? (
+          <>
+            <WorkspaceSwitcher current={current} workspaces={workspaces} />
+            <nav className="flex items-center gap-1 text-sm">
+              <Link
+                to="/w/$workspace"
+                params={{ workspace: current.slug }}
+                activeOptions={{ exact: true }}
+                className={navLinkClass}
+              >
+                Projects
+              </Link>
+              <Link
+                to="/w/$workspace/settings"
+                params={{ workspace: current.slug }}
+                className={navLinkClass}
+              >
+                Settings
+              </Link>
+            </nav>
+          </>
+        ) : (
+          <nav className="flex items-center gap-1 text-sm">
+            <Link to="/w" className={navLinkClass}>
+              Workspaces
+            </Link>
+          </nav>
+        )}
         <div className="ml-auto flex items-center gap-3 text-sm">
-          <span className="text-muted-foreground">{userName}</span>
+          <Link
+            to="/u/$userId"
+            params={{ userId: user.id }}
+            className="truncate text-muted-foreground hover:text-foreground hover:underline"
+          >
+            {user.name}
+          </Link>
           <Button variant="outline" size="sm" onClick={signOut} disabled={signingOut}>
             Sign out
           </Button>

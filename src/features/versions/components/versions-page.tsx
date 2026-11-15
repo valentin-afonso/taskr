@@ -12,6 +12,7 @@ import { can, type ProjectRole } from '#/features/projects/project.rules'
 import type { ProjectRef } from '#/features/projects/project.schemas'
 import { ReleaseDialog } from '#/features/versions/components/release-dialog'
 import { VersionNotesForm } from '#/features/versions/components/version-notes-form'
+import { VersionProgress } from '#/features/versions/components/version-progress'
 import {
   createVersion,
   deleteVersion,
@@ -203,29 +204,6 @@ function StatusBadge({ version }: { version: VersionRow }) {
   }
   return (
     <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">Planned</span>
-  )
-}
-
-// Progress of the version (D-28, BR-181): done tasks out of its live tasks.
-function VersionProgress({ done, total }: { done: number; total: number }) {
-  if (total === 0) return <span className="text-sm text-muted-foreground">No tasks</span>
-  return (
-    <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-      <span
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={done}
-        aria-label="Tasks done"
-        className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"
-      >
-        <span
-          className="block h-full bg-green-500"
-          style={{ width: `${Math.round((done / total) * 100)}%` }}
-        />
-      </span>
-      {done}/{total} done
-    </span>
   )
 }
 

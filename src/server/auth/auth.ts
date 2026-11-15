@@ -12,6 +12,14 @@ const SEVEN_DAYS_IN_SECONDS = 7 * 24 * 60 * 60
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: 'pg', schema }),
 
+  user: {
+    additionalFields: {
+      // D-23: the viewer's time zone, read from the session by the grids and stats. Not settable through Better
+      // Auth's endpoints (input: false): the profile server function validates and writes it.
+      timezone: { type: 'string', required: false, input: false },
+    },
+  },
+
   // D-04: email + password only, no email verification. O-01 / D-36: no password reset in v1.
   emailAndPassword: {
     enabled: true,

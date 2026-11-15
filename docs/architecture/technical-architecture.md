@@ -173,6 +173,23 @@ Constats : voir [../history/2026-11-15-phase-5.md](../history/2026-11-15-phase-5
 Constats : voir [../history/2026-11-15-phase-6.md](../history/2026-11-15-phase-6.md). Bundle du Worker : 1 034 Kio gzip
 (contre 1 017 Kio en phase 5).
 
+## 2 decies. État du repo après la phase 7 (2026-11-15, D-58, D-59)
+
+| Changement | Fichier(s) |
+|---|---|
+| Colonne `user.timezone` (D-23), dans les `additionalFields` de Better Auth (lue dans la session, `input: false`) ; migration appliquée sur la branche `dev` | `src/server/db/schema/auth.ts`, `src/server/auth/auth.ts`, `drizzle/0004_user_timezone.sql` |
+| Nouveau domaine `activity/` : règles pures (jours `YYYY-MM-DD`, `todayIn`, fenêtre de 53 semaines, niveaux par quartiles, mise en page de la grid), requêtes des grids projet et user, `getProjectActivity`, composant `ContributionGrid` (SVG, grille ARIA navigable aux flèches, légende, info-bulle) | `src/features/activity/**` (+ tests unitaires et d'intégration) |
+| Nouveau domaine `stats/` : `findProjectStats` (statut, type, retard, vélocité en un `db.batch`), `getProjectStats`, règles de vélocité, cartes de la vue d'ensemble | `src/features/stats/**` (+ tests) |
+| Nouveau domaine `profile/` : `getProfile` (visibilité D-58, filtres, grid user en un `db.batch`), `updateMyTimeZone` (contrôle `pg_timezone_names`), page profil, carte « Time zone », `TimeZoneSync` (détection au premier passage) | `src/features/profile/**` (+ tests) |
+| `viewerProjectIds` / `viewerProjectList` : projets visibles d'un utilisateur, jumeau SQL de `effectiveProjectRole` ; `workspaceManagerRoles` partagé avec `canManageWorkspace` | `src/features/projects/server/project-access.ts`, `src/features/workspaces/workspace.rules.ts` |
+| Vue d'ensemble du projet : progression de la version courante, grid, 4 blocs de stats, barres par version, liens vers les profils de l'équipe ; `VersionProgress` sorti de la page des versions | `src/features/projects/components/project-overview-page.tsx`, `src/features/versions/components/version-progress.tsx` |
+| Routes : `/u/$userId?workspace=&project=` (profil) ; layout `_authed` avec `TimeZoneSync` ; loader de la vue d'ensemble (4 server functions en parallèle) | `src/routes/_authed.tsx`, `src/routes/_authed/u/$userId.tsx`, `src/routes/_authed/w/$workspace/p/$project/index.tsx` |
+| En-tête : nom de l'utilisateur → son profil ; sans workspace courant (profil), lien « Workspaces » | `src/features/workspaces/components/app-header.tsx` |
+| Fixture `event()` (événements antidatés) | `src/server/db/fixtures.ts` |
+
+Constats : voir [../history/2026-11-15-phase-7.md](../history/2026-11-15-phase-7.md). Bundle du Worker : 1 048 Kio gzip
+(contre 1 034 Kio en phase 6), sans nouvelle dépendance.
+
 ## 3. Runtime Cloudflare : contraintes et hypothèses
 
 | Sujet | Contenu | Statut |
@@ -282,13 +299,14 @@ Constats : voir [../history/2026-11-15-phase-6.md](../history/2026-11-15-phase-6
 | `cmdk` (via shadcn) | Palette ⌘K | VALIDATED (fonction D-27, `cmdk` cité dans l'option) |
 | `uuidv7` | IDs | PROPOSED (P-07) |
 
-### 7.2 Routes (PROPOSED, P-06, sauf le préfixe validé en D-29, les routes du projet validées en D-50 et `/tasks` validée en D-52)
+### 7.2 Routes (PROPOSED, P-06, sauf le préfixe validé en D-29, les routes du projet validées en D-50, `/tasks` validée en D-52 et le profil validé en D-58)
 Faites en phase 4 : `/w/$ws/p/$KEY/tasks?view=list&status=&type=&tag=&assignee=&version=&task=42` (filtres validés par
 Zod, valeurs invalides retirées de l'URL) et `/w/$ws/p/$KEY/tasks/$number`. Faite en phase 5 : `?view=kanban` (D-55 ;
 sans `view`, la liste).
 Faites en phase 3 : `/w/$ws` (projets), `/w/$ws/p/$KEY` (vue d'ensemble), `/w/$ws/p/$KEY/versions`,
 `/w/$ws/p/$KEY/settings` (général, changelog public, membres, colonnes, tags, suppression). Faites en phase 6 :
-`/w/$ws/p/$KEY/changelog` et `/changelog/$ws/$KEY` (D-56). Le layout du projet n'existe pas encore
+`/w/$ws/p/$KEY/changelog` et `/changelog/$ws/$KEY` (D-56). Faite en phase 7 : `/u/$userId?workspace=&project=` (D-58, hors
+layout du workspace : en-tête sans sélecteur). Le layout du projet n'existe pas encore
 sous la forme `_app` ci-dessous : les pages restent sous `_authed/w/$workspace`.
 ```
 /                         landing (Try demo, sign in / sign up)
@@ -299,7 +317,7 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
   /w/$ws/p/$KEY           vue d'ensemble (progression, stats, grid)
   /w/$ws/p/$KEY/tasks?view=kanban|list|gantt&status=&type=&tag=&assignee=&version=&task=42
   /w/$ws/p/$KEY/versions  /changelog  /settings (général, membres, tags, colonnes)
-  /u/$userId              profil + grid
+  /u/$userId              profil + grid             (D-58 ; fait en phase 7, visible avec un workspace commun)
 /changelog/$ws/$KEY       changelog public            (D-56, résout C-06 ; fait en phase 6)
 ```
 - Une seule route `/tasks` : la vue est un paramètre de recherche, les filtres validés par Zod (`validateSearch`) sont partagés entre les vues.
@@ -333,9 +351,13 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
 - Glisser pour déplacer ou redimensionner (pointer events, calé sur le jour) → mutation `updateTaskDates`.
 - Ligne « aujourd'hui », jalons de version (VALIDATED D-07 ; date cible des versions planned : P-27), section « Unscheduled » (VALIDATED D-07).
 
-### 7.6 Grid de contribution (PROPOSED, P-19)
+### 7.6 Grid de contribution (P-19 ; fenêtre VALIDATED D-58 ; fait en phase 7)
 - Grille SVG 53 × 7, 5 niveaux d'intensité (quantiles), tooltip, `aria-label` par case, navigable au clavier.
 - L'API renvoie des données creuses `{ day, count }[]` ; un seul composant pour le projet et l'utilisateur.
+- **Fait** (phase 7) : `ContributionGrid` (`features/activity/components`). Semaines du lundi ; une ligne ARIA par jour
+  de la semaine, une case par semaine ; Tab entre sur aujourd'hui, flèches / Home / End pour se déplacer ; `<title>` au
+  survol et ligne de détail sous la grid ; légende Less / More ; défilement horizontal calé sur la fin sur petit écran.
+  Rampe d'une teinte (emerald), contrôlée (contraste ≥ 2:1 du premier niveau, luminosité monotone) en clair et sombre.
 
 ### 7.7 Performance (PROPOSED, P-24)
 - SSR, découpage du code par route, `defaultPreload: 'intent'`, Gantt et aperçu Markdown en `lazy`.
@@ -395,7 +417,7 @@ src/
     tags/                     tags du projet (phase 3) : tag.{schemas,functions}.ts, server/tags.ts, components/tags-card
     versions/                 versions (phase 3 ; release en phase 6) : version.{rules,schemas,functions}.ts,
                               server/versions.ts (+ release.int.test.ts), components/ (versions-page,
-                              release-dialog, version-notes-form)
+                              release-dialog, version-notes-form, version-progress)
     changelog/                changelog privé et public (phase 6) : changelog.{rules,schemas,functions}.ts,
                               server/changelog.ts, components/ (changelog-page, changelog-versions,
                               public-changelog-page, public-changelog-card)
@@ -405,8 +427,16 @@ src/
                               task-properties, task-description, subtask-list, comment-thread, task-history,
                               task-page, task-badges) ; kanban (phase 5) : kanban.rules.ts (+ test),
                               components/kanban/ (kanban-board, kanban-column, kanban-card, use-move-task)
+    activity/                 grids de contribution (phase 7) : activity.{rules,functions}.ts (+ test),
+                              server/activity.ts (requêtes des grids, + test d'intégration),
+                              components/contribution-grid
+    stats/                    statistiques du projet (phase 7) : stats.{rules,functions}.ts (+ test),
+                              server/stats.ts (+ test d'intégration), components/project-stats
+    profile/                  page profil et fuseau du viewer (phase 7) : profile.{rules,schemas,functions}.ts
+                              (+ test), server/profile.ts (+ test d'intégration), components/ (profile-page,
+                              time-zone-card, time-zone-sync)
     landing/components/       landing-page (le bouton démo y arrivera en phase 9)
-    (phases suivantes)        activity/ demo/ … même gabarit
+    (phases suivantes)        demo/ … même gabarit
   server/                     infrastructure serveur transverse, sans logique métier
     db/                       client.ts (neon-http), schema/{index,auth,columns,project,task,activity}.ts,
                               fixtures.ts (données des tests d'intégration), errors.ts (codes Postgres)
@@ -485,7 +515,7 @@ server            →  jamais features
 4. Tasks : création, détail (Sheet), sub-tasks, commentaires, événements, vue liste. ✅ **Faite le 2026-11-15** (D-52, D-53, §2 septies).
 5. Kanban. ✅ **Faite le 2026-11-15** (D-54, D-55, §2 octies).
 6. Release + changelog privé et public. ✅ **Faite le 2026-11-15** (D-56, D-57, §2 nonies).
-7. Grids + vue d'ensemble du projet + profil.
+7. Grids + vue d'ensemble du projet + profil. ✅ **Faite le 2026-11-15** (D-58, D-59, §2 decies).
 8. Gantt.
 9. Sandbox démo (modèle, fonction de clonage, cron, plafond).
 10. ⌘K, raccourcis, accessibilité, e2e Playwright, previews et déploiement prod.

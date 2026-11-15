@@ -1,8 +1,9 @@
 // Project access resolution (D-25): session user + workspace slug + project key → project and effective role,
 // in a single query. Server only (import protection: server/ folder).
-import { and, eq } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, or, type SQL } from 'drizzle-orm'
 
 import { effectiveProjectRole, type ProjectRole } from '#/features/projects/project.rules'
+import { workspaceManagerRoles } from '#/features/workspaces/workspace.rules'
 import { db } from '#/server/db/client'
 import { member, organization, project, projectMember } from '#/server/db/schema'
 
@@ -69,4 +70,48 @@ export async function resolveProjectAccess(input: {
     key: row.key,
     name: row.name,
   }
+}
+
+// Every project a user can see, across all their workspaces (the SQL twin of effectiveProjectRole): all projects of
+// the workspaces they own or administer (BR-003), and the projects where they have a project role (BR-004).
+// `where` narrows the list (a workspace, a project…) and may use the project and organization tables.
+function visibleTo(userId: string) {
+  return {
+    member: and(eq(member.organizationId, project.workspaceId), eq(member.userId, userId)),
+    projectRole: and(
+      eq(projectMember.projectId, project.id),
+      eq(projectMember.memberId, member.id),
+    ),
+    visible: or(inArray(member.role, [...workspaceManagerRoles]), isNotNull(projectMember.role)),
+  }
+}
+
+// Ids only, as a subquery: the user grid counts only what the viewer can see (D-12).
+export function viewerProjectIds(userId: string, where?: SQL) {
+  const on = visibleTo(userId)
+  return db
+    .select({ id: project.id })
+    .from(project)
+    .innerJoin(organization, eq(organization.id, project.workspaceId))
+    .innerJoin(member, on.member)
+    .leftJoin(projectMember, on.projectRole)
+    .where(and(on.visible, where))
+}
+
+// With names, by workspace then project name (filters of the profile grid, BR-163).
+export function viewerProjectList(userId: string, where?: SQL) {
+  const on = visibleTo(userId)
+  return db
+    .select({
+      key: project.key,
+      name: project.name,
+      workspaceSlug: organization.slug,
+      workspaceName: organization.name,
+    })
+    .from(project)
+    .innerJoin(organization, eq(organization.id, project.workspaceId))
+    .innerJoin(member, on.member)
+    .leftJoin(projectMember, on.projectRole)
+    .where(and(on.visible, where))
+    .orderBy(asc(organization.name), asc(project.name))
 }

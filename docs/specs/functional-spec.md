@@ -143,21 +143,21 @@
 | BR-161 | La source des grids est la table d'événements **`task_event`** (append-only), qui sert aussi d'historique de la task. | VALIDATED | D-16 |
 | BR-162 | **Grid user** : nombre de tasks **assignées à l'utilisateur** qu'il a menées à done. Le crédit va à l'assigné **au moment** de la transition, peu importe qui a déplacé la task, et ne change pas en cas de réassignation ultérieure. | VALIDATED | brief, D-08 |
 | BR-163 | La grid user couvre tous les projets **ou** un projet / workspace spécifique (filtre). | VALIDATED | brief, D-12 |
-| BR-164 | **Confidentialité** : quand A consulte la grid de B, il ne voit que l'activité de B sur les projets auxquels **A a aussi accès**. Chacun voit sa propre grid complète. | VALIDATED | D-12 |
+| BR-164 | **Confidentialité** : quand A consulte la grid de B, il ne voit que l'activité de B sur les projets auxquels **A a aussi accès**. Chacun voit sa propre grid complète. Fait en phase 7 : « complète » = tous les projets auxquels on a **actuellement** accès (un projet quitté ne compte plus) : choix à valider (D-59). | VALIDATED | D-12 |
 | BR-165 | Les jours sont calculés dans le **fuseau du viewer** (`user.timezone`, détecté par le navigateur, modifiable). | VALIDATED | D-23 |
-| BR-166 | Fenêtre : un an glissant (365 jours). | PROPOSED | P-19, O-14 |
-| BR-167 | Événements qui comptent exactement (sub-task modifiée, suppression, restauration ?) | OPEN | O-12 |
-| BR-168 | Une task terminée, rouverte puis terminée de nouveau un autre jour compte-t-elle deux fois ? | OPEN | O-13 |
-| BR-169 | Visibilité de la page profil pour un utilisateur sans workspace commun ? | OPEN | O-15 |
+| BR-166 | Fenêtre : un an glissant, les 53 dernières semaines jusqu'à aujourd'hui. Semaines commençant le lundi : choix de la phase 7 (PROPOSED). | VALIDATED | D-58 (O-14, P-19) |
+| BR-167 | Grid projet : tous les événements écrits par une personne comptent (created, updated, status_changed, completed, commented, assigned, version_changed). Les événements système (désassignation automatique, D-42) ne comptent pas ; cocher une sub-task, supprimer ou restaurer une task n'écrit pas d'événement et ne compte pas. | VALIDATED | D-58 (O-12) |
+| BR-168 | Grid user : chaque passage en done compte le jour où il a lieu, au plus une fois par task et par jour. Terminée, rouverte puis terminée un autre jour : deux jours comptés. | VALIDATED | D-58 (O-13) |
+| BR-169 | La page profil `/u/$userId` est visible par soi-même et par qui partage au moins un workspace avec l'utilisateur ; 404 sinon (compte inexistant compris). | VALIDATED | D-58 (O-15) |
 
 ## 9. Statistiques du projet
 
 | ID | Règle | Statut | Réf. |
 |---|---|---|---|
-| BR-180 | La barre de progression principale suit la **version courante** = la **prochaine version planned** (terminées / total). | VALIDATED | D-28 |
+| BR-180 | La barre de progression principale suit la **version courante** = la **prochaine version planned** (terminées / total). Fait en phase 7 (vue d'ensemble). | VALIDATED | D-28 |
 | BR-181 | Chaque version a sa propre barre dans la liste des versions. Fait en phase 6 (page des versions : « n/m done »). | VALIDATED | D-28 |
 | BR-182 | Statistiques : répartition par statut et par type, tasks **en retard** (`due_date` passée et pas done), **vélocité** (tasks terminées par semaine sur 12 semaines). | VALIDATED | D-28 |
-| BR-183 | Calcul en SQL agrégé, une requête par bloc. | VALIDATED (texte de l'option D-28) | D-28 |
+| BR-183 | Calcul en SQL agrégé, une requête par bloc. Fait en phase 7 : les quatre blocs de BR-182 dans un seul `db.batch` (un aller-retour). | VALIDATED (texte de l'option D-28) | D-28, D-59 |
 
 ## 10. Démo
 

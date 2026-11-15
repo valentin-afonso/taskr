@@ -27,12 +27,12 @@
 | F-18 | Filtres partagés entre les trois vues | v1 | PROPOSED | P-06 |
 | F-19 | Changelog privé du projet (versions released + section « Upcoming ») | v1 | VALIDATED (fait en phase 6) | brief, D-13, D-14 |
 | F-20 | Changelog public (interrupteur par projet, désactivé par défaut ; versions released seulement) | v1 | VALIDATED (fait en phase 6) | D-15, D-56 |
-| F-21 | Grid de contribution du projet | v1 | VALIDATED | brief, D-16, D-23 |
-| F-22 | Grid de contribution de l'utilisateur (tous projets, ou filtrée par workspace / projet), confidentialité par accès | v1 | VALIDATED | brief, D-08, D-12, D-23 |
-| F-23 | Vue d'ensemble du projet : progression de la version courante, barre par version, répartition statut / type, tasks en retard, vélocité sur 12 semaines | v1 | VALIDATED | brief, D-28 |
+| F-21 | Grid de contribution du projet | v1 | VALIDATED (fait en phase 7) | brief, D-16, D-23 |
+| F-22 | Grid de contribution de l'utilisateur (tous projets, ou filtrée par workspace / projet), confidentialité par accès | v1 | VALIDATED (fait en phase 7) | brief, D-08, D-12, D-23 |
+| F-23 | Vue d'ensemble du projet : progression de la version courante, barre par version, répartition statut / type, tasks en retard, vélocité sur 12 semaines | v1 | VALIDATED (fait en phase 7) | brief, D-28 |
 | F-24 | Palette de commandes ⌘K + raccourcis clavier | v1 | VALIDATED (fonction) / PROPOSED (liste des raccourcis P-20) | D-27 |
 | F-25 | Historique d'une task (à partir de `task_event`) | v1 | VALIDATED (`task_event` sert aussi d'historique, Q16) | D-16 |
-| F-26 | Page profil utilisateur avec sa grid | v1 | PROPOSED (route `/u/$userId`) | P-06, O-15 |
+| F-26 | Page profil utilisateur avec sa grid (`/u/$userId`, visible avec un workspace commun) | v1 | VALIDATED (fait en phase 7) | D-58 |
 | F-27 | Thème clair / sombre | v1 | PROPOSED | P-29 |
 | F-28 | Temps réel des commentaires | v2 si besoin | PROPOSED | P-25 |
 | F-29 | Dépendances entre tasks | — | REJECTED pour v1 | Q27 |

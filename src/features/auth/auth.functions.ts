@@ -6,8 +6,9 @@ import { readSession } from '#/server/auth/session'
 export const getCurrentUser = createServerFn({ method: 'GET' }).handler(async () => {
   const session = await readSession()
   if (!session) return null
-  const { id, name, email } = session.user
-  return { id, name, email }
+  const { id, name, email, timezone } = session.user
+  // timezone: null until the browser has reported it (D-23, TimeZoneSync).
+  return { id, name, email, timezone: timezone ?? null }
 })
 
 // Public: the Turnstile site key is a public value, read per request (Worker env).

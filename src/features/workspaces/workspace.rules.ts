@@ -14,8 +14,11 @@ export function slugify(name: string): string {
 export type WorkspaceRole = 'owner' | 'admin' | 'member'
 
 // Who can invite (BR-005) and, from phase 3, create projects (O-04 / D-37): owner and admin.
+// Workspace roles that manage every project of the workspace (BR-003). SQL filters use the list as is.
+export const workspaceManagerRoles = ['owner', 'admin'] as const
+
 export function canManageWorkspace(role: string): boolean {
-  return role === 'owner' || role === 'admin'
+  return (workspaceManagerRoles as readonly string[]).includes(role)
 }
 
 // Roles an invitation can grant. Owner is not offered: Better Auth only lets owners invite owners.

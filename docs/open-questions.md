@@ -2,7 +2,7 @@
 
 > Statuts : voir [INDEX.md](INDEX.md#statuts-utilisés-partout). **Ne pas supprimer** une entrée résolue :
 > la marquer `RÉSOLUE → D-xx (date)`.
-> Dernière revue : 2026-11-15 (après la phase 6).
+> Dernière revue : 2026-11-15 (après la phase 7).
 
 ## 1. Contradictions et conflits (C-xx)
 
@@ -41,10 +41,10 @@
 | O-09 | Dans une version released, les champs d'une task (titre, description, tags…) restent-ils modifiables ? **RÉSOLUE → D-45 (2026-11-15) : non, tout est verrouillé (commentaires permis).** | D-14 ne vise que l'ajout et la réouverture ; P-31 propose de tout verrouiller | BR-047 |
 | O-10 | Faut-il des **notes de release** en texte libre par version dans le changelog ? **RÉSOLUE → D-56 (2026-11-15) : oui, en Markdown, verrouillées à la release.** | Non discuté | BR-127 |
 | O-11 | Le projet affiche-t-il une « **version actuelle** » ? Le brief dit « pour chaque projet, on peut lui attribuer une version (ex : 1.0.1) ». **RÉSOLUE → D-50 (2026-11-15) : dernière version released, calculée.** | Ambiguïté du brief : D-14 / D-28 parlent de versions multiples et de « version courante = prochaine planned » | BR-030 |
-| O-12 | Quels **événements** comptent exactement dans la grid projet (sub-task modifiée, suppression, restauration) ? | D-16 liste : créées, modifiées, déplacées, commentées, terminées | BR-167 |
-| O-13 | Une task terminée, rouverte puis **terminée de nouveau** un autre jour compte-t-elle deux fois dans la grid user ? | — | BR-168 |
-| O-14 | Fenêtre des grids : **un an glissant** (P-19) ou **sélecteur d'année** façon GitHub ? | — | BR-166 |
-| O-15 | Qui peut voir la **page profil** d'un utilisateur, en dehors d'un workspace commun ? | D-12 couvre l'activité affichée, pas l'accès à la page | BR-169 |
+| O-12 | Quels **événements** comptent exactement dans la grid projet (sub-task modifiée, suppression, restauration) ? **RÉSOLUE → D-58 (2026-11-15) : tous ceux écrits par une personne, sans nouvel événement.** | D-16 liste : créées, modifiées, déplacées, commentées, terminées | BR-167 |
+| O-13 | Une task terminée, rouverte puis **terminée de nouveau** un autre jour compte-t-elle deux fois dans la grid user ? **RÉSOLUE → D-58 (2026-11-15) : oui, chaque jour.** | — | BR-168 |
+| O-14 | Fenêtre des grids : **un an glissant** (P-19) ou **sélecteur d'année** façon GitHub ? **RÉSOLUE → D-58 (2026-11-15) : un an glissant.** | — | BR-166 |
+| O-15 | Qui peut voir la **page profil** d'un utilisateur, en dehors d'un workspace commun ? **RÉSOLUE → D-58 (2026-11-15) : personne (workspace commun requis, 404 sinon).** | D-12 couvre l'activité affichée, pas l'accès à la page | BR-169 |
 | O-16 | Peut-on **éditer** un commentaire ? **RÉSOLUE → D-52 (2026-11-15) : non en v1.** | Le plan prévoit `edited_at` | BR-092 |
 | O-27 | **Mentions `@`** dans les commentaires ? **RÉSOLUE → D-52 (2026-11-15) : non en v1.** | Notifications rejetées en v1 | BR-093 |
 | O-28 | Limites de volume (tasks par projet, projets par workspace) ? **RÉSOLUE → D-52 (2026-11-15) : 100 sub-tasks et 1 000 commentaires par task, rien d'autre.** | Non discuté | — |
@@ -73,7 +73,7 @@
 | 4 — Tasks | ✅ Faite le 2026-11-15 (D-53). O-16, O-27, O-28 → D-52 ; P-03 et P-06 promues en partie (D-52). |
 | 5 — Kanban | ✅ Faite le 2026-11-15 (D-55). P-04 promue en entier, O-21 résolue pour le board (D-54). |
 | 6 — Release / changelog | ✅ Faite le 2026-11-15 (D-57). O-10, C-05, C-06, O-17 → D-56 ; P-16 promue. |
-| 7 — Grids / stats | O-12, O-13, O-14, O-15 |
+| 7 — Grids / stats | ✅ Faite le 2026-11-15 (D-59). O-12 à O-15 → D-58 ; P-19 (fenêtre) et P-06 (profil) promues. |
 | 9 — Démo | O-02, C-10 (mesure du stockage : H-06), **C-08** (FK de `task_event.task_id` avant la purge à 30 j) |
 | 10 — Finitions | O-20, O-21, O-22 |
 
@@ -99,7 +99,7 @@
 | H-13 | Turnstile gratuit ; plugin captcha de Better-auth compatible Turnstile | D-30 | Doc Better-auth / Cloudflare. **Vérifié en partie (2026-11-14)** : le plugin `captcha` gère `cloudflare-turnstile` (testé en local avec les clés de test). Gratuité non vérifiée. **2026-11-15** : une inscription par l'API locale avec le jeton factice `XXXX.DUMMY.TOKEN.XXXX` a répondu « Captcha verification failed » ; à revérifier (quelles clés sont dans `.env.local` ?). |
 | H-14 | Les plugins `organization` et `anonymous` couvrent les besoins (invitation avec callback sans effet, lien affiché) | D-02, D-03, D-10 | Doc Better-auth. **`organization` vérifié (2026-11-14)** : callback sans effet + lien affiché fonctionnent, mais l'invitation est liée à un email (C-16). `anonymous` : phase 9. |
 | H-15 | Cron Triggers gratuits ; TanStack Start permet un point d'entrée exportant `scheduled` | P-15 | Doc TanStack Start / Cloudflare |
-| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run`. Mesure de la phase 0 (`vite build`) : chunk serveur `router` ≈ 296 Ko gzip, `worker-entry` ≈ 167 Ko gzip ; des dialectes SQLite de Better-auth / Kysely sont embarqués (à revoir en phase 1). Mesure de la phase 1 (`wrangler deploy --dry-run`, 2026-11-14) : **714 Kio gzip** (3,3 Mio non compressé). Phase 3 : 790 Kio ; phase 4 : **987 Kio gzip** (4,4 Mio non compressé ; TanStack Query / Table, `react-markdown`) ; phase 5 : **1 017 Kio gzip** (4,6 Mio ; dnd-kit) ; phase 6 : **1 034 Kio gzip** (4,6 Mio ; dialog, switch). |
+| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run`. Mesure de la phase 0 (`vite build`) : chunk serveur `router` ≈ 296 Ko gzip, `worker-entry` ≈ 167 Ko gzip ; des dialectes SQLite de Better-auth / Kysely sont embarqués (à revoir en phase 1). Mesure de la phase 1 (`wrangler deploy --dry-run`, 2026-11-14) : **714 Kio gzip** (3,3 Mio non compressé). Phase 3 : 790 Kio ; phase 4 : **987 Kio gzip** (4,4 Mio non compressé ; TanStack Query / Table, `react-markdown`) ; phase 5 : **1 017 Kio gzip** (4,6 Mio ; dnd-kit) ; phase 6 : **1 034 Kio gzip** (4,6 Mio ; dialog, switch) ; phase 7 : **1 048 Kio gzip** (4,7 Mio ; aucune dépendance ajoutée). |
 | H-17 | GitHub Actions gratuit sur un repo public ; previews Cloudflare gratuites. Repo **privé** (D-34) : quota gratuit supposé ≈ 2 000 min/mois. | D-32, D-34 | Doc GitHub / Cloudflare |
 | H-18 | R2 : 10 Go gratuits | Pièces jointes (hors v1) | Doc Cloudflare |
 | H-19 | Drizzle supporte les CTE modifiantes (`$with` + update) | P-11 | Doc Drizzle (sinon `sql` brut) |
@@ -117,7 +117,7 @@
    **P-32** (transfert et catégorie des colonnes, implémentée en phase 3), et les choix de la phase 4 listés dans
    [history/2026-11-15-phase-4.md](history/2026-11-15-phase-4.md). Tranchées le 2026-11-15 : P-12 (D-48),
    P-30 (D-44), P-31 (D-45), P-04 et P-06 en partie (D-50), P-03 et P-06 en partie (D-52), P-04 en entier (D-54), P-16 (D-56).
-   Choix des phases 5 et 6 à valider : [history/2026-11-15-phase-5.md](history/2026-11-15-phase-5.md), [history/2026-11-15-phase-6.md](history/2026-11-15-phase-6.md).
-3. **Questions de règles métier** encore ouvertes : O-02, O-12 à O-15 (O-10 tranchée, D-56).
+   Choix des phases 5, 6 et 7 à valider : [history/2026-11-15-phase-5.md](history/2026-11-15-phase-5.md), [history/2026-11-15-phase-6.md](history/2026-11-15-phase-6.md), [history/2026-11-15-phase-7.md](history/2026-11-15-phase-7.md).
+3. **Questions de règles métier** encore ouvertes : O-02 (O-10 tranchée, D-56 ; O-12 à O-15 tranchées, D-58).
 4. **Questions de stratégie** O-18 à O-25 (O-17 tranchée pour l'instant, D-56).
 5. **Hypothèses** H-01 à H-23 (vérification factuelle, pas une décision).

@@ -1,54 +1,122 @@
-import { Markdown } from '#/components/markdown'
-import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
-import type { ProjectMemberRow, ProjectSummary } from '#/features/projects/project.functions'
-import type { VersionRow } from '#/features/versions/version.functions'
-import { latestRelease, nextPlanned } from '#/features/versions/version.rules'
+import { Link } from '@tanstack/react-router'
 
-// Phase 3 overview: description, versions, team. Progress, stats and the contribution grid come later (D-28, D-16).
+import { Markdown } from '#/components/markdown'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
+import type { Activity } from '#/features/activity/activity.rules'
+import { ContributionGrid } from '#/features/activity/components/contribution-grid'
+import type { ProjectMemberRow, ProjectSummary } from '#/features/projects/project.functions'
+import type { ProjectRef } from '#/features/projects/project.schemas'
+import {
+  CurrentVersionCard,
+  OverdueCard,
+  StatusBreakdownCard,
+  TypeBreakdownCard,
+  VelocityCard,
+} from '#/features/stats/components/project-stats'
+import type { ProjectStats } from '#/features/stats/stats.functions'
+import { VersionProgress } from '#/features/versions/components/version-progress'
+import type { VersionRow } from '#/features/versions/version.functions'
+import { sortVersionsDesc } from '#/features/versions/version.rules'
+
+// The overview lists every planned version and this many of the latest releases (the versions page has them all).
+const releasedShown = 3
+
+// Project overview (F-23, J-08): progress of the current version, contribution grid, statistics (D-28, D-16).
 export function ProjectOverviewPage({
+  projectRef,
   project,
   versions,
   members,
+  stats,
+  activity,
 }: {
+  projectRef: ProjectRef
   project: ProjectSummary
   versions: VersionRow[]
   members: ProjectMemberRow[]
+  stats: ProjectStats
+  activity: Activity
 }) {
-  const latest = latestRelease(versions)
-  const next = nextPlanned(versions)
   const team = members.filter((m) => m.role !== null)
+  const sorted = sortVersionsDesc(versions)
+  const shownVersions = [
+    ...sorted.filter((v) => v.status === 'planned').reverse(),
+    ...sorted.filter((v) => v.status === 'released').slice(0, releasedShown),
+  ]
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
-      <Card>
-        <CardHeader>
-          <CardTitle>About</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {project.description ? (
-            <Markdown>{project.description}</Markdown>
-          ) : (
-            <p className="text-sm text-muted-foreground">No description.</p>
-          )}
-        </CardContent>
-      </Card>
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="flex min-w-0 flex-col gap-6">
+        <CurrentVersionCard versions={versions} projectRef={projectRef} />
 
-      <div className="flex flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Activity</CardTitle>
+            <CardDescription>
+              {activity.total} task{activity.total === 1 ? '' : 's'} touched in the last year
+              (created, edited, moved, commented or completed; one per task and day).
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ContributionGrid
+              activity={activity}
+              unit={['task touched', 'tasks touched']}
+              label={`Activity of ${project.name} over the last year`}
+            />
+          </CardContent>
+        </Card>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <StatusBreakdownCard byStatus={stats.byStatus} />
+          <TypeBreakdownCard byType={stats.byType} />
+          <VelocityCard velocity={stats.velocity} />
+          <OverdueCard overdue={stats.overdue} projectRef={projectRef} projectKey={project.key} />
+        </div>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>About</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {project.description ? (
+              <Markdown>{project.description}</Markdown>
+            ) : (
+              <p className="text-sm text-muted-foreground">No description.</p>
+            )}
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>Versions</CardTitle>
           </CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <dt className="text-muted-foreground">Latest release</dt>
-                <dd className="font-mono">{latest ? latest.name : '—'}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Next version</dt>
-                <dd className="font-mono">{next ? next.name : '—'}</dd>
-              </div>
-            </dl>
+          <CardContent className="flex flex-col gap-3">
+            {shownVersions.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No versions yet.</p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {shownVersions.map((v) => (
+                  <li key={v.id} className="flex flex-col gap-1">
+                    <span className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="font-mono">{v.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {v.status === 'released' ? 'Released' : 'Planned'}
+                      </span>
+                    </span>
+                    <VersionProgress done={v.doneCount} total={v.taskCount} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link
+              to="/w/$workspace/p/$project/versions"
+              params={projectRef}
+              className="text-sm underline"
+            >
+              All versions
+            </Link>
           </CardContent>
         </Card>
 
@@ -60,7 +128,13 @@ export function ProjectOverviewPage({
             <ul className="flex flex-col gap-2 text-sm">
               {team.map((m) => (
                 <li key={m.memberId} className="flex items-center justify-between gap-2">
-                  <span className="truncate">{m.name}</span>
+                  <Link
+                    to="/u/$userId"
+                    params={{ userId: m.userId }}
+                    className="truncate hover:underline"
+                  >
+                    {m.name}
+                  </Link>
                   <span className="text-xs text-muted-foreground capitalize">{m.role}</span>
                 </li>
               ))}

@@ -29,6 +29,10 @@ export const user = pgTable('user', {
   email: text('email').notNull().unique(),
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
+  // IANA time zone of the viewer (D-23): the days of the grids and "today" (overdue tasks, velocity weeks) are
+  // computed in it. Detected by the browser on the first signed-in visit, changeable on the profile page. Null
+  // until then (UTC is used). Declared in Better Auth's additionalFields so that the session carries it.
+  timezone: text('timezone'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })
