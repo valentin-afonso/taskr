@@ -1,5 +1,5 @@
-// Tasks of a project: list, detail, create, update, soft delete and restore. Every function is scoped to
-// ctx.projectId (D-48). Server only.
+// Tasks of a project: list, board, detail, create, update, move, soft delete and restore. Every function is scoped
+// to ctx.projectId (D-48). Server only.
 import {
   and,
   asc,
@@ -18,6 +18,7 @@ import { generateKeyBetween } from 'fractional-indexing'
 import { can, canDelete } from '#/features/projects/project.rules'
 import type { ProjectContext } from '#/features/projects/server/project-access'
 import type { StatusCategory } from '#/features/statuses/status.rules'
+import { type BoardLimits, boardColumnLimit } from '#/features/tasks/kanban.rules'
 import {
   completionChange,
   diffTask,
@@ -26,7 +27,12 @@ import {
   type TaskEventDraft,
   type TaskFields,
 } from '#/features/tasks/task.rules'
-import type { CreateTaskInput, TaskFilters, UpdateTaskInput } from '#/features/tasks/task.schemas'
+import type {
+  CreateTaskInput,
+  MoveTaskInput,
+  TaskFilters,
+  UpdateTaskInput,
+} from '#/features/tasks/task.schemas'
 import { fail } from '#/lib/action-result'
 import { db } from '#/server/db/client'
 import {
@@ -74,9 +80,9 @@ const listColumns = {
   subtaskDone: db.$count(subtask, and(eq(subtask.taskId, task.id), eq(subtask.done, true))),
 }
 
-// Live tasks of the project matching the filters (P-06), newest first.
-export async function findTasks(ctx: ProjectContext, filters: TaskFilters) {
-  const conditions: (SQL | undefined)[] = [
+// Live tasks of the project matching the filters (P-06): shared by the list and the board.
+function filterConditions(ctx: ProjectContext, filters: TaskFilters): SQL | undefined {
+  return and(
     eq(task.projectId, ctx.projectId),
     isNull(task.deletedAt),
     filters.status ? eq(task.statusId, filters.status) : undefined,
@@ -99,14 +105,58 @@ export async function findTasks(ctx: ProjectContext, filters: TaskFilters) {
             .where(and(eq(taskTag.taskId, task.id), eq(taskTag.tagId, filters.tag))),
         )
       : undefined,
-  ]
+  )
+}
+
+// List view: newest first.
+export async function findTasks(ctx: ProjectContext, filters: TaskFilters) {
   const rows = await db
     .select(listColumns)
     .from(task)
-    .where(and(...conditions))
+    .where(filterConditions(ctx, filters))
     .orderBy(desc(task.number))
     .limit(taskListLimit + 1)
   return { tasks: rows.slice(0, taskListLimit), hasMore: rows.length > taskListLimit }
+}
+
+// Board (P-04 → D-54): the tasks of each column in their order, at most `limits[statusId]` per column (100 by
+// default, more after "Load more"), with the number of matching tasks of the column. One query: a CTE ranks the
+// matching tasks within their column (task_board_idx), the outer select keeps the first ones.
+export async function findBoard(ctx: ProjectContext, filters: TaskFilters, limits: BoardLimits) {
+  const ranked = db.$with('ranked').as(
+    db
+      .select({
+        id: task.id,
+        statusId: task.statusId,
+        rank: sql<number>`(row_number() over (partition by ${task.statusId} order by ${task.position}, ${task.number}))::int`.as(
+          'rank',
+        ),
+        total: sql<number>`(count(*) over (partition by ${task.statusId}))::int`.as('total'),
+      })
+      .from(task)
+      .where(filterConditions(ctx, filters)),
+  )
+  const limitOf = sql`coalesce((${JSON.stringify(limits)}::jsonb ->> ${ranked.statusId}::text)::int, ${boardColumnLimit})`
+  const rows = await db
+    .with(ranked)
+    .select({ ...listColumns, total: ranked.total })
+    .from(task)
+    .innerJoin(ranked, eq(ranked.id, task.id))
+    .where(sql`${ranked.rank} <= ${limitOf}`)
+    .orderBy(asc(task.statusId), asc(ranked.rank))
+
+  const columns = new Map<string, { statusId: string; total: number; tasks: TaskListRow[] }>()
+  for (const { total, ...row } of rows) {
+    let column = columns.get(row.statusId)
+    if (!column) {
+      column = { statusId: row.statusId, total, tasks: [] }
+      columns.set(row.statusId, column)
+    }
+    column.tasks.push(row)
+  }
+  return {
+    columns: [...columns.values()].map((c) => ({ ...c, hasMore: c.total > c.tasks.length })),
+  }
 }
 
 // Current state of a live task, with what the writes need to check (lock, column category, author).
@@ -263,6 +313,23 @@ function insertEvents(
   `)
 }
 
+// Entering or leaving a done column (D-07, D-08, BR-104): the completion date to write, and the `completed` event
+// to add. Leaving done writes no `reopened` event (P-08 not validated, D-53): `status_changed` records it.
+function completionUpdate(
+  from: StatusCategory,
+  to: StatusCategory,
+  stamp: Date,
+): { completedAt?: Date | null; events: { type: 'completed'; payload: null }[] } {
+  switch (completionChange(from, to)) {
+    case 'completed':
+      return { completedAt: stamp, events: [{ type: 'completed', payload: null }] }
+    case 'reopened':
+      return { completedAt: null, events: [] }
+    default:
+      return { events: [] }
+  }
+}
+
 // D-20: the number comes from project.task_seq, incremented in the same transaction (db.batch). P-11 (a single
 // CTE) is not validated: the batch is atomic too, and the row lock taken by the UPDATE serializes concurrent
 // creations, so two tasks never get the same number.
@@ -351,17 +418,13 @@ export async function editTask(ctx: ProjectContext, input: UpdateTaskInput) {
 
   const allEvents: Parameters<typeof insertEvents>[2] = [...events]
   if (changed.statusId && refs.category) {
-    // A moved task goes to the end of its new column (the kanban, phase 5, will place it precisely).
+    // Changed from the list or the detail: the task goes to the end of its new column (the board places it
+    // precisely, see moveTask).
     set.statusId = changed.statusId
     set.position = await endOfColumn(changed.statusId)
-    const completion = completionChange(current.statusCategory, refs.category)
-    if (completion === 'completed') {
-      set.completedAt = stamp
-      allEvents.push({ type: 'completed', payload: null })
-    } else if (completion === 'reopened') {
-      // No `reopened` event (P-08 not validated, D-52): the `status_changed` event records it.
-      set.completedAt = null
-    }
+    const completion = completionUpdate(current.statusCategory, refs.category, stamp)
+    if (completion.completedAt !== undefined) set.completedAt = completion.completedAt
+    allEvents.push(...completion.events)
   }
   const assignee = changed.assigneeId !== undefined ? changed.assigneeId : current.assigneeId
   const applied = sql`exists (select 1 from ${task} where id = ${current.id} and updated_at = ${stamp})`
@@ -389,6 +452,98 @@ export async function editTask(ctx: ProjectContext, input: UpdateTaskInput) {
     return fail('This task changed in the meantime (deleted or locked). Reload the page.')
   }
   return { ok: true as const }
+}
+
+// Board move (P-04 → D-54): the task goes to `statusId`, between the two given tasks of that column (null = the
+// start or the end of the column; both null = the end). The client sends the ids of the neighbors, never a key: the
+// server reads their keys and computes one between them, so only this row changes. If the neighbors moved or
+// disappeared meanwhile, the task goes to the end of the column rather than failing.
+// Changing column writes `status_changed` (+ `completed` with the credit of the assignee, D-08); a move within the
+// column writes no event.
+export async function moveTask(ctx: ProjectContext, input: MoveTaskInput) {
+  const current = await loadTask(ctx, and(eq(task.id, input.taskId), isNull(task.deletedAt)) as SQL)
+  if (!current) return gone()
+  if (isTaskLocked(current.versionStatus)) return fail(lockedTaskMessage)
+
+  const neighborIds = [input.previousId, input.nextId].filter((id) => id !== null)
+  const [statuses, neighbors] = await Promise.all([
+    db
+      .select({ category: taskStatus.category })
+      .from(taskStatus)
+      .where(and(eq(taskStatus.id, input.statusId), eq(taskStatus.projectId, ctx.projectId))),
+    neighborIds.length > 0
+      ? db
+          .select({ id: task.id, position: task.position })
+          .from(task)
+          .where(
+            and(
+              eq(task.projectId, ctx.projectId),
+              eq(task.statusId, input.statusId),
+              isNull(task.deletedAt),
+              inArray(task.id, neighborIds),
+            ),
+          )
+      : [],
+  ])
+  const category = statuses[0]?.category
+  if (!category) return fail('This column no longer exists. Reload the page.')
+
+  const position =
+    keyBetweenNeighbors(neighbors, input.previousId, input.nextId) ??
+    (await endOfColumn(input.statusId))
+
+  const stamp = new Date()
+  const set: Partial<typeof task.$inferInsert> = {
+    statusId: input.statusId,
+    position,
+    updatedAt: stamp,
+  }
+  const events: Parameters<typeof insertEvents>[2] = []
+  if (input.statusId !== current.statusId) {
+    events.push({
+      type: 'status_changed',
+      payload: { field: 'status', from: current.statusId, to: input.statusId },
+    })
+    const completion = completionUpdate(current.statusCategory, category, stamp)
+    if (completion.completedAt !== undefined) set.completedAt = completion.completedAt
+    events.push(...completion.events)
+  }
+  const applied = sql`exists (select 1 from ${task} where id = ${current.id} and updated_at = ${stamp})`
+
+  const [updated] = await db.batch([
+    db
+      .update(task)
+      .set(set)
+      .where(and(eq(task.id, current.id), editableTask(ctx.projectId, current.id)))
+      .returning({ id: task.id }),
+    ...(events.length > 0
+      ? [insertEvents(ctx, current.id, events, current.assigneeId, applied)]
+      : []),
+  ])
+  if (updated.length === 0) {
+    return fail('This task changed in the meantime (deleted or locked). Reload the page.')
+  }
+  return { ok: true as const }
+}
+
+// Key between the given neighbors, or null when it cannot be computed (a neighbor is gone or left the column, or
+// they are out of order): the caller then puts the task at the end of the column. Both null: null too.
+function keyBetweenNeighbors(
+  rows: { id: string; position: string }[],
+  previousId: string | null,
+  nextId: string | null,
+): string | null {
+  if (previousId === null && nextId === null) return null
+  const positionOf = (id: string | null) =>
+    id === null ? null : rows.find((r) => r.id === id)?.position
+  const previous = positionOf(previousId)
+  const next = positionOf(nextId)
+  if (previous === undefined || next === undefined) return null
+  try {
+    return generateKeyBetween(previous, next)
+  } catch {
+    return null
+  }
 }
 
 // Soft delete (D-22): the author or an admin (D-17); a locked task cannot be deleted (D-45).

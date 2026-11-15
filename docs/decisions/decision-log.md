@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-53)
+## Partie A — Décisions validées (D-01 à D-55)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -579,6 +579,44 @@
   (partie de P-18), restauration refusée dans une version released, etc.).
 - **Alternatives** : R-53a — adopter P-08 complète et P-11 avec la phase 4 : non retenu (non cochées).
 
+### D-54 — Phase 5 : kanban avec dnd-kit, composants maison, accessibilité AA du board
+- **Statut** : VALIDATED (2026-11-15, session [phase 5](../history/2026-11-15-phase-5.md) : réponse « Ok pour tout » du
+  porteur aux quatre points à valider présentés par Claude)
+- **Contenu** :
+  - **P-04 promue en entier** (D-50 n'en avait promu qu'une partie) : `@dnd-kit/core` + `@dnd-kit/sortable` (API
+    classique 6.x / 10.x, pas `@dnd-kit/react` encore en 0.x) ; `moveTask` reçoit les **ids** des voisins (jamais une
+    clé), le serveur relit leurs clés et calcule la nouvelle avec `generateKeyBetween` : une seule ligne modifiée ;
+    « load more » au-delà de **100 cartes** par colonne.
+  - **Composants maison** sur les primitives shadcn (`features/tasks/components/kanban/`), pas un kanban du registre
+    shadcn (Kibo UI, Dice UI) : ceux-ci gèrent un tableau local, alors que la position est calculée par le serveur.
+  - **O-21 résolue pour le board** : niveau **WCAG AA** visé : déplacement au clavier (poignée, flèches, Espace /
+    Entrée, Échap), annonces pour lecteur d'écran, et menu « Move up / Move down / Move to… » sur chaque carte comme
+    alternative au glisser. Le niveau visé pour le reste de l'application reste ouvert (phase 10).
+  - **Hors v1** : limites WIP par colonne, colonnes repliables. **Gardé** : un bouton « + » par colonne qui ouvre la
+    création avec cette colonne sélectionnée.
+- **Alternatives** : R-54a — `@hello-pangea/dnd` (plus lourde, plus rigide) ; R-54b — `pragmatic-drag-and-drop`
+  (accessibilité clavier à faire soi-même) ; R-54c — kanban d'un registre shadcn ; R-54d — limites WIP et colonnes
+  repliables en v1.
+- **Conséquences** : F-15 devient VALIDATED en implémentation ; BR-145 à BR-147 ; O-21 résolue en partie.
+
+### D-55 — Phase 5 : exécution et périmètre
+- **Statut** : VALIDATED (2026-11-15, session [phase 5](../history/2026-11-15-phase-5.md))
+- **Source** : demande explicite du porteur « lance la phase 5 », après validation des choix (D-54).
+- **Contenu** :
+  - Vue kanban sur la route existante : `/w/$ws/p/$KEY/tasks?view=kanban` (sans `view`, la liste reste la vue par
+    défaut, pour que les liens de la phase 4 restent valides). Filtres partagés avec la liste (BR-143), Sheet `?task=`.
+  - Lecture du board en **une requête** : CTE `row_number() over (partition by status_id order by position, number)`
+    et `count(*) over (…)`, limite par colonne passée en paramètre (100 par défaut, + 100 par « Load more », 2 000 au
+    plus).
+  - `moveTask` : changement de colonne → `status_changed` (+ `completed` crédité à l'assigné du moment, D-08) ;
+    déplacement dans la colonne → aucun événement. Même garde que les autres écritures (`editableTask`, D-45).
+  - Mise à jour optimiste du cache dans le gestionnaire d'événement, retour en arrière et toast en cas de refus.
+  - Aucune migration : l'index `task_board_idx (project_id, status_id, position)` de la phase 2 sert la requête.
+- **Propositions non validées, donc appliquées a minima** (elles restent PROPOSED) : P-08 (sortie de done sans
+  événement `reopened`, comme D-53).
+- **Choix d'implémentation sans décision préalable** (PROPOSED, à valider) : listés dans la session (voisins disparus →
+  fin de colonne, filtre de statut → une seule colonne affichée, « Move to » → fin de la colonne, etc.).
+
 ---
 
 ## Partie B — Propositions (P-01 à P-32) — statut PROPOSED
@@ -589,7 +627,8 @@
 >
 > **Promotions** : P-01 → D-33 ; P-02 (amendée) → D-33 ; P-17 → D-38 (2026-11-14) ; P-21 remplacée par D-40 (2026-11-14) ;
 > P-12 → D-48, P-31 → D-45, P-30 remplacée en partie par D-44 (2026-11-15) ; P-04 et P-06 promues **en partie** → D-50
-> (2026-11-15) ; P-03 et P-06 promues **en partie** → D-52 (2026-11-15).
+> (2026-11-15) ; P-03 et P-06 promues **en partie** → D-52 (2026-11-15) ; P-04 promue **en entier** → D-54
+> (2026-11-15).
 
 | ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
 |---|---|---|---|---|---|
@@ -715,3 +754,7 @@
 | R-52c | Aucun plafond de volume | D-52 | Choix du porteur (plafonds par task) |
 | R-52d | Plafonds complets (tasks par projet, projets par workspace) | D-52 | Non retenu |
 | R-53a | P-08 complète et P-11 avec la phase 4 | D-53 | Non cochées par le porteur |
+| R-54a | `@hello-pangea/dnd` pour le kanban | D-54 | Plus lourde et plus rigide que dnd-kit |
+| R-54b | `pragmatic-drag-and-drop` (Atlassian) | D-54 | Accessibilité clavier à faire soi-même |
+| R-54c | Kanban d'un registre shadcn (Kibo UI, Dice UI) | D-54 | État local, alors que le serveur calcule la position |
+| R-54d | Limites WIP et colonnes repliables en v1 | D-54 | Hors v1 |

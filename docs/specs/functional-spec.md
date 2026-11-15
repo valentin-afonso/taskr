@@ -130,6 +130,9 @@
 | BR-142 | Gantt : une task avec seulement une `due_date` s'affiche en losange. | PROPOSED | P-05 |
 | BR-143 | Les filtres (statut, type, tag, assigné, version) sont partagés par les trois vues et placés dans l'URL : `/w/$ws/p/$KEY/tasks?view=list&status=…`. Fait pour la liste en phase 4. | VALIDATED | D-52 (P-06 en partie) |
 | BR-144 | Détail d'une task : route canonique `/w/$ws/p/$KEY/tasks/$number` (page complète, lien partageable) **et** Sheet `?task=42` au-dessus du board. | VALIDATED | D-47 (C-07) |
+| BR-145 | Kanban : une colonne par statut, cartes dans l'ordre de leur clé fractionnaire. Un déplacement envoie la colonne et les **voisins** de la carte ; le serveur calcule la clé entre eux (une seule ligne modifiée). Changer de colonne suit BR-104 ; un déplacement dans la colonne n'écrit pas d'événement. Une task verrouillée (D-45) ne se déplace pas. Fait en phase 5. | VALIDATED | D-54 (P-04) |
+| BR-146 | Kanban : 100 cartes par colonne, puis un bouton « Load more » (par 100, jusqu'à 2 000). | VALIDATED | D-54 (P-04) |
+| BR-147 | Kanban accessible (WCAG AA) : déplacement au clavier depuis la poignée de la carte, annonces pour lecteur d'écran, menu « Move up / Move down / Move to… » comme alternative au glisser. | VALIDATED | D-54 (O-21 en partie) |
 
 ## 8. Grids de contribution
 

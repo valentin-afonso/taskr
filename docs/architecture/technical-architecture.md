@@ -142,6 +142,22 @@ Drizzle, CLI shadcn). Bundle du Worker : 790 Kio gzip (contre 763 Kio en phase 2
 Constats : voir [../history/2026-11-15-phase-4.md](../history/2026-11-15-phase-4.md) (TanStack Table v9, CSRF des server
 functions, garde des écritures). Bundle du Worker : 987 Kio gzip (contre 790 Kio en phase 3).
 
+## 2 octies. État du repo après la phase 5 (2026-11-15, D-54, D-55)
+
+| Changement | Fichier(s) |
+|---|---|
+| Règles pures du board : `columnItems`, `columnOf`, `moveToColumn`, `reorderInColumn`, `placeOf`, `isSamePlace`, `stepMove`, `moveToEnd`, `applyMove` (mise à jour optimiste), limites par colonne (100, 2 000 au plus) | `src/features/tasks/kanban.rules.ts` (+ test) |
+| Schémas : `boardSchema` (filtres + `limits`), `moveTaskSchema` (une task n'est pas son propre voisin), `taskViews` (`list`, `kanban`) | `src/features/tasks/task.schemas.ts` |
+| Serveur : `findBoard` (CTE `row_number()` / `count(*) over (partition by status_id)`, une requête), `moveTask` (clé entre les voisins, sinon fin de colonne ; événements au changement de colonne), `filterConditions` partagé par la liste et le board, `completionUpdate` partagé avec `editTask` | `src/features/tasks/server/tasks.ts` (+ test d'intégration) |
+| Server functions `getBoard`, `moveTask` ; `boardQuery` et clés `taskKeys.boards` / `board` | `src/features/tasks/task.{functions,queries}.ts` |
+| UI : `KanbanBoard` (`DndContext` à id fixe, capteurs souris / tactile / clavier, annonces, `DragOverlay`), `KanbanColumn` (zone de dépôt, « + », « Load more »), `SortableTaskCard` / `TaskCard` (poignée clavier, menu de déplacement), `useMoveTask` (optimiste, retour en arrière, invalidation après le dernier déplacement) | `src/features/tasks/components/kanban/**` |
+| Sélecteur de vue List / Board, liste dans son propre composant (le board ne la charge pas), création avec une colonne présélectionnée ; loader de `/tasks` selon la vue | `src/features/tasks/components/{tasks-page,create-task-form}.tsx`, `src/routes/_authed/w/$workspace/p/$project/tasks/index.tsx` |
+| Composant `UserAvatar` (initiales) ; shadcn `avatar` | `src/components/user-avatar.tsx`, `src/components/ui/avatar.tsx` |
+| Dépendances : `@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2 | `package.json` |
+
+Constats : voir [../history/2026-11-15-phase-5.md](../history/2026-11-15-phase-5.md). Bundle du Worker : 1 017 Kio gzip
+(contre 987 Kio en phase 4).
+
 ## 3. Runtime Cloudflare : contraintes et hypothèses
 
 | Sujet | Contenu | Statut |
@@ -205,7 +221,7 @@ functions, garde des écritures). Bundle du Worker : 987 Kio gzip (contre 790 Ki
 |---|---|
 | Création de task | Une CTE : `UPDATE project SET task_seq = task_seq + 1 RETURNING` → `INSERT task` → `INSERT task_event`. Le compteur atomique `UPDATE … RETURNING` est **VALIDATED** (D-20) ; la CTE est P-11. **Fait** (phase 4, D-53) : `db.batch` [UPDATE `task_seq` ; INSERT task avec `number` = sous-requête ; tags ; événements]. |
 | Mise à jour de task | Calcul du diff → batch [update task, insert des événements]. Refus de **toute** modification si la task appartient à une version released ; commentaires permis (D-45). **Fait** (phase 4) : l'UPDATE porte la garde `editableTask` (task vivante, version non released) ; les autres écritures du lot (tags, événements) sont conditionnées par `updated_at = <horodatage de cette écriture>`, donc ne s'appliquent que si l'UPDATE a eu lieu. |
-| `moveTask({taskId, statusId, beforeId, afterId})` | Le serveur relit les positions des voisins et génère la clé fractionnaire (`generateKeyBetween`). Passage en done → `completed_at` + événement `completed` avec `credited_user_id = assignee_id` (crédit **VALIDATED** D-08). Sortie de done → `completed_at = NULL` + `reopened`. (P-04) |
+| `moveTask({taskId, statusId, beforeId, afterId})` | Le serveur relit les positions des voisins et génère la clé fractionnaire (`generateKeyBetween`). Passage en done → `completed_at` + événement `completed` avec `credited_user_id = assignee_id` (crédit **VALIDATED** D-08). Sortie de done → `completed_at = NULL` + `reopened`. (P-04) **VALIDATED** (D-54). **Fait** (phase 5, D-55) : entrée `{ taskId, statusId, previousId, nextId }` ; voisins disparus ou hors de la colonne → fin de colonne ; les deux à null → fin de colonne ; `db.batch` [UPDATE gardé par `editableTask` ; événements conditionnés par `updated_at`] ; sortie de done sans `reopened` (P-08 a minima). |
 | `releaseVersion` (admin) | Batch atomique : déplace les tasks non terminées (version cible ou backlog), passe la version en released, écrit les événements. **VALIDATED** (D-21). |
 | Grids | Agrégation SQL sur `task_event` (data-model.md §3). **VALIDATED** (D-16, D-12, D-23). |
 | Statistiques | Agrégats `COUNT … FILTER`, une requête par bloc. **VALIDATED** (D-28). |
@@ -244,7 +260,7 @@ functions, garde des écritures). Bundle du Worker : 987 Kio gzip (contre 790 Ki
 | TanStack Query + `@tanstack/react-router-ssr-query` | Cache, loaders `ensureQueryData`, mises à jour optimistes | VALIDATED (D-52), installé en phase 4 ; utilisé par les pages des tasks (les pages des phases 1 à 3 gardent loaders + `router.invalidate()`) |
 | TanStack Table (v9) | Vue liste | VALIDATED (D-52), installé en phase 4 |
 | TanStack Form + Zod partagés | Formulaires | PROPOSED (P-03) |
-| `@dnd-kit/core` + `@dnd-kit/sortable` | Kanban | PROPOSED (P-04) |
+| `@dnd-kit/core` + `@dnd-kit/sortable` (+ `@dnd-kit/utilities`) | Kanban | VALIDATED (D-54), installé en phase 5 |
 | `fractional-indexing` | Ordre des colonnes (phase 3) et des cartes (une seule ligne modifiée par déplacement) | VALIDATED (D-50), installé en phase 3 |
 | `date-fns` | Calculs de dates (Gantt) | PROPOSED (P-03) |
 | `react-markdown` | Rendu Markdown | VALIDATED (D-19), installé en phase 4 |
@@ -253,7 +269,8 @@ functions, garde des écritures). Bundle du Worker : 987 Kio gzip (contre 790 Ki
 
 ### 7.2 Routes (PROPOSED, P-06, sauf le préfixe validé en D-29, les routes du projet validées en D-50 et `/tasks` validée en D-52)
 Faites en phase 4 : `/w/$ws/p/$KEY/tasks?view=list&status=&type=&tag=&assignee=&version=&task=42` (filtres validés par
-Zod, valeurs invalides retirées de l'URL) et `/w/$ws/p/$KEY/tasks/$number`.
+Zod, valeurs invalides retirées de l'URL) et `/w/$ws/p/$KEY/tasks/$number`. Faite en phase 5 : `?view=kanban` (D-55 ;
+sans `view`, la liste).
 Faites en phase 3 : `/w/$ws` (projets), `/w/$ws/p/$KEY` (vue d'ensemble), `/w/$ws/p/$KEY/versions`,
 `/w/$ws/p/$KEY/settings` (général, membres, colonnes, tags, suppression). Le layout du projet n'existe pas encore
 sous la forme `_app` ci-dessous : les pages restent sous `_authed/w/$workspace`.
@@ -272,10 +289,23 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
 - Une seule route `/tasks` : la vue est un paramètre de recherche, les filtres validés par Zod (`validateSearch`) sont partagés entre les vues.
 - Détail de task : Sheet via `?task=42` (board monté) **et** route canonique `/w/$ws/p/$KEY/tasks/$number` (VALIDATED D-47, résout C-07).
 
-### 7.3 Kanban (PROPOSED, P-04)
+### 7.3 Kanban (VALIDATED, D-54 ; fait en phase 5, D-55)
 - dnd-kit : `SortableContext` par colonne, `DragOverlay`, `KeyboardSensor` (accessibilité).
 - Carte : clé, titre, badge de type, tags, avatar de l'assigné, barre des sub-tasks, échéance.
 - Mise à jour optimiste du déplacement ; au-delà de 100 cartes dans une colonne, bouton « load more ».
+- Détails de la mise en œuvre (phase 5) :
+  - Souris : glisser depuis n'importe où sur la carte, après 5 px (un clic ouvre toujours la Sheet). Tactile : appui
+    de 200 ms (un balayage fait défiler le board). Clavier : depuis la **poignée** seulement, pour que le lien du titre
+    et le menu gardent leurs touches.
+  - Menu de la carte : Move up / Move down / Move to `<colonne>` (fin de la colonne). Une task verrouillée (version
+    released, D-45) n'a ni poignée ni menu, et affiche un cadenas.
+  - Pendant le glisser, l'ordre est tenu en état local ; au lâcher, la mise à jour optimiste est écrite dans le cache
+    **dans le gestionnaire d'événement** (pas dans `onMutate`, qui s'exécute après un tick : la carte reviendrait une
+    image à son ancienne place), et l'état local est gardé jusqu'à ce que le cache change.
+  - Après un déplacement, les requêtes des tasks sont invalidées seulement à la fin du **dernier** déplacement en cours,
+    pour qu'une réponse ancienne n'annule pas un déplacement plus récent.
+  - Un filtre de statut n'affiche que sa colonne. Avec d'autres filtres, la carte est placée entre ses voisins
+    **visibles**.
 
 ### 7.4 Liste (PROPOSED, P-03)
 - TanStack Table : tri, groupement par statut ou version, édition inline du statut et de l'assigné.
@@ -353,7 +383,8 @@ src/
                               comment.functions.ts, server/{tasks,subtasks,comments,task-guards}.ts,
                               components/ (tasks-page, task-table, task-filters, create-task-form, task-detail,
                               task-properties, task-description, subtask-list, comment-thread, task-history,
-                              task-page, task-badges)
+                              task-page, task-badges) ; kanban (phase 5) : kanban.rules.ts (+ test),
+                              components/kanban/ (kanban-board, kanban-column, kanban-card, use-move-task)
     landing/components/       landing-page (le bouton démo y arrivera en phase 9)
     (phases suivantes)        tasks/ changelog/ activity/ demo/ … même gabarit
   server/                     infrastructure serveur transverse, sans logique métier
@@ -365,7 +396,7 @@ src/
     ui/                       shadcn (généré : `pnpm dlx shadcn@latest add <comp>` ; vérifier l'import de `cn`, la CLI
                               le résout en paquet npm `cn`)
     form-error.tsx, color-dot.tsx, color-picker.tsx, native-select.tsx, markdown.tsx, markdown-editor.tsx,
-    toast.tsx, date-time.tsx   composants génériques, sans métier
+    toast.tsx, date-time.tsx, user-avatar.tsx   composants génériques, sans métier
   lib/                        utilitaires isomorphes sans métier : cn, colors, action-result, use-action,
                               use-query-action
   router.tsx  styles.css  routeTree.gen.ts
@@ -432,7 +463,7 @@ server            →  jamais features
 2. Schéma du domaine + migrations + couche d'accès + middlewares + `can()` + **tests de droits**. ✅ **Faite le 2026-11-15** (D-49, §2 quinquies).
 3. Projets : CRUD, membres, colonnes par défaut, tags, versions. ✅ **Faite le 2026-11-15** (D-50, D-51, §2 sexies).
 4. Tasks : création, détail (Sheet), sub-tasks, commentaires, événements, vue liste. ✅ **Faite le 2026-11-15** (D-52, D-53, §2 septies).
-5. Kanban.
+5. Kanban. ✅ **Faite le 2026-11-15** (D-54, D-55, §2 octies).
 6. Release + changelog privé et public.
 7. Grids + vue d'ensemble du projet + profil.
 8. Gantt.

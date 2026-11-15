@@ -2,7 +2,7 @@
 
 > Statuts : voir [INDEX.md](INDEX.md#statuts-utilisés-partout). **Ne pas supprimer** une entrée résolue :
 > la marquer `RÉSOLUE → D-xx (date)`.
-> Dernière revue : 2026-11-15 (après la phase 4).
+> Dernière revue : 2026-11-15 (après la phase 5).
 
 ## 1. Contradictions et conflits (C-xx)
 
@@ -56,7 +56,7 @@
 | O-18 | Le repo GitHub sera-t-il **public** (CI gratuite, vitrine) ou privé ? **RÉSOLUE → D-34 (2026-11-14) : privé.** | D-32, H-17 |
 | O-19 | **Business model** : confirmer qu'il n'y en a pas (showcase uniquement) ? | strategy.md |
 | O-20 | **Critères de succès** du showcase (Lighthouse, temps de chargement, couverture de tests…) ? | P-23 |
-| O-21 | Niveau d'**accessibilité** visé (WCAG AA ?) | P-04, P-19 |
+| O-21 | Niveau d'**accessibilité** visé (WCAG AA ?) **RÉSOLUE EN PARTIE → D-54 (2026-11-15) : WCAG AA pour le kanban** (clavier, annonces, menu de déplacement). Reste ouvert pour le reste de l'application (phase 10). | P-04, P-19 |
 | O-22 | **Monitoring** d'erreurs / **analytics** (Sentry, Cloudflare Web Analytics) ? | — |
 | O-23 | Accepter le compromis PBKDF2 (C-11), ou basculer sur Workers Paid si le benchmark l'exige ? **RÉSOLUE → D-38 (2026-11-14) : compromis accepté.** | D-11, P-17 |
 | O-24 | Installer `intent` (et adapter `AGENTS.md` à pnpm), ou retirer la procédure ? Reportée : la phase 0 a été faite sans (D-33). Piste : les « agent skills » gérés par pnpm 12 (`pnpm approve`) pourraient remplacer `intent`. | C-13 |
@@ -71,6 +71,7 @@
 | 2 — Schéma / droits | ✅ Faite le 2026-11-15 (D-49). O-05 → D-41, O-06 → D-42, O-07 → D-43, O-08 → D-44, O-09 → D-45, O-03 → D-46, C-07 → D-47. |
 | 3 — Projets | ✅ Faite le 2026-11-15 (D-51). O-11 → D-50. Nouvelle proposition à valider : P-32. |
 | 4 — Tasks | ✅ Faite le 2026-11-15 (D-53). O-16, O-27, O-28 → D-52 ; P-03 et P-06 promues en partie (D-52). |
+| 5 — Kanban | ✅ Faite le 2026-11-15 (D-55). P-04 promue en entier, O-21 résolue pour le board (D-54). |
 | 6 — Release / changelog | O-10, C-05, C-06, O-17 |
 | 7 — Grids / stats | O-12, O-13, O-14, O-15 |
 | 9 — Démo | O-02, C-10 (mesure du stockage : H-06), **C-08** (FK de `task_event.task_id` avant la purge à 30 j) |
@@ -98,7 +99,7 @@
 | H-13 | Turnstile gratuit ; plugin captcha de Better-auth compatible Turnstile | D-30 | Doc Better-auth / Cloudflare. **Vérifié en partie (2026-11-14)** : le plugin `captcha` gère `cloudflare-turnstile` (testé en local avec les clés de test). Gratuité non vérifiée. **2026-11-15** : une inscription par l'API locale avec le jeton factice `XXXX.DUMMY.TOKEN.XXXX` a répondu « Captcha verification failed » ; à revérifier (quelles clés sont dans `.env.local` ?). |
 | H-14 | Les plugins `organization` et `anonymous` couvrent les besoins (invitation avec callback sans effet, lien affiché) | D-02, D-03, D-10 | Doc Better-auth. **`organization` vérifié (2026-11-14)** : callback sans effet + lien affiché fonctionnent, mais l'invitation est liée à un email (C-16). `anonymous` : phase 9. |
 | H-15 | Cron Triggers gratuits ; TanStack Start permet un point d'entrée exportant `scheduled` | P-15 | Doc TanStack Start / Cloudflare |
-| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run`. Mesure de la phase 0 (`vite build`) : chunk serveur `router` ≈ 296 Ko gzip, `worker-entry` ≈ 167 Ko gzip ; des dialectes SQLite de Better-auth / Kysely sont embarqués (à revoir en phase 1). Mesure de la phase 1 (`wrangler deploy --dry-run`, 2026-11-14) : **714 Kio gzip** (3,3 Mio non compressé). Phase 3 : 790 Kio ; phase 4 : **987 Kio gzip** (4,4 Mio non compressé ; TanStack Query / Table, `react-markdown`). |
+| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run`. Mesure de la phase 0 (`vite build`) : chunk serveur `router` ≈ 296 Ko gzip, `worker-entry` ≈ 167 Ko gzip ; des dialectes SQLite de Better-auth / Kysely sont embarqués (à revoir en phase 1). Mesure de la phase 1 (`wrangler deploy --dry-run`, 2026-11-14) : **714 Kio gzip** (3,3 Mio non compressé). Phase 3 : 790 Kio ; phase 4 : **987 Kio gzip** (4,4 Mio non compressé ; TanStack Query / Table, `react-markdown`) ; phase 5 : **1 017 Kio gzip** (4,6 Mio ; dnd-kit). |
 | H-17 | GitHub Actions gratuit sur un repo public ; previews Cloudflare gratuites. Repo **privé** (D-34) : quota gratuit supposé ≈ 2 000 min/mois. | D-32, D-34 | Doc GitHub / Cloudflare |
 | H-18 | R2 : 10 Go gratuits | Pièces jointes (hors v1) | Doc Cloudflare |
 | H-19 | Drizzle supporte les CTE modifiantes (`$with` + update) | P-11 | Doc Drizzle (sinon `sql` brut) |
@@ -115,7 +116,8 @@
    P-16 (cache), P-26 (liste des types), P-28 (contraintes ; seul le format de la clé est appliqué, en Zod, D-51),
    **P-32** (transfert et catégorie des colonnes, implémentée en phase 3), et les choix de la phase 4 listés dans
    [history/2026-11-15-phase-4.md](history/2026-11-15-phase-4.md). Tranchées le 2026-11-15 : P-12 (D-48),
-   P-30 (D-44), P-31 (D-45), P-04 et P-06 en partie (D-50), P-03 et P-06 en partie (D-52).
+   P-30 (D-44), P-31 (D-45), P-04 et P-06 en partie (D-50), P-03 et P-06 en partie (D-52), P-04 en entier (D-54).
+   Choix de la phase 5 à valider : [history/2026-11-15-phase-5.md](history/2026-11-15-phase-5.md).
 3. **Questions de règles métier** encore ouvertes : O-02, O-10, O-12 à O-15.
 4. **Questions de stratégie** O-17 à O-25.
 5. **Hypothèses** H-01 à H-23 (vérification factuelle, pas une décision).

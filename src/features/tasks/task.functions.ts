@@ -9,14 +9,18 @@ import { findTags } from '#/features/tags/server/tags'
 import {
   addTask,
   editTask,
+  findBoard,
   findTask,
   findTasks,
+  moveTask as move,
   restoreTask as restore,
   softDeleteTask,
 } from '#/features/tasks/server/tasks'
 import {
+  boardSchema,
   createTaskSchema,
   getTaskSchema,
+  moveTaskSchema,
   taskFiltersSchema,
   taskIdSchema,
   updateTaskSchema,
@@ -55,6 +59,26 @@ export const listTasks = createServerFn({ method: 'GET' })
 
 export type TaskList = Awaited<ReturnType<typeof listTasks>>
 export type TaskRow = TaskList['tasks'][number]
+
+// Kanban view (F-15, P-04 → D-54): the cards of each column, in their order.
+export const getBoard = createServerFn({ method: 'GET' })
+  .middleware([projectMiddleware])
+  .validator(boardSchema)
+  .handler(({ context, data }) => {
+    const { limits, ...filters } = data
+    return findBoard(context.project, filters, limits)
+  })
+
+export type Board = Awaited<ReturnType<typeof getBoard>>
+
+// Drag and drop or card menu: anyone who can edit tasks can move them (D-17).
+export const moveTask = createServerFn({ method: 'POST' })
+  .middleware([projectMiddleware])
+  .validator(moveTaskSchema)
+  .handler(({ context, data }) => {
+    assertCan(context.project.role, 'task.update')
+    return move(context.project, data)
+  })
 
 // A missing or deleted task answers 404, like a project the viewer cannot see.
 export const getTask = createServerFn({ method: 'GET' })

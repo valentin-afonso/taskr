@@ -21,7 +21,7 @@
 | F-12 | Barre de progression des sub-tasks sur une task | v1 | VALIDATED | brief, D-06 |
 | F-13 | Commentaires en « petit chat » : envoi optimiste, polling ~5 s quand le panneau est ouvert | v1 | VALIDATED | brief, D-18 |
 | F-14 | Soft delete des tasks avec « Annuler » ; purge à 30 j | v1 | VALIDATED | D-22 |
-| F-15 | Vue **Kanban** (drag & drop) | v1 | VALIDATED (fonction) / PROPOSED (implémentation P-04) | brief |
+| F-15 | Vue **Kanban** (drag & drop) | v1 | VALIDATED (fonction ; implémentation D-54, faite en phase 5) | brief, D-54 |
 | F-16 | Vue **Liste** (tri, groupement, édition inline) | v1 | VALIDATED (fonction) / PROPOSED (détails P-03) | brief |
 | F-17 | Vue **Gantt** (start → due, jalons de version, section « Unscheduled ») | v1 | VALIDATED (fonction, D-07) / PROPOSED (implémentation P-05) | brief, D-07 |
 | F-18 | Filtres partagés entre les trois vues | v1 | PROPOSED | P-06 |

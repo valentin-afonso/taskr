@@ -1,23 +1,34 @@
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 
 import { TasksPage } from '#/features/tasks/components/tasks-page'
-import { taskListQuery, taskOptionsQuery, taskQuery } from '#/features/tasks/task.queries'
+import {
+  boardQuery,
+  taskListQuery,
+  taskOptionsQuery,
+  taskQuery,
+} from '#/features/tasks/task.queries'
 import { filtersOf, taskSearchSchema } from '#/features/tasks/task.schemas'
 
 const authedRoute = getRouteApi('/_authed')
 const projectRoute = getRouteApi('/_authed/w/$workspace/p/$project')
 
-// /w/$ws/p/$KEY/tasks?view=list&status=…&task=42 (P-06 → D-52; Sheet ?task=42, D-47).
+// /w/$ws/p/$KEY/tasks?view=kanban&status=…&task=42 (P-06 → D-52, D-54; Sheet ?task=42, D-47).
 export const Route = createFileRoute('/_authed/w/$workspace/p/$project/tasks/')({
   validateSearch: taskSearchSchema,
-  loaderDeps: ({ search }) => ({ filters: filtersOf(search), task: search.task }),
+  loaderDeps: ({ search }) => ({
+    filters: filtersOf(search),
+    view: search.view ?? 'list',
+    task: search.task,
+  }),
   loader: async ({ context, params, deps }) => {
     const ref = { workspace: params.workspace, project: params.project }
-    // The task in the Sheet loads alongside, without blocking the list.
+    // The task in the Sheet loads alongside, without blocking the view.
     if (deps.task) void context.queryClient.prefetchQuery(taskQuery(ref, deps.task))
     await Promise.all([
       context.queryClient.ensureQueryData(taskOptionsQuery(ref)),
-      context.queryClient.ensureQueryData(taskListQuery(ref, deps.filters)),
+      deps.view === 'kanban'
+        ? context.queryClient.ensureQueryData(boardQuery(ref, deps.filters))
+        : context.queryClient.ensureQueryData(taskListQuery(ref, deps.filters)),
     ])
   },
   head: () => ({ meta: [{ title: 'Tasks · Taskr' }] }),

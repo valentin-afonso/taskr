@@ -19,11 +19,14 @@ import { useQueryAction } from '#/lib/use-query-action'
 export function CreateTaskForm({
   projectRef,
   options,
+  defaultStatusId,
   onCreated,
   onCancel,
 }: {
   projectRef: ProjectRef
   options: TaskOptions
+  // The column whose "+" was used on the board; the first column otherwise.
+  defaultStatusId?: string
   onCreated: (number: number) => void
   onCancel: () => void
 }) {
@@ -81,7 +84,7 @@ export function CreateTaskForm({
               <NativeSelect
                 id="new-task-status"
                 name="statusId"
-                defaultValue={options.statuses[0]?.id}
+                defaultValue={defaultStatusId ?? options.statuses[0]?.id}
               >
                 {options.statuses.map((s) => (
                   <option key={s.id} value={s.id}>

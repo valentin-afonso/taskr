@@ -1,5 +1,6 @@
 // Tasks on a real database: numbering (D-20), history events (D-16), completion credit (D-08), lock of released
-// versions (D-45), soft delete and restore (D-22, D-17), sub-tasks and comments with their limits (D-52).
+// versions (D-45), board order and moves (D-54), soft delete and restore (D-22, D-17), sub-tasks and comments with
+// their limits (D-52).
 import { and, asc, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -12,7 +13,16 @@ import { comment, subtask, tag, task, taskEvent, taskType } from '#/server/db/sc
 
 import { addComment, dropComment, findComments } from './comments'
 import { addSubtask, dropSubtask, editSubtask } from './subtasks'
-import { addTask, editTask, findTask, findTasks, restoreTask, softDeleteTask } from './tasks'
+import {
+  addTask,
+  editTask,
+  findBoard,
+  findTask,
+  findTasks,
+  moveTask,
+  restoreTask,
+  softDeleteTask,
+} from './tasks'
 
 const f = createFixtures()
 let admin: ProjectContext
@@ -218,6 +228,120 @@ describe('released version lock (D-45)', () => {
     expect(
       await editTask(member, { taskId: t.id, changes: { versionId: v.released } }),
     ).toMatchObject({ ok: false })
+  })
+
+  it('refuses a board move', async () => {
+    expect(
+      await moveTask(member, {
+        taskId: locked.id,
+        statusId: s.done,
+        previousId: null,
+        nextId: null,
+      }),
+    ).toMatchObject({ ok: false })
+  })
+})
+
+describe('board (P-04 → D-54)', () => {
+  // Columns of their own, so that the tasks of the other tests do not get in the way.
+  const b = { todo: '', done: '' }
+  const titlesOf = async (statusId: string, limits = {}) => {
+    const board = await findBoard(member, { status: statusId }, limits)
+    return board.columns.find((c) => c.statusId === statusId)?.tasks.map((t) => t.title) ?? []
+  }
+
+  beforeAll(async () => {
+    b.todo = await f.status(member.projectId, 'todo')
+    b.done = await f.status(member.projectId, 'done')
+  })
+
+  it('lists the cards of a column in their order, with a limit per column', async () => {
+    for (const title of ['One', 'Two', 'Three']) await create(member, { title, statusId: b.todo })
+    const deleted = await create(member, { title: 'Deleted', statusId: b.todo })
+    await softDeleteTask(member, deleted.id)
+    await create(member, { title: 'Fix', type: 'fix', statusId: b.todo })
+
+    expect(await titlesOf(b.todo)).toEqual(['One', 'Two', 'Three', 'Fix'])
+
+    const limited = await findBoard(member, { status: b.todo }, { [b.todo]: 2 })
+    expect(limited.columns).toHaveLength(1)
+    expect(limited.columns[0]).toMatchObject({ total: 4, hasMore: true })
+    expect(limited.columns[0].tasks.map((t) => t.title)).toEqual(['One', 'Two'])
+
+    // Filters apply to the cards and to the count.
+    const fixes = await findBoard(member, { status: b.todo, type: 'fix' }, {})
+    expect(fixes.columns[0]).toMatchObject({ total: 1, hasMore: false })
+    // Tags and sub-task counts come with the cards, like in the list.
+    expect(fixes.columns[0].tasks[0]).toMatchObject({ tagIds: [], subtaskCount: 0 })
+  })
+
+  it('places a card between its neighbors, without an event within the column', async () => {
+    const column = (await findBoard(member, { status: b.todo }, {})).columns[0].tasks
+    const [one, two, three] = column
+    const eventsBefore = (await eventsOf(three.id)).length
+
+    expect(
+      await moveTask(member, {
+        taskId: three.id,
+        statusId: b.todo,
+        previousId: one.id,
+        nextId: two.id,
+      }),
+    ).toEqual({ ok: true })
+    expect(await titlesOf(b.todo)).toEqual(['One', 'Three', 'Two', 'Fix'])
+    expect(await eventsOf(three.id)).toHaveLength(eventsBefore)
+
+    // To the top.
+    await moveTask(member, { taskId: two.id, statusId: b.todo, previousId: null, nextId: one.id })
+    expect(await titlesOf(b.todo)).toEqual(['Two', 'One', 'Three', 'Fix'])
+  })
+
+  it('completes a card dropped in a done column, and reopens it when it leaves (D-07, D-08)', async () => {
+    const t = await create(member, { title: 'Ship', statusId: b.todo, assigneeId: member.userId })
+    expect(
+      await moveTask(admin, { taskId: t.id, statusId: b.done, previousId: null, nextId: null }),
+    ).toEqual({ ok: true })
+    expect((await findTask(member, t.number))?.completedAt).not.toBeNull()
+    expect(await titlesOf(b.done)).toEqual(['Ship'])
+
+    await moveTask(admin, { taskId: t.id, statusId: b.todo, previousId: null, nextId: null })
+    const after = await findTask(member, t.number)
+    expect(after?.completedAt).toBeNull()
+    expect((await titlesOf(b.todo)).at(-1)).toBe('Ship')
+
+    const events = await eventsOf(t.id)
+    expect(events.map((e) => e.type)).toEqual([
+      'created',
+      'status_changed',
+      'completed',
+      'status_changed',
+    ])
+    expect(events[1].payload).toEqual({ field: 'status', from: b.todo, to: b.done })
+    // The assignee is credited, not the admin who moved the card.
+    expect(events[2].credited).toBe(member.userId)
+  })
+
+  it('puts the card at the end of the column when the neighbors moved meanwhile', async () => {
+    const t = await create(member, { title: 'Stale', statusId: b.done })
+    const elsewhere = await create(member, { title: 'Elsewhere', statusId: s.todo })
+    expect(
+      await moveTask(member, {
+        taskId: t.id,
+        statusId: b.todo,
+        previousId: elsewhere.id,
+        nextId: null,
+      }),
+    ).toEqual({ ok: true })
+    expect((await titlesOf(b.todo)).at(-1)).toBe('Stale')
+  })
+
+  it('refuses another project, a column of another project and a deleted task', async () => {
+    const t = await create(member, { statusId: b.todo })
+    const move = { taskId: t.id, statusId: b.done, previousId: null, nextId: null }
+    expect(await moveTask(other, move)).toMatchObject({ ok: false })
+    expect(await moveTask(member, { ...move, statusId: s.otherTodo })).toMatchObject({ ok: false })
+    await softDeleteTask(member, t.id)
+    expect(await moveTask(member, move)).toMatchObject({ ok: false })
   })
 })
 

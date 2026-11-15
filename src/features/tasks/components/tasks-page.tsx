@@ -1,6 +1,6 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Columns3, List, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { NativeSelect } from '#/components/native-select'
@@ -15,16 +15,20 @@ import {
 import { can, type ProjectRole } from '#/features/projects/project.rules'
 import type { ProjectRef } from '#/features/projects/project.schemas'
 import { CreateTaskForm } from '#/features/tasks/components/create-task-form'
+import { KanbanBoard } from '#/features/tasks/components/kanban/kanban-board'
 import { TaskDetail } from '#/features/tasks/components/task-detail'
 import { TaskFiltersBar } from '#/features/tasks/components/task-filters'
 import { type TaskGrouping, TaskTable } from '#/features/tasks/components/task-table'
 import type { TaskOptions } from '#/features/tasks/task.functions'
 import { taskListQuery, taskOptionsQuery, taskQuery } from '#/features/tasks/task.queries'
 import { formatTaskKey } from '#/features/tasks/task.rules'
-import { filtersOf, type TaskSearch } from '#/features/tasks/task.schemas'
+import { filtersOf, type TaskSearch, type TaskView, taskViews } from '#/features/tasks/task.schemas'
 
-// Tasks of the project (J-05): list view with filters in the URL (P-06 → D-52), creation, and the detail in a
-// Sheet (?task=42, D-47). Kanban and Gantt views come in phases 5 and 8.
+const viewLabels: Record<TaskView, string> = { list: 'List', kanban: 'Board' }
+const viewIcons: Record<TaskView, typeof List> = { list: List, kanban: Columns3 }
+
+// Tasks of the project (J-05): list and kanban views sharing the filters of the URL (P-06 → D-52, BR-143),
+// creation, and the detail in a Sheet (?task=42, D-47). The Gantt view comes in phase 8.
 export function TasksPage({
   projectRef,
   projectKey,
@@ -41,10 +45,11 @@ export function TasksPage({
   onSearchChange: (search: TaskSearch) => void
 }) {
   const { data: options } = useSuspenseQuery(taskOptionsQuery(projectRef))
-  const { data: list } = useSuspenseQuery(taskListQuery(projectRef, filtersOf(search)))
-  const [creating, setCreating] = useState(false)
+  // null: closed; otherwise open, in the column whose "+" was used (or the first one).
+  const [creating, setCreating] = useState<{ statusId?: string } | null>(null)
   const [grouping, setGrouping] = useState<TaskGrouping>('none')
-  const filtered = Object.values(filtersOf(search)).some((v) => v !== undefined)
+  const view: TaskView = search.view ?? 'list'
+  const canCreate = can(myRole, 'task.create')
 
   return (
     <div className="flex flex-col gap-4">
@@ -55,17 +60,39 @@ export function TasksPage({
           onChange={(filters) => onSearchChange({ ...filters, view: search.view })}
         />
         <div className="flex items-center gap-2">
-          <NativeSelect
-            aria-label="Group by"
-            value={grouping}
-            onChange={(e) => setGrouping(e.target.value as TaskGrouping)}
-          >
-            <option value="none">No grouping</option>
-            <option value="status">Group by status</option>
-            <option value="version">Group by version</option>
-          </NativeSelect>
-          {can(myRole, 'task.create') && !creating ? (
-            <Button onClick={() => setCreating(true)}>
+          <fieldset className="flex rounded-md border p-0.5">
+            <legend className="sr-only">View</legend>
+            {taskViews.map((v) => {
+              const Icon = viewIcons[v]
+              return (
+                <Button
+                  key={v}
+                  size="sm"
+                  variant={view === v ? 'secondary' : 'ghost'}
+                  aria-pressed={view === v}
+                  className="h-7"
+                  // The list is the default view: no parameter in its URL.
+                  onClick={() => onSearchChange({ ...search, view: v === 'list' ? undefined : v })}
+                >
+                  <Icon aria-hidden />
+                  {viewLabels[v]}
+                </Button>
+              )
+            })}
+          </fieldset>
+          {view === 'list' ? (
+            <NativeSelect
+              aria-label="Group by"
+              value={grouping}
+              onChange={(e) => setGrouping(e.target.value as TaskGrouping)}
+            >
+              <option value="none">No grouping</option>
+              <option value="status">Group by status</option>
+              <option value="version">Group by version</option>
+            </NativeSelect>
+          ) : null}
+          {canCreate && !creating ? (
+            <Button onClick={() => setCreating({})}>
               <Plus aria-hidden />
               New task
             </Button>
@@ -75,35 +102,44 @@ export function TasksPage({
 
       {creating ? (
         <CreateTaskForm
+          // A new "+" replaces the form, with its column selected.
+          key={creating.statusId ?? 'default'}
           projectRef={projectRef}
           options={options}
-          onCancel={() => setCreating(false)}
+          defaultStatusId={creating.statusId}
+          onCancel={() => setCreating(null)}
           onCreated={(number) => {
-            setCreating(false)
+            setCreating(null)
             onSearchChange({ ...search, task: number })
           }}
         />
       ) : null}
 
-      {list.tasks.length > 0 ? (
-        <TaskTable
+      {view === 'kanban' ? (
+        <KanbanBoard
           projectRef={projectRef}
           projectKey={projectKey}
           options={options}
-          tasks={list.tasks}
+          search={search}
+          canMove={can(myRole, 'task.update')}
+          onCreateIn={
+            canCreate
+              ? (statusId) => {
+                  setCreating({ statusId })
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }
+              : undefined
+          }
+        />
+      ) : (
+        <TaskListView
+          projectRef={projectRef}
+          projectKey={projectKey}
+          options={options}
           search={search}
           grouping={grouping}
         />
-      ) : (
-        <p className="rounded-md border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-          {filtered ? 'No task matches these filters.' : 'No tasks yet.'}
-        </p>
       )}
-      {list.hasMore ? (
-        <p className="text-sm text-muted-foreground">
-          Showing the {list.tasks.length} newest tasks. Use the filters to find older ones.
-        </p>
-      ) : null}
 
       <Sheet
         open={search.task !== undefined}
@@ -126,6 +162,48 @@ export function TasksPage({
         </SheetContent>
       </Sheet>
     </div>
+  )
+}
+
+// The list reads its own query, so that the board does not load it.
+function TaskListView({
+  projectRef,
+  projectKey,
+  options,
+  search,
+  grouping,
+}: {
+  projectRef: ProjectRef
+  projectKey: string
+  options: TaskOptions
+  search: TaskSearch
+  grouping: TaskGrouping
+}) {
+  const { data: list } = useSuspenseQuery(taskListQuery(projectRef, filtersOf(search)))
+  const filtered = Object.values(filtersOf(search)).some((v) => v !== undefined)
+
+  return (
+    <>
+      {list.tasks.length > 0 ? (
+        <TaskTable
+          projectRef={projectRef}
+          projectKey={projectKey}
+          options={options}
+          tasks={list.tasks}
+          search={search}
+          grouping={grouping}
+        />
+      ) : (
+        <p className="rounded-md border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+          {filtered ? 'No task matches these filters.' : 'No tasks yet.'}
+        </p>
+      )}
+      {list.hasMore ? (
+        <p className="text-sm text-muted-foreground">
+          Showing the {list.tasks.length} newest tasks. Use the filters to find older ones.
+        </p>
+      ) : null}
+    </>
   )
 }
 

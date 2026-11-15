@@ -2,6 +2,7 @@
 // Lengths are bounded (D-48): title 200, description 20 000, comment 5 000.
 import { z } from 'zod'
 
+import { boardColumnLimit, boardColumnMaxLimit } from '#/features/tasks/kanban.rules'
 import { taskTypes } from '#/features/tasks/task.rules'
 
 export const taskTitleSchema = z.string().trim().min(1, 'The title cannot be empty.').max(200)
@@ -65,10 +66,33 @@ export const taskFiltersSchema = z.object({
 
 export type TaskFilters = z.infer<typeof taskFiltersSchema>
 
-// Search params of /tasks: the filters, the view (kanban and gantt come in phases 5 and 8) and the task open in
-// the Sheet (?task=42, D-47).
+// Board: the filters, and the number of cards to show in the columns where "Load more" was used (P-04 → D-54).
+export const boardLimitsSchema = z
+  .record(z.uuid(), z.number().int().min(boardColumnLimit).max(boardColumnMaxLimit))
+  .refine((limits) => Object.keys(limits).length <= 100, 'Too many columns.')
+export const boardSchema = taskFiltersSchema.extend({ limits: boardLimitsSchema.default({}) })
+
+// Board move: the target column and the neighbors there (see TaskMove in kanban.rules.ts).
+export const moveTaskSchema = z
+  .object({
+    taskId: z.uuid(),
+    statusId: z.uuid(),
+    previousId: z.uuid().nullable(),
+    nextId: z.uuid().nullable(),
+  })
+  .refine(
+    (move) => move.previousId !== move.taskId && move.nextId !== move.taskId,
+    'A task cannot be its own neighbor.',
+  )
+
+// Views of /tasks (BR-140): list (phase 4), kanban (phase 5); gantt comes in phase 8.
+export const taskViews = ['list', 'kanban'] as const
+export type TaskView = (typeof taskViews)[number]
+
+// Search params of /tasks: the filters, the view (the list when absent, so that phase 4 links keep working) and the
+// task open in the Sheet (?task=42, D-47).
 export const taskSearchSchema = taskFiltersSchema.extend({
-  view: z.enum(['list']).optional().catch(undefined),
+  view: z.enum(taskViews).optional().catch(undefined),
   task: taskNumberSchema.optional().catch(undefined),
 })
 
@@ -92,6 +116,7 @@ export const deleteCommentSchema = z.object({ commentId: z.uuid() })
 
 export type CreateTaskInput = z.infer<typeof createTaskSchema>
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>
+export type MoveTaskInput = z.infer<typeof moveTaskSchema>
 export type UpdateSubtaskInput = z.infer<typeof updateSubtaskSchema>
 
 // The filters part of the search params (the list query key and request).

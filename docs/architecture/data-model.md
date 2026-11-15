@@ -18,6 +18,9 @@
 > D-52 (100 sub-tasks, 1 000 commentaires par task) sont des `INSERT … SELECT … WHERE (select count(*) …) < n`, sans
 > contrainte en base. `comment.edited_at` ne sera pas créée (D-52). Le type TypeScript de `task_event.payload` est
 > précisé (`from` / `to` : texte, liste d'ids ou NULL), sans changement SQL.
+> **Phase 5 (2026-11-15, D-55)** : **aucune migration**. Le board lit les cartes avec `row_number()` / `count(*) over
+> (partition by status_id order by position, number)`, servi par `task_board_idx` ; `task.position` est calculée par le
+> serveur entre les voisins (D-54).
 
 ## 1. Conventions — PROPOSED (P-07)
 - IDs du domaine : `uuid`, générés en **v7** côté application (index ordonnés dans le temps).
@@ -65,7 +68,7 @@
 | id, project_id | uuid ; FK cascade | PROPOSED |
 | name, color | text ; unique (project_id, name) | VALIDATED (concept D-05) / PROPOSED (unicité) |
 | category | enum `todo` / `in_progress` / `done` | VALIDATED D-05 |
-| position | text (clé fractionnaire) | PROPOSED (P-04) |
+| position | text (clé fractionnaire) | VALIDATED (D-50, P-04 en partie) |
 Règles : colonnes par défaut à la création (VALIDATED D-05) ; au moins une colonne de catégorie done (PROPOSED P-28).
 **Fait** : pas d'unicité `(project_id, name)` en base (P-28 non validée) ; index `(project_id, position)`.
 Suppression d'une colonne qui contient des tasks : transfert d'abord (D-43), RESTRICT en base.
@@ -97,7 +100,7 @@ Pas de pre-release (`-beta.1`) en v1 : VALIDATED D-46. Seule une version planned
 | description | text ≤ 20 000, Markdown | VALIDATED (D-19) / PROPOSED (longueur) |
 | type | enum `task_type` (feat, fix, perf, refactor, chore, docs, style, test, ci) | VALIDATED (enum Conventional Commits D-13) / PROPOSED (liste P-26). **Fait** : feat, fix, perf, chore, style, test (D-49). |
 | status_id | → `task_status`, ON DELETE RESTRICT | VALIDATED (D-05, D-43) |
-| position | text (clé fractionnaire dans la colonne) | PROPOSED P-04 |
+| position | text (clé fractionnaire dans la colonne) | VALIDATED (D-54, P-04) |
 | version_id | → `version`, **nullable**, ON DELETE SET NULL | VALIDATED (nullable D-01, set null D-44) |
 | assignee_id | → `user`, nullable, ON DELETE SET NULL ; remis à NULL par trigger quand l'assigné perd l'accès au projet | VALIDATED (1 assigné D-08, désassignation D-42) |
 | created_by | → `user` | PROPOSED (nécessaire pour « supprimer ses tasks », D-17) |
