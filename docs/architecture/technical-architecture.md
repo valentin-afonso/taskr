@@ -107,6 +107,25 @@ schéma écrit à la main. Bundle du Worker : 714 Kio gzip (H-16).
 
 Bundle du Worker : 763 Kio gzip (`wrangler deploy --dry-run`, contre 714 Kio en phase 1).
 
+## 2 sexies. État du repo après la phase 3 (2026-11-15, D-50, D-51)
+
+| Changement | Fichier(s) |
+|---|---|
+| `workspaceMiddleware` + `resolveWorkspaceAccess` (membre du workspace de l'URL, 404 sinon) | `src/features/workspaces/workspace.middleware.ts`, `src/features/workspaces/server/workspace-access.ts` |
+| Projets : `listProjects`, `createProject` (projet + 5 colonnes en un `db.batch`), `updateProject`, `deleteProject` (D-50), `getProject` étendu (description, dernière release) ; `ProjectAccess.workspaceRole` | `src/features/projects/project.functions.ts`, `server/projects.ts`, `server/project-access.ts` |
+| Membres du projet : `listProjectMembers`, `setProjectMember` (upsert), `removeProjectMember` | `src/features/projects/server/project-members.ts` |
+| Nouveaux domaines : `statuses/` (colonnes : création, modification, ordre, suppression avec transfert), `tags/`, `versions/` (planned : création, renommage, suppression) | `src/features/{statuses,tags,versions}/**` |
+| Règles pures + tests : `suggestProjectKey`, `canCreateProject`, `canDeleteProject`, semver (`parseSemver`, `compareSemver`, `latestRelease`, `nextPlanned`), `transferTargets`, `neighborsAfterStep` | `*.rules.ts`, `*.test.ts` |
+| Résultat d'action attendu (`{ ok: false, error }`, message pour l'utilisateur) vs erreur levée (message générique côté UI) ; hook `useAction` (pending, erreur, `router.invalidate()`) | `src/lib/action-result.ts`, `src/lib/use-action.ts` |
+| Palette de couleurs (colonnes, tags), `ColorDot`, `ColorPicker`, `NativeSelect` ; shadcn `textarea` | `src/lib/colors.ts`, `src/components/**` |
+| Codes d'erreur Postgres à travers `DrizzleQueryError` (`isUniqueViolation`, `isForeignKeyViolation`) | `src/server/db/errors.ts` |
+| Routes : `/w/$ws` (liste + création), `/w/$ws/p/$KEY` (layout + vue d'ensemble), `/versions`, `/settings` (P-06 en partie, D-50) | `src/routes/_authed/w/$workspace/**` |
+| Dépendance : `fractional-indexing` 4.0.0 (D-50) | `package.json` |
+| Tests d'intégration : projets, membres, colonnes (dont transfert atomique), versions, tags | `src/features/**/server/*.int.test.ts` |
+
+Constats : voir [../history/2026-11-15-phase-3.md](../history/2026-11-15-phase-3.md) (sous-requêtes corrélées de
+Drizzle, CLI shadcn). Bundle du Worker : 790 Kio gzip (contre 763 Kio en phase 2).
+
 ## 3. Runtime Cloudflare : contraintes et hypothèses
 
 | Sujet | Contenu | Statut |
@@ -129,6 +148,7 @@ Bundle du Worker : 763 Kio gzip (`wrangler deploy --dry-run`, contre 714 Kio en 
 | Migrations générées par `drizzle-kit generate`, versionnées dans `drizzle/`, appliquées par `migrate` en CI avant le déploiement. **Jamais de `db:push` en prod.** | VALIDATED | D-31 |
 | Schémas Zod dérivés du schéma Drizzle (`drizzle-zod`) et partagés entre client et serveur. | PROPOSED | P-03, P-12 |
 | IDs du domaine en `uuid` v7 générés côté application ; IDs Better-auth en `text` ; dates en `timestamptz`. | PROPOSED | P-07 |
+| Sous-requête corrélée dans un `select` : `db.$count(table, filtre)` ou une sous-requête construite avec le query builder, **jamais** un `` sql`(select … ${col} …)` `` brut (Drizzle y rend les colonnes sans table : `"id"` serait résolu sur la table intérieure). | Constat (phase 3) | — |
 
 ## 5. Authentification (Better-auth)
 
@@ -209,13 +229,16 @@ Bundle du Worker : 763 Kio gzip (`wrangler deploy --dry-run`, contre 714 Kio en 
 | TanStack Table | Vue liste | PROPOSED (P-03) |
 | TanStack Form + Zod partagés | Formulaires | PROPOSED (P-03) |
 | `@dnd-kit/core` + `@dnd-kit/sortable` | Kanban | PROPOSED (P-04) |
-| `fractional-indexing` | Ordre des cartes (une seule ligne modifiée par déplacement) | PROPOSED (P-04) |
+| `fractional-indexing` | Ordre des colonnes (phase 3) et des cartes (une seule ligne modifiée par déplacement) | VALIDATED (D-50), installé en phase 3 |
 | `date-fns` | Calculs de dates (Gantt) | PROPOSED (P-03) |
 | `react-markdown` | Rendu Markdown | VALIDATED (D-19) |
 | `cmdk` (via shadcn) | Palette ⌘K | VALIDATED (fonction D-27, `cmdk` cité dans l'option) |
 | `uuidv7` | IDs | PROPOSED (P-07) |
 
-### 7.2 Routes (PROPOSED, P-06, sauf le préfixe validé en D-29)
+### 7.2 Routes (PROPOSED, P-06, sauf le préfixe validé en D-29 et les routes du projet validées en D-50)
+Faites en phase 3 : `/w/$ws` (projets), `/w/$ws/p/$KEY` (vue d'ensemble), `/w/$ws/p/$KEY/versions`,
+`/w/$ws/p/$KEY/settings` (général, membres, colonnes, tags, suppression). Le layout du projet n'existe pas encore
+sous la forme `_app` ci-dessous : les pages restent sous `_authed/w/$workspace`.
 ```
 /                         landing (Try demo, sign in / sign up)
 /sign-in  /sign-up  /onboarding  /invite/$id
@@ -285,28 +308,41 @@ src/
       redirect.ts             safeRedirect (+ test)
     workspaces/               workspaces, membres, invitations, onboarding
       components/             app-header, workspace-switcher, onboarding-page, create-workspace-form,
-                              join-workspace-form, invitation-page, workspace-home-page,
+                              join-workspace-form, invitation-page,
                               workspace-settings-page, members-card, invitations-card, copy-link
       workspace.schemas.ts    schémas Zod partagés (nom, slug) (+ test)
       workspace.rules.ts      règles pures : slugify, canManageWorkspace, invitableRoles, parseInvitationId (+ test)
+      workspace.middleware.ts workspaceMiddleware (phase 3)
       workspace.functions.ts  listMyWorkspaces, getWorkspace, getInvitationDetails, type WorkspaceDetails
-    projects/                 projets, droits (phase 2)
-      project.rules.ts        can(), effectiveProjectRole, canDelete, assertCan (+ test)
-      project.schemas.ts      projectKeySchema, projectRefSchema
+      server/                 workspace-access.ts : resolveWorkspaceAccess, WorkspaceContext
+    projects/                 projets, droits, membres du projet (phases 2-3)
+      components/             project-list-page, create-project-form, project-header, project-overview-page,
+                              project-settings-page, project-general-card, project-members-card,
+                              delete-project-card, project-key-badge
+      project.rules.ts        can(), effectiveProjectRole, canDelete, assertCan, canCreateProject,
+                              canDeleteProject, suggestProjectKey (+ tests)
+      project.schemas.ts      projectKeySchema, newProjectKeySchema, projectRefSchema, create / update / membres
       project.middleware.ts   projectMiddleware (D-25)
-      project.functions.ts    getProject
-      server/                 project-access.ts : resolveProjectAccess, ProjectContext (+ test d'intégration)
+      project.functions.ts    listProjects, createProject, getProject, updateProject, deleteProject,
+                              listProjectMembers, setProjectMember, removeProjectMember
+      server/                 project-access.ts, projects.ts, project-members.ts (+ tests d'intégration)
+    statuses/                 colonnes du kanban (phase 3) : status.{rules,schemas,functions}.ts,
+                              server/statuses.ts, components/columns-card
+    tags/                     tags du projet (phase 3) : tag.{schemas,functions}.ts, server/tags.ts, components/tags-card
+    versions/                 versions (phase 3 ; release en phase 6) : version.{rules,schemas,functions}.ts,
+                              server/versions.ts, components/versions-page
     landing/components/       landing-page (le bouton démo y arrivera en phase 9)
-    (phases suivantes)        tasks/ versions/ changelog/ activity/ demo/ … même gabarit
+    (phases suivantes)        tasks/ changelog/ activity/ demo/ … même gabarit
   server/                     infrastructure serveur transverse, sans logique métier
     db/                       client.ts (neon-http), schema/{index,auth,columns,project,task,activity}.ts,
-                              fixtures.ts (données des tests d'intégration)
+                              fixtures.ts (données des tests d'intégration), errors.ts (codes Postgres)
     auth/                     auth.ts (instance Better Auth), password.ts (+ test), session.ts (readSession)
     (phase 9 : cron/)
   components/
-    ui/                       shadcn (généré : `pnpm dlx shadcn@latest add <comp>`)
-    form-error.tsx            composants génériques, sans métier
-  lib/                        utilitaires isomorphes sans métier (cn)
+    ui/                       shadcn (généré : `pnpm dlx shadcn@latest add <comp>` ; vérifier l'import de `cn`, la CLI
+                              le résout en paquet npm `cn`)
+    form-error.tsx, color-dot.tsx, color-picker.tsx, native-select.tsx   composants génériques, sans métier
+  lib/                        utilitaires isomorphes sans métier : cn, colors, action-result, use-action
   router.tsx  styles.css  routeTree.gen.ts
 drizzle/                      migrations versionnées
 ```
@@ -369,7 +405,7 @@ server            →  jamais features
 0. Remise au propre du scaffold (P-02) + CI de base (Biome, tsc, Vitest). ✅ **Faite le 2026-11-14** (D-33, §2 bis).
 1. Auth + workspaces + onboarding + invitations + PBKDF2 + Turnstile + rate limit. ✅ **Faite le 2026-11-14** (D-39, §2 ter).
 2. Schéma du domaine + migrations + couche d'accès + middlewares + `can()` + **tests de droits**. ✅ **Faite le 2026-11-15** (D-49, §2 quinquies).
-3. Projets : CRUD, membres, colonnes par défaut, tags, versions.
+3. Projets : CRUD, membres, colonnes par défaut, tags, versions. ✅ **Faite le 2026-11-15** (D-50, D-51, §2 sexies).
 4. Tasks : création, détail (Sheet), sub-tasks, commentaires, événements, vue liste.
 5. Kanban.
 6. Release + changelog privé et public.

@@ -32,12 +32,14 @@
 | BR-022 | Rôles du projet : `admin`, `member` (table `project_member`). | VALIDATED | D-09 |
 | BR-023 | **Rôle effectif** sur un projet = max(rôle workspace, rôle projet). | VALIDATED | D-09 |
 | BR-024 | Un projet a une **clé** courte (ex. `TSK`), unique dans le workspace. | VALIDATED | D-20 |
-| BR-025 | Format de clé `^[A-Z][A-Z0-9]{1,5}$`. | PROPOSED | P-28 |
+| BR-025 | Format de clé `^[A-Z][A-Z0-9]{1,5}$`. | PROPOSED (vérifié en Zod à la création, sans contrainte en base : D-51) | P-28 |
 | BR-026 | Un projet peut rendre son changelog **public** (interrupteur, **désactivé par défaut**). | VALIDATED | D-15 |
 | BR-027 | Un projet affiche une barre de progression et des statistiques (voir §9). | VALIDATED | brief, D-28 |
 | BR-028 | Un projet affiche une grid de contribution (voir §8). | VALIDATED | brief, D-16 |
 | BR-029 | Pour être ajouté à un projet, il faut être membre du workspace. | VALIDATED | D-41 (O-05) |
-| BR-030 | Le projet affiche-t-il une « version actuelle » (ex. dernière released) ? Le brief dit « on peut lui attribuer une version (ex : 1.0.1) ». | OPEN | O-11 |
+| BR-030 | La version du projet est sa **dernière version released** (la plus haute en semver), calculée et affichée en badge (`v1.0.1`). Avant la première release, aucune. | VALIDATED | D-50 (O-11) |
+| BR-031 | Seuls les **owners et admins du workspace** peuvent supprimer un projet (comme la création). Confirmation en tapant la clé. | VALIDATED | D-50 |
+| BR-032 | La **clé** d'un projet ne change pas après sa création ; le nom et la description restent modifiables. | VALIDATED | D-50 |
 
 ## 3. Versions
 
@@ -101,6 +103,8 @@
 | BR-105 | Un projet doit garder au moins une colonne de catégorie done. | PROPOSED | P-28 |
 | BR-106 | Supprimer une colonne qui contient des tasks : l'admin choisit une colonne de destination, les tasks y sont déplacées en lot atomique, puis la colonne est supprimée. | VALIDATED | D-43 (O-07) |
 | BR-107 | Seuls les admins du projet gèrent les colonnes. | VALIDATED | D-17 |
+| BR-108 | À la suppression d'une colonne (BR-106), la colonne de destination doit être de la **même catégorie** ; la catégorie d'une colonne qui contient des tasks ne change pas. Ainsi un réglage ne termine ni ne rouvre de tasks en masse. | PROPOSED (implémenté en phase 3) | P-32 |
+| BR-109 | Ordre des colonnes par clé fractionnaire (`fractional-indexing`), calculée par le serveur à partir des voisins ; une seule ligne modifiée par déplacement. | VALIDATED | D-50 (P-04 en partie) |
 
 ## 6. Changelog
 
@@ -195,4 +199,6 @@ et testée unitairement (D-17) : `src/features/projects/project.rules.ts` (phase
 | Lire le changelog **public** (si activé) | ✅ | ✅ | ✅ |
 
 Rejetés (Q17) : rôle `viewer` (R-17a) ; members limités à leurs propres tasks (R-17b).
-Droits au niveau workspace : créer un projet et inviter sont réservés aux owners et admins du workspace (BR-010 / D-37, BR-005).
+Droits au niveau workspace : créer un projet, **supprimer un projet** et inviter sont réservés aux owners et admins du
+workspace (BR-010 / D-37, BR-031 / D-50, BR-005). Un admin du projet qui n'est que member du workspace ne peut donc pas
+supprimer le projet (`canDeleteProject`, `project.rules.ts`).

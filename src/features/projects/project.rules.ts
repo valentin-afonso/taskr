@@ -70,3 +70,28 @@ export class ForbiddenError extends Error {
 export function assertCan(role: ProjectRole | null, action: ProjectAction): void {
   if (!can(role, action)) throw new ForbiddenError(action)
 }
+
+// Creating (D-37) and deleting (D-50) a project are workspace-level rights: workspace owner and admin only. A
+// project admin who is a simple workspace member cannot delete the project.
+export function canCreateProject(workspaceRole: string): boolean {
+  return canManageWorkspace(workspaceRole)
+}
+
+export function canDeleteProject(workspaceRole: string): boolean {
+  return canManageWorkspace(workspaceRole)
+}
+
+// Pre-fills the key from the project name: initials of several words (My Cool App → MCA), or the first three
+// letters of a single word (Taskr → TAS). Empty when nothing valid comes out; the user types the key then.
+export function suggestProjectKey(name: string): string {
+  const words = name
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toUpperCase()
+    .split(/[^A-Z0-9]+/)
+    .filter((w) => /^[A-Z]/.test(w))
+  if (words.length === 0) return ''
+  const key = words.length > 1 ? words.map((w) => w[0]).join('') : words[0].slice(0, 3)
+  const result = (key.length >= 2 ? key : words.join('').slice(0, 3)).slice(0, 6)
+  return /^[A-Z][A-Z0-9]{1,5}$/.test(result) ? result : ''
+}

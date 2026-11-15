@@ -20,6 +20,10 @@ import { Route as AuthedWWorkspaceRouteImport } from './routes/_authed/w/$worksp
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AuthedWWorkspaceIndexRouteImport } from './routes/_authed/w/$workspace/index'
 import { Route as AuthedWWorkspaceSettingsRouteImport } from './routes/_authed/w/$workspace/settings'
+import { Route as AuthedWWorkspacePProjectRouteImport } from './routes/_authed/w/$workspace/p/$project'
+import { Route as AuthedWWorkspacePProjectIndexRouteImport } from './routes/_authed/w/$workspace/p/$project/index'
+import { Route as AuthedWWorkspacePProjectSettingsRouteImport } from './routes/_authed/w/$workspace/p/$project/settings'
+import { Route as AuthedWWorkspacePProjectVersionsRouteImport } from './routes/_authed/w/$workspace/p/$project/versions'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +80,30 @@ const AuthedWWorkspaceSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthedWWorkspaceRoute,
   } as any)
+const AuthedWWorkspacePProjectRoute =
+  AuthedWWorkspacePProjectRouteImport.update({
+    id: '/p/$project',
+    path: '/p/$project',
+    getParentRoute: () => AuthedWWorkspaceRoute,
+  } as any)
+const AuthedWWorkspacePProjectIndexRoute =
+  AuthedWWorkspacePProjectIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthedWWorkspacePProjectRoute,
+  } as any)
+const AuthedWWorkspacePProjectSettingsRoute =
+  AuthedWWorkspacePProjectSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthedWWorkspacePProjectRoute,
+  } as any)
+const AuthedWWorkspacePProjectVersionsRoute =
+  AuthedWWorkspacePProjectVersionsRouteImport.update({
+    id: '/versions',
+    path: '/versions',
+    getParentRoute: () => AuthedWWorkspacePProjectRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -88,6 +116,10 @@ export interface FileRoutesByFullPath {
   '/w/': typeof AuthedWIndexRoute
   '/w/$workspace/settings': typeof AuthedWWorkspaceSettingsRoute
   '/w/$workspace/': typeof AuthedWWorkspaceIndexRoute
+  '/w/$workspace/p/$project': typeof AuthedWWorkspacePProjectRouteWithChildren
+  '/w/$workspace/p/$project/settings': typeof AuthedWWorkspacePProjectSettingsRoute
+  '/w/$workspace/p/$project/versions': typeof AuthedWWorkspacePProjectVersionsRoute
+  '/w/$workspace/p/$project/': typeof AuthedWWorkspacePProjectIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -99,6 +131,9 @@ export interface FileRoutesByTo {
   '/w': typeof AuthedWIndexRoute
   '/w/$workspace/settings': typeof AuthedWWorkspaceSettingsRoute
   '/w/$workspace': typeof AuthedWWorkspaceIndexRoute
+  '/w/$workspace/p/$project/settings': typeof AuthedWWorkspacePProjectSettingsRoute
+  '/w/$workspace/p/$project/versions': typeof AuthedWWorkspacePProjectVersionsRoute
+  '/w/$workspace/p/$project': typeof AuthedWWorkspacePProjectIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -113,6 +148,10 @@ export interface FileRoutesById {
   '/_authed/w/': typeof AuthedWIndexRoute
   '/_authed/w/$workspace/settings': typeof AuthedWWorkspaceSettingsRoute
   '/_authed/w/$workspace/': typeof AuthedWWorkspaceIndexRoute
+  '/_authed/w/$workspace/p/$project': typeof AuthedWWorkspacePProjectRouteWithChildren
+  '/_authed/w/$workspace/p/$project/settings': typeof AuthedWWorkspacePProjectSettingsRoute
+  '/_authed/w/$workspace/p/$project/versions': typeof AuthedWWorkspacePProjectVersionsRoute
+  '/_authed/w/$workspace/p/$project/': typeof AuthedWWorkspacePProjectIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -127,6 +166,10 @@ export interface FileRouteTypes {
     | '/w/'
     | '/w/$workspace/settings'
     | '/w/$workspace/'
+    | '/w/$workspace/p/$project'
+    | '/w/$workspace/p/$project/settings'
+    | '/w/$workspace/p/$project/versions'
+    | '/w/$workspace/p/$project/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -138,6 +181,9 @@ export interface FileRouteTypes {
     | '/w'
     | '/w/$workspace/settings'
     | '/w/$workspace'
+    | '/w/$workspace/p/$project/settings'
+    | '/w/$workspace/p/$project/versions'
+    | '/w/$workspace/p/$project'
   id:
     | '__root__'
     | '/'
@@ -151,6 +197,10 @@ export interface FileRouteTypes {
     | '/_authed/w/'
     | '/_authed/w/$workspace/settings'
     | '/_authed/w/$workspace/'
+    | '/_authed/w/$workspace/p/$project'
+    | '/_authed/w/$workspace/p/$project/settings'
+    | '/_authed/w/$workspace/p/$project/versions'
+    | '/_authed/w/$workspace/p/$project/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -241,17 +291,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWWorkspaceSettingsRouteImport
       parentRoute: typeof AuthedWWorkspaceRoute
     }
+    '/_authed/w/$workspace/p/$project': {
+      id: '/_authed/w/$workspace/p/$project'
+      path: '/p/$project'
+      fullPath: '/w/$workspace/p/$project'
+      preLoaderRoute: typeof AuthedWWorkspacePProjectRouteImport
+      parentRoute: typeof AuthedWWorkspaceRoute
+    }
+    '/_authed/w/$workspace/p/$project/': {
+      id: '/_authed/w/$workspace/p/$project/'
+      path: '/'
+      fullPath: '/w/$workspace/p/$project/'
+      preLoaderRoute: typeof AuthedWWorkspacePProjectIndexRouteImport
+      parentRoute: typeof AuthedWWorkspacePProjectRoute
+    }
+    '/_authed/w/$workspace/p/$project/settings': {
+      id: '/_authed/w/$workspace/p/$project/settings'
+      path: '/settings'
+      fullPath: '/w/$workspace/p/$project/settings'
+      preLoaderRoute: typeof AuthedWWorkspacePProjectSettingsRouteImport
+      parentRoute: typeof AuthedWWorkspacePProjectRoute
+    }
+    '/_authed/w/$workspace/p/$project/versions': {
+      id: '/_authed/w/$workspace/p/$project/versions'
+      path: '/versions'
+      fullPath: '/w/$workspace/p/$project/versions'
+      preLoaderRoute: typeof AuthedWWorkspacePProjectVersionsRouteImport
+      parentRoute: typeof AuthedWWorkspacePProjectRoute
+    }
   }
 }
+
+interface AuthedWWorkspacePProjectRouteChildren {
+  AuthedWWorkspacePProjectSettingsRoute: typeof AuthedWWorkspacePProjectSettingsRoute
+  AuthedWWorkspacePProjectVersionsRoute: typeof AuthedWWorkspacePProjectVersionsRoute
+  AuthedWWorkspacePProjectIndexRoute: typeof AuthedWWorkspacePProjectIndexRoute
+}
+
+const AuthedWWorkspacePProjectRouteChildren: AuthedWWorkspacePProjectRouteChildren =
+  {
+    AuthedWWorkspacePProjectSettingsRoute:
+      AuthedWWorkspacePProjectSettingsRoute,
+    AuthedWWorkspacePProjectVersionsRoute:
+      AuthedWWorkspacePProjectVersionsRoute,
+    AuthedWWorkspacePProjectIndexRoute: AuthedWWorkspacePProjectIndexRoute,
+  }
+
+const AuthedWWorkspacePProjectRouteWithChildren =
+  AuthedWWorkspacePProjectRoute._addFileChildren(
+    AuthedWWorkspacePProjectRouteChildren,
+  )
 
 interface AuthedWWorkspaceRouteChildren {
   AuthedWWorkspaceSettingsRoute: typeof AuthedWWorkspaceSettingsRoute
   AuthedWWorkspaceIndexRoute: typeof AuthedWWorkspaceIndexRoute
+  AuthedWWorkspacePProjectRoute: typeof AuthedWWorkspacePProjectRouteWithChildren
 }
 
 const AuthedWWorkspaceRouteChildren: AuthedWWorkspaceRouteChildren = {
   AuthedWWorkspaceSettingsRoute: AuthedWWorkspaceSettingsRoute,
   AuthedWWorkspaceIndexRoute: AuthedWWorkspaceIndexRoute,
+  AuthedWWorkspacePProjectRoute: AuthedWWorkspacePProjectRouteWithChildren,
 }
 
 const AuthedWWorkspaceRouteWithChildren =

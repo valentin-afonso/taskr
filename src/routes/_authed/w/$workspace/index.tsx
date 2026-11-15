@@ -1,14 +1,21 @@
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 
-import { WorkspaceHomePage } from '#/features/workspaces/components/workspace-home-page'
+import { ProjectListPage } from '#/features/projects/components/project-list-page'
+import { listProjects } from '#/features/projects/project.functions'
 
 const workspaceRoute = getRouteApi('/_authed/w/$workspace')
 
 export const Route = createFileRoute('/_authed/w/$workspace/')({
+  loader: async ({ params }) => ({
+    projects: await listProjects({ data: { workspace: params.workspace } }),
+  }),
   component: WorkspaceHomeRoute,
 })
 
 function WorkspaceHomeRoute() {
   const { workspace } = workspaceRoute.useLoaderData()
-  return <WorkspaceHomePage workspace={workspace} />
+  const { projects } = Route.useLoaderData()
+  return (
+    <ProjectListPage workspace={workspace.slug} myRole={workspace.myRole} projects={projects} />
+  )
 }

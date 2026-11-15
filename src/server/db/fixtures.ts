@@ -11,6 +11,7 @@ import {
   task,
   taskStatus,
   user,
+  version,
 } from './schema/index.ts'
 
 type WorkspaceRole = 'owner' | 'admin' | 'member'
@@ -76,10 +77,26 @@ export function createFixtures() {
       return row.id
     },
 
+    async version(projectId: string, name: string, status: 'planned' | 'released' = 'planned') {
+      const [major, minor, patch] = name.split('.').map(Number)
+      const [row] = await db
+        .insert(version)
+        .values({
+          projectId,
+          major,
+          minor,
+          patch,
+          status,
+          releasedAt: status === 'released' ? new Date() : null,
+        })
+        .returning({ id: version.id })
+      return row.id
+    },
+
     async task(
       projectId: string,
       statusId: string,
-      fields: { assigneeId?: string; versionId?: string } = {},
+      fields: { assigneeId?: string; versionId?: string; position?: string } = {},
     ) {
       counter += 1
       const [row] = await db

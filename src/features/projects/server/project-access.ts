@@ -16,6 +16,8 @@ export type ProjectContext = {
 export type ProjectAccess = ProjectContext & {
   workspaceId: string
   memberId: string
+  // Workspace-level rights on the project itself (deletion, D-50) depend on it, not on the effective role.
+  workspaceRole: string
   key: string
   name: string
 }
@@ -63,6 +65,7 @@ export async function resolveProjectAccess(input: {
     role,
     workspaceId: row.workspaceId,
     memberId: row.memberId,
+    workspaceRole: row.workspaceRole,
     key: row.key,
     name: row.name,
   }

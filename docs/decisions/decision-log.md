@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-49)
+## Partie A — Décisions validées (D-01 à D-51)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -492,16 +492,61 @@
     octet par octet quelle que soit la collation de la base.
 - **Alternatives** : R-49a — adopter P-07, P-08 complète, P-09, P-26, P-28 avec la phase 2 : non retenu (non cochées).
 
+### D-50 — Phase 3 : version du projet, suppression, clé immuable, ordre fractionnaire, routes du projet
+- **Statut** : VALIDATED (2026-11-15, réponses aux questions de la session [phase 3](../history/2026-11-15-phase-3.md),
+  options recommandées pour les trois premiers points, propositions cochées pour les deux derniers)
+- **Contenu** :
+  - **O-11 → version du projet = dernière version released** (la plus haute en semver), calculée, affichée en badge
+    (`v1.0.1`) dans l'en-tête du projet et dans la liste des projets. Aucune saisie en plus. La barre de progression
+    suit toujours la prochaine version planned (D-28). R-50a — pas de version du projet : non retenu ; R-50b — champ
+    manuel `current_version_id` : non retenu.
+  - **Suppression d'un projet : owner et admin du workspace seulement**, comme la création (D-37). Un admin de projet
+    qui n'est que member du workspace ne peut pas. Confirmation en tapant la clé. R-50c — tout admin du projet : non
+    retenu ; R-50d — pas de suppression en v1 : non retenu.
+  - **Clé de projet immuable** : les URLs et les références `TSK-42` restent valides ; le nom et la description restent
+    modifiables. R-50e — clé modifiable par un admin : non retenu.
+  - **P-04 promue en partie** : la bibliothèque `fractional-indexing` sert dès maintenant à l'ordre des colonnes, et le
+    serveur calcule la clé à partir des voisins. Le reste de P-04 (dnd-kit, `moveTask`, « load more ») reste PROPOSED
+    jusqu'à la phase 5.
+  - **P-06 promue en partie** : routes du projet `/w/$ws/p/$KEY` (vue d'ensemble), `/versions`, `/settings` (général,
+    membres, colonnes, tags). Le reste de P-06 (`/tasks?view=…`, profil, changelog public) reste PROPOSED (C-06 ouvert).
+- **Conséquences** : résout O-11 / BR-030.
+
+### D-51 — Phase 3 : exécution et périmètre
+- **Statut** : VALIDATED (2026-11-15, session [phase 3](../history/2026-11-15-phase-3.md))
+- **Source** : demande explicite du porteur « Implemente la phase 3 », puis réponses aux questions (D-50).
+- **Contenu** :
+  - Projets : liste (BR-003 / BR-004), création avec les colonnes par défaut en un lot atomique (D-05, D-37),
+    modification du nom et de la description, suppression (D-50).
+  - Membres du projet : ajout d'un membre du workspace, changement de rôle, retrait (D-41 ; désassignation par le
+    trigger de D-42). Les owners / admins du workspace sont affichés comme admins, sans ligne `project_member`.
+  - Colonnes : création, modification, ordre (↑ / ↓, clés fractionnaires, D-50), suppression avec transfert (D-43).
+  - Tags : création, modification, suppression.
+  - Versions : création, renommage et suppression d'une version **planned** (D-14, D-44). La publication et la
+    dé-publication restent en phase 6 (avec le changelog).
+  - `workspaceMiddleware` (pendant de `projectMiddleware` pour les server functions d'un workspace).
+  - Aucune migration : le schéma de la phase 2 suffit.
+- **Propositions non validées, donc appliquées a minima** (elles restent PROPOSED) :
+  - P-28 : seul le **format de la clé** (`^[A-Z][A-Z0-9]{1,5}$`) est vérifié, en Zod, à la création. Pas de CHECK en
+    base, pas d'unicité des noms de tags ou de colonnes, pas d'obligation d'une colonne done.
+  - P-03 : pas de TanStack Query ni de TanStack Form. Les pages lisent leurs données dans les loaders du routeur et
+    rechargent avec `router.invalidate()` après une mutation (comme en phase 1).
+- **Choix d'implémentation sans décision préalable** (PROPOSED, à valider) : P-32 (transfert et catégorie des
+  colonnes), et les petits choix listés dans la session (renommage d'une version planned, pas d'événement à la
+  suppression d'une version, description affichée en texte brut jusqu'à la phase 4).
+- **Alternatives** : R-51a — adopter P-28 complète et P-03 avec la phase 3 : non retenu (non cochées).
+
 ---
 
-## Partie B — Propositions (P-01 à P-31) — statut PROPOSED
+## Partie B — Propositions (P-01 à P-32) — statut PROPOSED
 
 > Proposées par Claude (réponses initiales aux 4 questions du brief, puis rédaction du plan). Elles sont incluses
 > dans le plan approuvé globalement, mais **aucune n'a été validée individuellement**. Elles deviennent VALIDATED
 > seulement sur confirmation explicite (nouvelle entrée D-xx).
 >
 > **Promotions** : P-01 → D-33 ; P-02 (amendée) → D-33 ; P-17 → D-38 (2026-11-14) ; P-21 remplacée par D-40 (2026-11-14) ;
-> P-12 → D-48, P-31 → D-45, P-30 remplacée en partie par D-44 (2026-11-15).
+> P-12 → D-48, P-31 → D-45, P-30 remplacée en partie par D-44 (2026-11-15) ; P-04 et P-06 promues **en partie** → D-50
+> (2026-11-15).
 
 | ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
 |---|---|---|---|---|---|
@@ -536,6 +581,7 @@
 | P-29 | Thème clair / sombre (shadcn) | — | — | — | — |
 | P-30 | Supprimer une version → ses tasks passent au backlog (`ON DELETE SET NULL`) | Non discuté | Interdire la suppression d'une version non vide | — | O-08 |
 | P-31 | Une task d'une version released refuse **toute** modification | D-14 ne vise que l'ajout de tasks et la réouverture | Verrou limité à ce que dit D-14 | Changelog immuable | O-09 |
+| P-32 | Colonnes (phase 3) : à la suppression, les tasks ne vont que vers une colonne de **même catégorie** ; la **catégorie** d'une colonne qui contient des tasks (même soft-deleted) ne change pas | D-43 laisse l'admin choisir n'importe quelle colonne ; changer de catégorie en masse terminerait ou rouvrirait des tasks (`completed_at`, crédit de l'assigné dans les grids, D-08) à cause d'un simple réglage | Transfert libre avec événements `completed` / réouverture pour chaque task | Les grids ne bougent que sur une vraie action sur une task ; pas d'événement `reopened` nécessaire (non créé, D-49) | Implémenté en phase 3 (D-51) ; supprimer la seule colonne d'une catégorie qui contient des tasks demande d'abord d'en créer une autre |
 
 ---
 
@@ -615,3 +661,9 @@
 | R-47a | Détail de task en route seule | D-47 | Non retenu |
 | R-47b | Détail de task en Sheet seule (P-06) | D-47 | Non retenu |
 | R-49a | P-07, P-08 complète, P-09, P-26, P-28 avec la phase 2 | D-49 | Non cochées par le porteur |
+| R-50a | Pas de version du projet | D-50 | Choix du porteur (dernière released) |
+| R-50b | Version du projet saisie à la main | D-50 | Saisie en plus, peut diverger des versions |
+| R-50c | Suppression par tout admin du projet | D-50 | Droit de niveau workspace, comme la création |
+| R-50d | Pas de suppression de projet en v1 | D-50 | Non retenu |
+| R-50e | Clé de projet modifiable | D-50 | Casserait les URLs et les références `TSK-42` |
+| R-51a | P-28 complète et P-03 avec la phase 3 | D-51 | Non cochées par le porteur |

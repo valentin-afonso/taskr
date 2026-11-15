@@ -9,6 +9,10 @@
 > **Phase 2 (2026-11-15, D-49)** : les tables du domaine (§2.2 et suivants) sont écrites dans
 > `src/server/db/schema/{project,task,activity}.ts` (migration `drizzle/0001_domain.sql`), et les triggers de D-42 dans
 > `drizzle/0002_access_triggers.sql`. Les écarts avec la proposition d'origine sont signalés « **Fait** » dans les tableaux.
+> **Phase 3 (2026-11-15, D-51)** : **aucune migration**. Le format de la clé de projet est vérifié en Zod seulement ;
+> la version du projet (D-50) est calculée (version released la plus haute), sans colonne ; l'ordre des colonnes utilise
+> `fractional-indexing` (D-50). Les owners / admins du workspace n'ont pas de ligne `project_member` (le serveur refuse
+> de les ajouter : ils sont déjà admins partout).
 
 ## 1. Conventions — PROPOSED (P-07)
 - IDs du domaine : `uuid`, générés en **v7** côté application (index ordonnés dans le temps).
