@@ -1,0 +1,43 @@
+import { createFileRoute, getRouteApi } from '@tanstack/react-router'
+
+import { TasksPage } from '#/features/tasks/components/tasks-page'
+import { taskListQuery, taskOptionsQuery, taskQuery } from '#/features/tasks/task.queries'
+import { filtersOf, taskSearchSchema } from '#/features/tasks/task.schemas'
+
+const authedRoute = getRouteApi('/_authed')
+const projectRoute = getRouteApi('/_authed/w/$workspace/p/$project')
+
+// /w/$ws/p/$KEY/tasks?view=list&status=…&task=42 (P-06 → D-52; Sheet ?task=42, D-47).
+export const Route = createFileRoute('/_authed/w/$workspace/p/$project/tasks/')({
+  validateSearch: taskSearchSchema,
+  loaderDeps: ({ search }) => ({ filters: filtersOf(search), task: search.task }),
+  loader: async ({ context, params, deps }) => {
+    const ref = { workspace: params.workspace, project: params.project }
+    // The task in the Sheet loads alongside, without blocking the list.
+    if (deps.task) void context.queryClient.prefetchQuery(taskQuery(ref, deps.task))
+    await Promise.all([
+      context.queryClient.ensureQueryData(taskOptionsQuery(ref)),
+      context.queryClient.ensureQueryData(taskListQuery(ref, deps.filters)),
+    ])
+  },
+  head: () => ({ meta: [{ title: 'Tasks · Taskr' }] }),
+  component: TasksRoute,
+})
+
+function TasksRoute() {
+  const { user } = authedRoute.useRouteContext()
+  const { project } = projectRoute.useLoaderData()
+  const params = Route.useParams()
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  return (
+    <TasksPage
+      projectRef={{ workspace: params.workspace, project: params.project }}
+      projectKey={project.key}
+      myRole={project.myRole}
+      myName={user.name}
+      search={search}
+      onSearchChange={(next) => navigate({ search: next })}
+    />
+  )
+}

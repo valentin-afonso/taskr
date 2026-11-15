@@ -126,6 +126,22 @@ Bundle du Worker : 763 Kio gzip (`wrangler deploy --dry-run`, contre 714 Kio en 
 Constats : voir [../history/2026-11-15-phase-3.md](../history/2026-11-15-phase-3.md) (sous-requêtes corrélées de
 Drizzle, CLI shadcn). Bundle du Worker : 790 Kio gzip (contre 763 Kio en phase 2).
 
+## 2 septies. État du repo après la phase 4 (2026-11-15, D-52, D-53)
+
+| Changement | Fichier(s) |
+|---|---|
+| TanStack Query : un `QueryClient` par routeur (donc par requête SSR), `setupRouterSsrQueryIntegration`, contexte du routeur `{ queryClient }`, `defaultPreloadStaleTime: 0` (D-52) | `src/router.tsx`, `src/routes/__root.tsx` |
+| Domaine `tasks/` : règles pures (`diffTask`, `completionChange`, `describeTaskEvent`, verrou, plafonds), schémas Zod (création, modification, filtres d'URL), server functions (tasks, sub-tasks, commentaires), `queryOptions` | `src/features/tasks/*.ts` (+ tests) |
+| Code serveur : liste filtrée, détail + historique, création (`db.batch` avec `task_seq`), modification (un événement par champ, garde « task modifiable » dans chaque écriture), soft delete / restauration, sub-tasks et commentaires plafonnés | `src/features/tasks/server/{tasks,subtasks,comments,task-guards}.ts` (+ test d'intégration) |
+| UI : vue liste (TanStack Table v9 : tri ; groupement par statut / version ; statut et assigné modifiables), filtres, création, détail en Sheet et en page, description Markdown, sub-tasks, commentaires (envoi optimiste, polling 5 s), historique | `src/features/tasks/components/**` |
+| Routes : `/w/$ws/p/$KEY/tasks` (`validateSearch`, `loaderDeps`, Sheet `?task=`) et `/w/$ws/p/$KEY/tasks/$number` ; onglet « Tasks » | `src/routes/_authed/w/$workspace/p/$project/tasks/**` |
+| Composants génériques : `Markdown` (sans HTML brut, D-19), `MarkdownEditor` (écriture / aperçu), `Toaster` / `toast` (« Undo »), `DateTime` ; shadcn `sheet` | `src/components/**` |
+| `useQueryAction` : pendant de `useAction` pour les pages en TanStack Query (erreur attendue vs levée, invalidation des requêtes) | `src/lib/use-query-action.ts` |
+| Dépendances : `@tanstack/react-query` 5.107.1, `@tanstack/react-router-ssr-query` 1.167.3, `@tanstack/react-table` 9.3.1, `react-markdown` 10.1.0 | `package.json` |
+
+Constats : voir [../history/2026-11-15-phase-4.md](../history/2026-11-15-phase-4.md) (TanStack Table v9, CSRF des server
+functions, garde des écritures). Bundle du Worker : 987 Kio gzip (contre 790 Kio en phase 3).
+
 ## 3. Runtime Cloudflare : contraintes et hypothèses
 
 | Sujet | Contenu | Statut |
@@ -187,8 +203,8 @@ Drizzle, CLI shadcn). Bundle du Worker : 790 Kio gzip (contre 763 Kio en phase 2
 ### 6.3 Opérations clés (PROPOSED, sauf mention)
 | Opération | Logique |
 |---|---|
-| Création de task | Une CTE : `UPDATE project SET task_seq = task_seq + 1 RETURNING` → `INSERT task` → `INSERT task_event`. Le compteur atomique `UPDATE … RETURNING` est **VALIDATED** (D-20) ; la CTE est P-11. |
-| Mise à jour de task | Calcul du diff → batch [update task, insert des événements]. Refus de **toute** modification si la task appartient à une version released ; commentaires permis (D-45). |
+| Création de task | Une CTE : `UPDATE project SET task_seq = task_seq + 1 RETURNING` → `INSERT task` → `INSERT task_event`. Le compteur atomique `UPDATE … RETURNING` est **VALIDATED** (D-20) ; la CTE est P-11. **Fait** (phase 4, D-53) : `db.batch` [UPDATE `task_seq` ; INSERT task avec `number` = sous-requête ; tags ; événements]. |
+| Mise à jour de task | Calcul du diff → batch [update task, insert des événements]. Refus de **toute** modification si la task appartient à une version released ; commentaires permis (D-45). **Fait** (phase 4) : l'UPDATE porte la garde `editableTask` (task vivante, version non released) ; les autres écritures du lot (tags, événements) sont conditionnées par `updated_at = <horodatage de cette écriture>`, donc ne s'appliquent que si l'UPDATE a eu lieu. |
 | `moveTask({taskId, statusId, beforeId, afterId})` | Le serveur relit les positions des voisins et génère la clé fractionnaire (`generateKeyBetween`). Passage en done → `completed_at` + événement `completed` avec `credited_user_id = assignee_id` (crédit **VALIDATED** D-08). Sortie de done → `completed_at = NULL` + `reopened`. (P-04) |
 | `releaseVersion` (admin) | Batch atomique : déplace les tasks non terminées (version cible ou backlog), passe la version en released, écrit les événements. **VALIDATED** (D-21). |
 | Grids | Agrégation SQL sur `task_event` (data-model.md §3). **VALIDATED** (D-16, D-12, D-23). |
@@ -209,7 +225,7 @@ Drizzle, CLI shadcn). Bundle du Worker : 790 Kio gzip (contre 763 Kio en phase 2
 | Mesure | Statut | Réf. |
 |---|---|---|
 | Markdown rendu par `react-markdown` **sans HTML brut** | VALIDATED | D-19 |
-| Sans `rehype-raw` ; liens en `rel="noopener nofollow"` | PROPOSED | P-18 |
+| Sans `rehype-raw` ; liens en `rel="noopener nofollow"` | PROPOSED. **Fait** (phase 4) : `rel="noopener noreferrer nofollow"`, `target="_blank"`, `skipHtml` (`src/components/markdown.tsx`) | P-18, D-53 |
 | Headers : CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'` | PROPOSED | P-18 |
 | Grids filtrées par accès commun | VALIDATED | D-12 |
 | Anti-abus : Turnstile, plafond de sandboxes, rate limit | VALIDATED | D-30 |
@@ -225,17 +241,19 @@ Drizzle, CLI shadcn). Bundle du Worker : 790 Kio gzip (contre 763 Kio en phase 2
 | Bibliothèque | Usage | Statut |
 |---|---|---|
 | shadcn/ui + Tailwind | Composants et style | VALIDATED (stack) |
-| TanStack Query + `@tanstack/react-router-ssr-query` | Cache, loaders `ensureQueryData`, mises à jour optimistes | PROPOSED (P-03). Le polling via TanStack Query est cité dans l'option validée D-18. |
-| TanStack Table | Vue liste | PROPOSED (P-03) |
+| TanStack Query + `@tanstack/react-router-ssr-query` | Cache, loaders `ensureQueryData`, mises à jour optimistes | VALIDATED (D-52), installé en phase 4 ; utilisé par les pages des tasks (les pages des phases 1 à 3 gardent loaders + `router.invalidate()`) |
+| TanStack Table (v9) | Vue liste | VALIDATED (D-52), installé en phase 4 |
 | TanStack Form + Zod partagés | Formulaires | PROPOSED (P-03) |
 | `@dnd-kit/core` + `@dnd-kit/sortable` | Kanban | PROPOSED (P-04) |
 | `fractional-indexing` | Ordre des colonnes (phase 3) et des cartes (une seule ligne modifiée par déplacement) | VALIDATED (D-50), installé en phase 3 |
 | `date-fns` | Calculs de dates (Gantt) | PROPOSED (P-03) |
-| `react-markdown` | Rendu Markdown | VALIDATED (D-19) |
+| `react-markdown` | Rendu Markdown | VALIDATED (D-19), installé en phase 4 |
 | `cmdk` (via shadcn) | Palette ⌘K | VALIDATED (fonction D-27, `cmdk` cité dans l'option) |
 | `uuidv7` | IDs | PROPOSED (P-07) |
 
-### 7.2 Routes (PROPOSED, P-06, sauf le préfixe validé en D-29 et les routes du projet validées en D-50)
+### 7.2 Routes (PROPOSED, P-06, sauf le préfixe validé en D-29, les routes du projet validées en D-50 et `/tasks` validée en D-52)
+Faites en phase 4 : `/w/$ws/p/$KEY/tasks?view=list&status=&type=&tag=&assignee=&version=&task=42` (filtres validés par
+Zod, valeurs invalides retirées de l'URL) et `/w/$ws/p/$KEY/tasks/$number`.
 Faites en phase 3 : `/w/$ws` (projets), `/w/$ws/p/$KEY` (vue d'ensemble), `/w/$ws/p/$KEY/versions`,
 `/w/$ws/p/$KEY/settings` (général, membres, colonnes, tags, suppression). Le layout du projet n'existe pas encore
 sous la forme `_app` ci-dessous : les pages restent sous `_authed/w/$workspace`.
@@ -331,6 +349,11 @@ src/
     tags/                     tags du projet (phase 3) : tag.{schemas,functions}.ts, server/tags.ts, components/tags-card
     versions/                 versions (phase 3 ; release en phase 6) : version.{rules,schemas,functions}.ts,
                               server/versions.ts, components/versions-page
+    tasks/                    tasks (phase 4) : task.{rules,schemas,functions,queries}.ts, subtask.functions.ts,
+                              comment.functions.ts, server/{tasks,subtasks,comments,task-guards}.ts,
+                              components/ (tasks-page, task-table, task-filters, create-task-form, task-detail,
+                              task-properties, task-description, subtask-list, comment-thread, task-history,
+                              task-page, task-badges)
     landing/components/       landing-page (le bouton démo y arrivera en phase 9)
     (phases suivantes)        tasks/ changelog/ activity/ demo/ … même gabarit
   server/                     infrastructure serveur transverse, sans logique métier
@@ -341,8 +364,10 @@ src/
   components/
     ui/                       shadcn (généré : `pnpm dlx shadcn@latest add <comp>` ; vérifier l'import de `cn`, la CLI
                               le résout en paquet npm `cn`)
-    form-error.tsx, color-dot.tsx, color-picker.tsx, native-select.tsx   composants génériques, sans métier
-  lib/                        utilitaires isomorphes sans métier : cn, colors, action-result, use-action
+    form-error.tsx, color-dot.tsx, color-picker.tsx, native-select.tsx, markdown.tsx, markdown-editor.tsx,
+    toast.tsx, date-time.tsx   composants génériques, sans métier
+  lib/                        utilitaires isomorphes sans métier : cn, colors, action-result, use-action,
+                              use-query-action
   router.tsx  styles.css  routeTree.gen.ts
 drizzle/                      migrations versionnées
 ```
@@ -356,7 +381,7 @@ drizzle/                      migrations versionnées
 | `<x>.functions.ts` | `createServerFn` : validation, middleware, puis appel du code serveur. Le compilateur de Start retire le corps des handlers du bundle client. | oui (RPC) |
 | `<x>.middleware.ts` | `createMiddleware` (ex. `authMiddleware`, puis le middleware projet de D-25). Un middleware est **isomorphe** : les server functions le référencent côté client, seul son `.server()` est retiré. Il ne doit donc **jamais** être dans `server/` (constat du 2026-11-14 : le build échouait). | oui |
 | `<x>.server.ts` ou `server/` | Requêtes Drizzle, opérations atomiques (`db.batch`, CTE) | **non, refusé au build** |
-| `<x>.queries.ts` | `queryOptions` TanStack Query (si P-03 est validée) | oui |
+| `<x>.queries.ts` | `queryOptions` TanStack Query (D-52) | oui |
 | `*.test.ts` | À côté du fichier testé | — |
 | `*.int.test.ts` | Test d'intégration (base Neon `dev`), lancé par `pnpm test:integration` | — |
 
@@ -406,7 +431,7 @@ server            →  jamais features
 1. Auth + workspaces + onboarding + invitations + PBKDF2 + Turnstile + rate limit. ✅ **Faite le 2026-11-14** (D-39, §2 ter).
 2. Schéma du domaine + migrations + couche d'accès + middlewares + `can()` + **tests de droits**. ✅ **Faite le 2026-11-15** (D-49, §2 quinquies).
 3. Projets : CRUD, membres, colonnes par défaut, tags, versions. ✅ **Faite le 2026-11-15** (D-50, D-51, §2 sexies).
-4. Tasks : création, détail (Sheet), sub-tasks, commentaires, événements, vue liste.
+4. Tasks : création, détail (Sheet), sub-tasks, commentaires, événements, vue liste. ✅ **Faite le 2026-11-15** (D-52, D-53, §2 septies).
 5. Kanban.
 6. Release + changelog privé et public.
 7. Grids + vue d'ensemble du projet + profil.

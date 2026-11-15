@@ -20,7 +20,9 @@ export const taskEventType = pgEnum('task_event_type', [
   'version_changed',
 ])
 
-export type TaskEventPayload = { field: string; from: unknown; to: unknown }
+// Values are ids, short texts, dates (YYYY-MM-DD) or lists of tag ids; null when empty or not copied.
+export type TaskEventValue = string | string[] | null
+export type TaskEventPayload = { field: string; from: TaskEventValue; to: TaskEventValue }
 
 export const taskEvent = pgTable(
   'task_event',

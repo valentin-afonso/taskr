@@ -13,6 +13,11 @@
 > la version du projet (D-50) est calculée (version released la plus haute), sans colonne ; l'ordre des colonnes utilise
 > `fractional-indexing` (D-50). Les owners / admins du workspace n'ont pas de ligne `project_member` (le serveur refuse
 > de les ajouter : ils sont déjà admins partout).
+> **Phase 4 (2026-11-15, D-53)** : **aucune migration**. Le numéro de task est alloué dans un `db.batch` (UPDATE
+> `task_seq`, puis INSERT avec `number = (select task_seq …)`) plutôt qu'une CTE (P-11 non validée). Les plafonds de
+> D-52 (100 sub-tasks, 1 000 commentaires par task) sont des `INSERT … SELECT … WHERE (select count(*) …) < n`, sans
+> contrainte en base. `comment.edited_at` ne sera pas créée (D-52). Le type TypeScript de `task_event.payload` est
+> précisé (`from` / `to` : texte, liste d'ids ou NULL), sans changement SQL.
 
 ## 1. Conventions — PROPOSED (P-07)
 - IDs du domaine : `uuid`, générés en **v7** côté application (index ordonnés dans le temps).
@@ -118,7 +123,7 @@ Index (task_id). Progression calculée **par agrégat** à la lecture, sans comp
 | Colonne | Statut |
 |---|---|
 | id, task_id (cascade), author_id, body (≤ 5 000, Markdown), created_at | VALIDATED (concept : brief, D-19) / PROPOSED (longueur) |
-| edited_at | PROPOSED (édition des commentaires : OPEN O-16). **Pas encore créée.** |
+| edited_at | PROPOSED (édition des commentaires : OPEN O-16). **Ne sera pas créée** : commentaires non éditables en v1 (D-52). |
 Index (task_id, created_at). PROPOSED.
 
 ### 2.11 `task_event` (journal append-only) — VALIDATED dans son principe (D-16)
@@ -130,7 +135,7 @@ Index (task_id, created_at). PROPOSED.
 | actor_id | → `user`, null = système (ex. désassignation D-42), ON DELETE SET NULL | PROPOSED / fait |
 | type | enum : created, updated, status_changed, completed, reopened, commented, subtask_changed, assigned, version_changed, deleted, restored | PROPOSED (P-08) ; événements comptés dans la grid : O-12. **Fait** : created, updated, status_changed, completed, commented, assigned, version_changed (D-49). |
 | credited_user_id | text null : **assigné figé** au moment d'un `completed` | VALIDATED D-08 |
-| payload | jsonb `{ field, from, to }` | PROPOSED |
+| payload | jsonb `{ field, from, to }` | PROPOSED. **Fait** (phase 4) : `from` / `to` = ids, textes courts, dates ou listes d'ids de tags ; la description n'est pas copiée (`null`). |
 | created_at | timestamptz default now() | PROPOSED |
 Index : (project_id, created_at) ; (credited_user_id, created_at) `WHERE type = 'completed'` ; (task_id, created_at). PROPOSED.
 
@@ -184,6 +189,10 @@ WITH seq AS (UPDATE project SET task_seq = task_seq + 1 WHERE id = $p RETURNING 
 INSERT INTO task (..., number) SELECT ..., seq.task_seq FROM seq RETURNING *;
 ```
 (À écrire en Drizzle si les CTE modifiantes sont supportées, sinon avec le template `sql` : H-19.)
+**Fait** (phase 4, D-53, P-11 non validée) : un `db.batch` [`UPDATE project SET task_seq = task_seq + 1` ;
+`INSERT INTO task (…, number) VALUES (…, (select task_seq from project where id = $p))` ; tags ; événements]. Le verrou
+de ligne pris par l'UPDATE sérialise les créations simultanées. H-19 : Drizzle 0.45 n'accepte pas un UPDATE dans
+`$with` au niveau des types ; les écritures dépendantes passent par le template `sql`.
 
 ## 4. Volumétrie — HYPOTHESIS
 - Une task ≈ 1–2 Ko ; un événement ≈ 150 octets (H-05).

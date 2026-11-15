@@ -20,6 +20,6 @@ Before editing files for a substantial task:
 - Code organization (where each file goes): [docs/architecture/technical-architecture.md §8](docs/architecture/technical-architecture.md#8-organisation-du-code-d-40)
   (D-40). Run `pnpm check` and `pnpm build` after moving or adding files: they enforce the folder rules.
 - Current status (2026-11-15): phases 0 (scaffold cleanup, D-33), 1 (auth, workspaces, invitations, D-39), 2
-  (domain schema, rights, project middleware, D-49) and 3 (projects, members, columns, tags, versions, D-50, D-51)
-  are implemented; `main` auto-deploys to Cloudflare (D-35). Do not start a later phase until the project owner
+  (domain schema, rights, project middleware, D-49), 3 (projects, members, columns, tags, versions, D-50, D-51) and 4
+  (tasks, sub-tasks, comments, history, list view, D-52, D-53) are implemented; `main` auto-deploys to Cloudflare (D-35). Do not start a later phase until the project owner
   explicitly asks for it.

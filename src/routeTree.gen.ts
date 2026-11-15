@@ -24,6 +24,8 @@ import { Route as AuthedWWorkspacePProjectRouteImport } from './routes/_authed/w
 import { Route as AuthedWWorkspacePProjectIndexRouteImport } from './routes/_authed/w/$workspace/p/$project/index'
 import { Route as AuthedWWorkspacePProjectSettingsRouteImport } from './routes/_authed/w/$workspace/p/$project/settings'
 import { Route as AuthedWWorkspacePProjectVersionsRouteImport } from './routes/_authed/w/$workspace/p/$project/versions'
+import { Route as AuthedWWorkspacePProjectTasksIndexRouteImport } from './routes/_authed/w/$workspace/p/$project/tasks/index'
+import { Route as AuthedWWorkspacePProjectTasksNumberRouteImport } from './routes/_authed/w/$workspace/p/$project/tasks/$number'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -104,6 +106,18 @@ const AuthedWWorkspacePProjectVersionsRoute =
     path: '/versions',
     getParentRoute: () => AuthedWWorkspacePProjectRoute,
   } as any)
+const AuthedWWorkspacePProjectTasksIndexRoute =
+  AuthedWWorkspacePProjectTasksIndexRouteImport.update({
+    id: '/tasks/',
+    path: '/tasks/',
+    getParentRoute: () => AuthedWWorkspacePProjectRoute,
+  } as any)
+const AuthedWWorkspacePProjectTasksNumberRoute =
+  AuthedWWorkspacePProjectTasksNumberRouteImport.update({
+    id: '/tasks/$number',
+    path: '/tasks/$number',
+    getParentRoute: () => AuthedWWorkspacePProjectRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -120,6 +134,8 @@ export interface FileRoutesByFullPath {
   '/w/$workspace/p/$project/settings': typeof AuthedWWorkspacePProjectSettingsRoute
   '/w/$workspace/p/$project/versions': typeof AuthedWWorkspacePProjectVersionsRoute
   '/w/$workspace/p/$project/': typeof AuthedWWorkspacePProjectIndexRoute
+  '/w/$workspace/p/$project/tasks/$number': typeof AuthedWWorkspacePProjectTasksNumberRoute
+  '/w/$workspace/p/$project/tasks/': typeof AuthedWWorkspacePProjectTasksIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -134,6 +150,8 @@ export interface FileRoutesByTo {
   '/w/$workspace/p/$project/settings': typeof AuthedWWorkspacePProjectSettingsRoute
   '/w/$workspace/p/$project/versions': typeof AuthedWWorkspacePProjectVersionsRoute
   '/w/$workspace/p/$project': typeof AuthedWWorkspacePProjectIndexRoute
+  '/w/$workspace/p/$project/tasks/$number': typeof AuthedWWorkspacePProjectTasksNumberRoute
+  '/w/$workspace/p/$project/tasks': typeof AuthedWWorkspacePProjectTasksIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -152,6 +170,8 @@ export interface FileRoutesById {
   '/_authed/w/$workspace/p/$project/settings': typeof AuthedWWorkspacePProjectSettingsRoute
   '/_authed/w/$workspace/p/$project/versions': typeof AuthedWWorkspacePProjectVersionsRoute
   '/_authed/w/$workspace/p/$project/': typeof AuthedWWorkspacePProjectIndexRoute
+  '/_authed/w/$workspace/p/$project/tasks/$number': typeof AuthedWWorkspacePProjectTasksNumberRoute
+  '/_authed/w/$workspace/p/$project/tasks/': typeof AuthedWWorkspacePProjectTasksIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -170,6 +190,8 @@ export interface FileRouteTypes {
     | '/w/$workspace/p/$project/settings'
     | '/w/$workspace/p/$project/versions'
     | '/w/$workspace/p/$project/'
+    | '/w/$workspace/p/$project/tasks/$number'
+    | '/w/$workspace/p/$project/tasks/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -184,6 +206,8 @@ export interface FileRouteTypes {
     | '/w/$workspace/p/$project/settings'
     | '/w/$workspace/p/$project/versions'
     | '/w/$workspace/p/$project'
+    | '/w/$workspace/p/$project/tasks/$number'
+    | '/w/$workspace/p/$project/tasks'
   id:
     | '__root__'
     | '/'
@@ -201,6 +225,8 @@ export interface FileRouteTypes {
     | '/_authed/w/$workspace/p/$project/settings'
     | '/_authed/w/$workspace/p/$project/versions'
     | '/_authed/w/$workspace/p/$project/'
+    | '/_authed/w/$workspace/p/$project/tasks/$number'
+    | '/_authed/w/$workspace/p/$project/tasks/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -319,6 +345,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWWorkspacePProjectVersionsRouteImport
       parentRoute: typeof AuthedWWorkspacePProjectRoute
     }
+    '/_authed/w/$workspace/p/$project/tasks/': {
+      id: '/_authed/w/$workspace/p/$project/tasks/'
+      path: '/tasks'
+      fullPath: '/w/$workspace/p/$project/tasks/'
+      preLoaderRoute: typeof AuthedWWorkspacePProjectTasksIndexRouteImport
+      parentRoute: typeof AuthedWWorkspacePProjectRoute
+    }
+    '/_authed/w/$workspace/p/$project/tasks/$number': {
+      id: '/_authed/w/$workspace/p/$project/tasks/$number'
+      path: '/tasks/$number'
+      fullPath: '/w/$workspace/p/$project/tasks/$number'
+      preLoaderRoute: typeof AuthedWWorkspacePProjectTasksNumberRouteImport
+      parentRoute: typeof AuthedWWorkspacePProjectRoute
+    }
   }
 }
 
@@ -326,6 +366,8 @@ interface AuthedWWorkspacePProjectRouteChildren {
   AuthedWWorkspacePProjectSettingsRoute: typeof AuthedWWorkspacePProjectSettingsRoute
   AuthedWWorkspacePProjectVersionsRoute: typeof AuthedWWorkspacePProjectVersionsRoute
   AuthedWWorkspacePProjectIndexRoute: typeof AuthedWWorkspacePProjectIndexRoute
+  AuthedWWorkspacePProjectTasksNumberRoute: typeof AuthedWWorkspacePProjectTasksNumberRoute
+  AuthedWWorkspacePProjectTasksIndexRoute: typeof AuthedWWorkspacePProjectTasksIndexRoute
 }
 
 const AuthedWWorkspacePProjectRouteChildren: AuthedWWorkspacePProjectRouteChildren =
@@ -335,6 +377,10 @@ const AuthedWWorkspacePProjectRouteChildren: AuthedWWorkspacePProjectRouteChildr
     AuthedWWorkspacePProjectVersionsRoute:
       AuthedWWorkspacePProjectVersionsRoute,
     AuthedWWorkspacePProjectIndexRoute: AuthedWWorkspacePProjectIndexRoute,
+    AuthedWWorkspacePProjectTasksNumberRoute:
+      AuthedWWorkspacePProjectTasksNumberRoute,
+    AuthedWWorkspacePProjectTasksIndexRoute:
+      AuthedWWorkspacePProjectTasksIndexRoute,
   }
 
 const AuthedWWorkspacePProjectRouteWithChildren =

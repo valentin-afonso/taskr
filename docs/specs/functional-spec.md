@@ -68,14 +68,16 @@
 | BR-063 | Une task attribuée à la version X apparaît dans la section X du changelog si elle est terminée et de type visible. | VALIDATED | brief, D-13 |
 | BR-064 | `type` ∈ enum Conventional Commits. Liste exacte proposée : feat, fix, perf, refactor, chore, docs, style, test, ci. | VALIDATED (principe) / PROPOSED (liste exacte) | D-13, P-26 |
 | BR-065 | Dates : `start_date` et `due_date` **optionnelles**, plus `completed_at` renseignée automatiquement au passage en done. `created_at` reste technique. | VALIDATED | D-07 |
-| BR-066 | `start_date` ≤ `due_date` quand les deux existent. | PROPOSED | P-28 |
+| BR-066 | `start_date` ≤ `due_date` quand les deux existent. | PROPOSED (non vérifié en phase 4, D-53) | P-28 |
 | BR-067 | **Un seul assigné** (nullable). | VALIDATED | D-08 |
 | BR-068 | Chaque task a un **numéro séquentiel par projet**, affiché `KEY-number` (ex. `TSK-42`), alloué de façon atomique. | VALIDATED | D-20 |
 | BR-069 | Description et commentaires en **Markdown**, rendus sans HTML brut. | VALIDATED | D-19 |
 | BR-070 | Tags : propres au projet, créés et gérés par les **admins du projet**. Une task peut avoir plusieurs tags. Nom unique par projet, insensible à la casse (PROPOSED). | VALIDATED (principe) | brief, D-17, P-28 |
-| BR-071 | Une task supprimée est **soft-deleted** (`deleted_at`) : toast « Annuler », puis purge définitive après 30 j par le cron. | VALIDATED | D-22 |
+| BR-071 | Une task supprimée est **soft-deleted** (`deleted_at`) : toast « Annuler », puis purge définitive après 30 j par le cron. Fait en phase 4 (toast « Undo », restauration avec les mêmes droits que la suppression) ; la purge arrive en phase 9. | VALIDATED | D-22, D-53 |
 | BR-072 | Une suppression ne modifie pas les grids passées. | VALIDATED | D-22 (mécanisme P-09, voir C-08) |
-| BR-073 | Limites de longueur proposées : titre ≤ 200, description ≤ 20 000, commentaire ≤ 5 000 caractères. | PROPOSED | P-12 |
+| BR-073 | Limites de longueur : titre ≤ 200, description ≤ 20 000, commentaire ≤ 5 000 caractères. | VALIDATED | D-48 (P-12) |
+| BR-074 | Au plus **100 sub-tasks** et **1 000 commentaires** par task, vérifiés dans la requête d'insertion. Pas de plafond de tasks par projet. | VALIDATED | D-52 (O-28) |
+| BR-075 | Une task créée directement dans une colonne done est terminée tout de suite (`completed_at` + événement `completed` crédité à l'assigné). Une task restaurée ne revient pas dans une version released. Une task dont le statut change va en fin de sa nouvelle colonne. | PROPOSED (implémenté en phase 4) | D-53 |
 
 ### 4.1 Sub-tasks
 | ID | Règle | Statut | Réf. |
@@ -88,8 +90,8 @@
 |---|---|---|---|
 | BR-090 | Envoi optimiste ; rafraîchissement toutes les ~5 s **uniquement quand le panneau est ouvert**, et au retour sur l'onglet. Pas de temps réel en v1. | VALIDATED | D-18 |
 | BR-091 | Un member supprime **ses** commentaires ; un admin peut supprimer tous les commentaires. | VALIDATED | D-17 |
-| BR-092 | Peut-on éditer un commentaire ? Le plan prévoit `edited_at`, sans validation. | OPEN | O-16 |
-| BR-093 | Mentions `@` ? | OPEN | O-27 |
+| BR-092 | Un commentaire **n'est pas éditable** en v1 : on le supprime et on le réécrit. | VALIDATED | D-52 (O-16) |
+| BR-093 | Pas de mentions `@` en v1. | VALIDATED | D-52 (O-27) |
 
 ## 5. Statuts (colonnes du kanban)
 
@@ -99,7 +101,7 @@
 | BR-101 | Chaque colonne a une **catégorie** fixe : `todo`, `in_progress` ou `done`. | VALIDATED | D-05 |
 | BR-102 | Colonnes créées par défaut : Backlog, Todo, In progress, Review, Done. | VALIDATED | D-05 |
 | BR-103 | Une task est « terminée » si sa colonne est de catégorie **done**, quel que soit le nom de la colonne. Le changelog, les grids et les stats reposent sur cette catégorie. | VALIDATED | D-05 |
-| BR-104 | Passage vers une colonne done : `completed_at = now()` + événement `completed` qui crédite **l'assigné du moment**. Retour hors done : `completed_at = NULL` + événement `reopened`. | VALIDATED (crédit, D-08) / PROPOSED (événement `reopened`, P-08) | D-07, D-08 |
+| BR-104 | Passage vers une colonne done : `completed_at = now()` + événement `completed` qui crédite **l'assigné du moment**. Retour hors done : `completed_at = NULL` + événement `reopened`. Phase 4 (a minima, D-53) : le retour hors done n'écrit que `status_changed`. | VALIDATED (crédit, D-08) / PROPOSED (événement `reopened`, P-08) | D-07, D-08, D-53 |
 | BR-105 | Un projet doit garder au moins une colonne de catégorie done. | PROPOSED | P-28 |
 | BR-106 | Supprimer une colonne qui contient des tasks : l'admin choisit une colonne de destination, les tasks y sont déplacées en lot atomique, puis la colonne est supprimée. | VALIDATED | D-43 (O-07) |
 | BR-107 | Seuls les admins du projet gèrent les colonnes. | VALIDATED | D-17 |
@@ -126,7 +128,7 @@
 | BR-140 | Les tasks d'un projet s'affichent en **kanban**, **gantt** ou **liste**. | VALIDATED | brief |
 | BR-141 | Gantt : affiche les tasks qui ont des dates ; les autres vont dans une section « non planifiées / Unscheduled ». Les versions apparaissent en jalons. | VALIDATED | D-07 |
 | BR-142 | Gantt : une task avec seulement une `due_date` s'affiche en losange. | PROPOSED | P-05 |
-| BR-143 | Les filtres (statut, type, tag, assigné, version) sont partagés par les trois vues et placés dans l'URL. | PROPOSED | P-06 |
+| BR-143 | Les filtres (statut, type, tag, assigné, version) sont partagés par les trois vues et placés dans l'URL : `/w/$ws/p/$KEY/tasks?view=list&status=…`. Fait pour la liste en phase 4. | VALIDATED | D-52 (P-06 en partie) |
 | BR-144 | Détail d'une task : route canonique `/w/$ws/p/$KEY/tasks/$number` (page complète, lien partageable) **et** Sheet `?task=42` au-dessus du board. | VALIDATED | D-47 (C-07) |
 
 ## 8. Grids de contribution

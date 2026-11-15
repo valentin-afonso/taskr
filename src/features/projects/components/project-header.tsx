@@ -38,6 +38,9 @@ export function ProjectHeader({
         >
           Overview
         </Link>
+        <Link to="/w/$workspace/p/$project/tasks" params={params} className={tabClass}>
+          Tasks
+        </Link>
         <Link to="/w/$workspace/p/$project/versions" params={params} className={tabClass}>
           Versions
         </Link>

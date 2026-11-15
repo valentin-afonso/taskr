@@ -1,3 +1,4 @@
+import { Markdown } from '#/components/markdown'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import type { ProjectMemberRow, ProjectSummary } from '#/features/projects/project.functions'
 import type { VersionRow } from '#/features/versions/version.functions'
@@ -25,8 +26,7 @@ export function ProjectOverviewPage({
         </CardHeader>
         <CardContent>
           {project.description ? (
-            // Plain text for now; Markdown rendering (D-19) arrives with the task descriptions.
-            <p className="text-sm whitespace-pre-wrap">{project.description}</p>
+            <Markdown>{project.description}</Markdown>
           ) : (
             <p className="text-sm text-muted-foreground">No description.</p>
           )}

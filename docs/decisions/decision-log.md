@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-51)
+## Partie A — Décisions validées (D-01 à D-53)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -536,6 +536,49 @@
   suppression d'une version, description affichée en texte brut jusqu'à la phase 4).
 - **Alternatives** : R-51a — adopter P-28 complète et P-03 avec la phase 3 : non retenu (non cochées).
 
+### D-52 — Phase 4 : commentaires, limites de volume, TanStack Query + Table, route `/tasks` et filtres
+- **Statut** : VALIDATED (2026-11-15, réponses aux questions de la session [phase 4](../history/2026-11-15-phase-4.md),
+  options recommandées pour les trois premiers points, propositions cochées pour les deux derniers)
+- **Contenu** :
+  - **O-16 → les commentaires ne sont pas éditables en v1** : on supprime et on réécrit. Pas de colonne `edited_at`.
+    R-52a — édition par l'auteur avec mention « edited » : non retenu.
+  - **O-27 → pas de mentions `@` en v1** (les notifications sont rejetées, R-27c). R-52b — surlignage seul : non retenu.
+  - **O-28 → plafonds par task** : **100 sub-tasks** et **1 000 commentaires** par task, vérifiés dans la requête
+    d'insertion ; pas de plafond de tasks par projet ni de projets par workspace. R-52c — aucun plafond : non retenu ;
+    R-52d — plafonds complets (5 000 tasks par projet, 50 projets par workspace) : non retenu.
+  - **P-03 promue en partie** : TanStack Query (cache, `@tanstack/react-router-ssr-query` pour le SSR, envoi optimiste
+    et polling ~5 s des commentaires, D-18) et TanStack Table (vue liste : tri, groupement). TanStack Form et `date-fns`
+    restent PROPOSED.
+  - **P-06 promue en partie** : route unique `/w/$ws/p/$KEY/tasks?view=list` (kanban et gantt s'y ajouteront), filtres
+    statut / type / tag / assigné / version validés par Zod et gardés dans l'URL, détail en Sheet `?task=42` (avec la
+    route canonique de D-47). Le profil `/u/$userId` et l'URL du changelog public (C-06) restent ouverts.
+- **Conséquences** : résout O-16 / BR-092, O-27 / BR-093, O-28 ; BR-143 devient VALIDATED.
+
+### D-53 — Phase 4 : exécution et périmètre
+- **Statut** : VALIDATED (2026-11-15, session [phase 4](../history/2026-11-15-phase-4.md))
+- **Source** : demande explicite du porteur « implémente la phase 4 », puis réponses aux questions (D-52).
+- **Contenu** :
+  - Tasks : création (numéro `KEY-n` alloué dans le même lot atomique, D-20), détail (Sheet + page canonique, D-47),
+    modification champ par champ avec un événement par champ (D-16), passage en done / sortie de done (D-07, D-08),
+    verrou des versions released (D-45), soft delete avec « Undo » et restauration (D-22, D-17).
+  - Sub-tasks (D-06) : ajout, coche, renommage, suppression, barre de progression. Commentaires (D-18, D-19) : ajout
+    avec événement `commented`, suppression (D-17), polling. Historique de la task (F-25).
+  - Vue liste (F-16) : filtres dans l'URL, tri, groupement par statut ou version, statut et assigné modifiables dans
+    le tableau. Rendu Markdown sans HTML brut (D-19), aussi pour la description du projet.
+  - Aucune migration : le schéma de la phase 2 suffit.
+- **Propositions non validées, donc appliquées a minima** (elles restent PROPOSED) :
+  - P-08 : pas de nouvel événement. Sortir une task de done écrit `status_changed` et remet `completed_at` à NULL,
+    sans `reopened` ; suppression, restauration et sub-tasks n'écrivent pas d'événement.
+  - P-11 : pas de CTE unique. Le numéro est alloué par un `db.batch` [UPDATE `task_seq` ; INSERT task avec
+    `number` = sous-requête sur `task_seq` ; INSERT tags ; INSERT événements], atomique, et le verrou de ligne de
+    l'UPDATE sérialise les créations simultanées (testé avec 5 créations en parallèle).
+  - P-28 : pas de contrôle `start_date ≤ due_date` (ni Zod, ni base).
+  - P-26 : types inchangés (feat, fix, perf, chore, style, test).
+- **Choix d'implémentation sans décision préalable** (PROPOSED, à valider) : listés dans la session (liste limitée aux
+  500 tasks les plus récentes, task déplacée en fin de colonne, liens Markdown en `rel="noopener noreferrer nofollow"`
+  (partie de P-18), restauration refusée dans une version released, etc.).
+- **Alternatives** : R-53a — adopter P-08 complète et P-11 avec la phase 4 : non retenu (non cochées).
+
 ---
 
 ## Partie B — Propositions (P-01 à P-32) — statut PROPOSED
@@ -546,7 +589,7 @@
 >
 > **Promotions** : P-01 → D-33 ; P-02 (amendée) → D-33 ; P-17 → D-38 (2026-11-14) ; P-21 remplacée par D-40 (2026-11-14) ;
 > P-12 → D-48, P-31 → D-45, P-30 remplacée en partie par D-44 (2026-11-15) ; P-04 et P-06 promues **en partie** → D-50
-> (2026-11-15).
+> (2026-11-15) ; P-03 et P-06 promues **en partie** → D-52 (2026-11-15).
 
 | ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
 |---|---|---|---|---|---|
@@ -667,3 +710,8 @@
 | R-50d | Pas de suppression de projet en v1 | D-50 | Non retenu |
 | R-50e | Clé de projet modifiable | D-50 | Casserait les URLs et les références `TSK-42` |
 | R-51a | P-28 complète et P-03 avec la phase 3 | D-51 | Non cochées par le porteur |
+| R-52a | Commentaires éditables par leur auteur | D-52 | Non retenu pour la v1 (O-16) |
+| R-52b | Mentions `@` surlignées sans notification | D-52 | Non retenu pour la v1 (O-27) |
+| R-52c | Aucun plafond de volume | D-52 | Choix du porteur (plafonds par task) |
+| R-52d | Plafonds complets (tasks par projet, projets par workspace) | D-52 | Non retenu |
+| R-53a | P-08 complète et P-11 avec la phase 4 | D-53 | Non cochées par le porteur |
