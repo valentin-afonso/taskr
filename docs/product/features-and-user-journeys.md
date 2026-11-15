@@ -16,7 +16,7 @@
 | F-07 | Colonnes kanban personnalisables, avec catégorie todo / in_progress / done | v1 | VALIDATED | D-05 |
 | F-08 | Tags personnalisés du projet (gérés par les admins du projet) | v1 | VALIDATED | brief, D-17 |
 | F-09 | Versions semver : planned → released, verrouillage, dé-publication par un admin | v1 | VALIDATED | D-14 |
-| F-10 | Release : déplacement des tasks non terminées vers la version suivante ou le backlog | v1 | VALIDATED | D-21 |
+| F-10 | Release : déplacement des tasks non terminées vers la version suivante ou le backlog | v1 | VALIDATED (fait en phase 6) | D-21 |
 | F-11 | Tasks : titre, description Markdown, type, statut, tags, assigné, version (optionnelle), start / due, sub-tasks, commentaires, clé `KEY-n` | v1 | VALIDATED | brief, D-01, D-06, D-07, D-08, D-13, D-19, D-20 |
 | F-12 | Barre de progression des sub-tasks sur une task | v1 | VALIDATED | brief, D-06 |
 | F-13 | Commentaires en « petit chat » : envoi optimiste, polling ~5 s quand le panneau est ouvert | v1 | VALIDATED | brief, D-18 |
@@ -25,8 +25,8 @@
 | F-16 | Vue **Liste** (tri, groupement, édition inline) | v1 | VALIDATED (fonction) / PROPOSED (détails P-03) | brief |
 | F-17 | Vue **Gantt** (start → due, jalons de version, section « Unscheduled ») | v1 | VALIDATED (fonction, D-07) / PROPOSED (implémentation P-05) | brief, D-07 |
 | F-18 | Filtres partagés entre les trois vues | v1 | PROPOSED | P-06 |
-| F-19 | Changelog privé du projet (versions released + section « Upcoming ») | v1 | VALIDATED | brief, D-13, D-14 |
-| F-20 | Changelog public (interrupteur par projet, désactivé par défaut) | v1 | VALIDATED | D-15 |
+| F-19 | Changelog privé du projet (versions released + section « Upcoming ») | v1 | VALIDATED (fait en phase 6) | brief, D-13, D-14 |
+| F-20 | Changelog public (interrupteur par projet, désactivé par défaut ; versions released seulement) | v1 | VALIDATED (fait en phase 6) | D-15, D-56 |
 | F-21 | Grid de contribution du projet | v1 | VALIDATED | brief, D-16, D-23 |
 | F-22 | Grid de contribution de l'utilisateur (tous projets, ou filtrée par workspace / projet), confidentialité par accès | v1 | VALIDATED | brief, D-08, D-12, D-23 |
 | F-23 | Vue d'ensemble du projet : progression de la version courante, barre par version, répartition statut / type, tasks en retard, vélocité sur 12 semaines | v1 | VALIDATED | brief, D-28 |
@@ -42,7 +42,7 @@
 | F-33 | Traduction FR / EN | — | REJECTED pour v1 (UI en anglais) | D-26 |
 | F-34 | Réinitialisation du mot de passe | ? | OPEN | O-01 |
 | F-35 | Conversion d'une sandbox démo en compte réel | ? | OPEN | O-02 |
-| F-36 | Notes de release libres par version | ? | OPEN | O-10 |
+| F-36 | Notes de release libres par version (Markdown) | v1 | VALIDATED (fait en phase 6) | D-56 |
 | F-37 | Intégration GitHub (commits / PR) | ? | OPEN | O-25 |
 
 ## 2. Parcours utilisateurs
@@ -96,8 +96,8 @@
 
 ### J-07 — Consulter le changelog
 - **Membre** : `/w/$ws/p/$KEY/changelog` : versions released triées par semver + section « Upcoming » (D-14).
-- **Public** (interrupteur actif) : URL publique sans connexion, rendue en SSR et mise en cache (D-15).
-  URL exacte et stratégie de cache : C-05 et C-06.
+- **Public** (interrupteur actif) : `/changelog/$ws/$KEY`, sans connexion, rendue en SSR, versions released seulement,
+  `Cache-Control` court sans purge (D-15, D-56).
 
 ### J-08 — Consulter l'activité
 1. Vue d'ensemble du projet : progression de la version courante, stats, grid du projet (D-16, D-28).

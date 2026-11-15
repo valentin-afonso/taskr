@@ -13,3 +13,31 @@ export const semverSchema = z
 export const createVersionSchema = z.object({ version: semverSchema })
 export const updateVersionSchema = z.object({ versionId: z.uuid(), version: semverSchema })
 export const deleteVersionSchema = z.object({ versionId: z.uuid() })
+
+// Release notes (O-10 → D-56): Markdown (D-19), bounded (D-48).
+export const versionNotesMaxLength = 10_000
+export const versionNotesSchema = z.string().trim().max(versionNotesMaxLength)
+
+export const updateVersionNotesSchema = z.object({
+  versionId: z.uuid(),
+  notes: versionNotesSchema,
+})
+
+export const releasePreviewSchema = z.object({ versionId: z.uuid() })
+
+// D-21: the unfinished tasks go to another planned version (`moveTo`), or to the backlog (null). The notes typed in
+// the release dialog are saved with the release.
+export const releaseVersionSchema = z
+  .object({
+    versionId: z.uuid(),
+    moveTo: z.uuid().nullable(),
+    notes: versionNotesSchema,
+  })
+  .refine((v) => v.moveTo !== v.versionId, {
+    message: 'Choose another version, or the backlog.',
+    path: ['moveTo'],
+  })
+
+export const unreleaseVersionSchema = z.object({ versionId: z.uuid() })
+
+export type ReleaseVersionInput = z.infer<typeof releaseVersionSchema>

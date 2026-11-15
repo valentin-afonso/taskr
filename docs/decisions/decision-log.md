@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-55)
+## Partie A — Décisions validées (D-01 à D-57)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -153,7 +153,7 @@
   autres champs : O-09 / P-31.
 
 ### D-15 — Changelog public via un interrupteur par projet
-- **Statut** : VALIDATED (Q15, option recommandée)
+- **Statut** : VALIDATED (Q15, option recommandée). **Remplacée en partie par : D-56** (URL `/changelog/$ws/$KEY`, TTL de 60 s sans purge, public limité aux versions released).
 - **Alternatives** : ✅ interrupteur « changelog public » (désactivé par défaut), URL accessible sans connexion, rendu
   SSR + Cache-Control **et invalidation à chaque release**, exemple d'URL `/c/$workspace/$project` ; R-15a — toujours privé : REJECTED.
 - **Raisons** : bon showcase SEO et performance.
@@ -617,6 +617,53 @@
 - **Choix d'implémentation sans décision préalable** (PROPOSED, à valider) : listés dans la session (voisins disparus →
   fin de colonne, filtre de statut → une seule colonne affichée, « Move to » → fin de la colonne, etc.).
 
+### D-56 — Phase 6 : URL et cache du changelog public, notes de release, public = versions released
+- **Statut** : VALIDATED (2026-11-15, réponses aux quatre questions de la session [phase 6](../history/2026-11-15-phase-6.md),
+  option recommandée à chaque fois)
+- **Remplace en partie** : D-15 (l'exemple d'URL `/c/…` et la formulation « invalidation à chaque release »). Le reste de
+  D-15 (interrupteur désactivé par défaut, accès sans connexion, SSR + Cache-Control) est inchangé.
+- **Contenu** :
+  - **C-06 → URL publique `/changelog/$workspace/$KEY`** (ex. `/changelog/acme/TSK`) : lisible, le mot « changelog »
+    dans l'URL sert le SEO (raison de D-15). P-06 promue pour cette route. R-56a — `/c/$workspace/$project` : non retenu.
+  - **C-05 + O-17 → TTL court sans purge, sans domaine personnalisé pour l'instant** : **P-16 promue**,
+    `Cache-Control: public, s-maxage=60, stale-while-revalidate=600` sur la page trouvée (pas sur un 404). Un
+    changement est visible en 60 s au plus. Constat présenté avec la question : sur `*.workers.dev`, ni le cache CDN ni
+    le Cache API ne fonctionnent (H-11), donc une invalidation n'aurait rien à invalider ; l'en-tête sert le jour où un
+    domaine est ajouté. R-56b — clé de cache versionnée dans le Cache API : non retenu ; R-56c — pas de cache en v1 :
+    non retenu.
+  - **O-10 → notes de release en Markdown** : colonne `version.notes` (migration `0003_release_notes`), saisies tant
+    que la version est planned et dans la fenêtre de release, **verrouillées** une fois la version released (comme ses
+    tasks, D-45), affichées en tête de la version dans le changelog. R-56d — pas de notes en v1 : non retenu.
+  - **Le changelog public ne montre que les versions released** : pas de section « Upcoming » (pas de feuille de route
+    exposée, contenu stable, cohérent avec le cache). Le changelog privé garde « Upcoming » (D-14). R-56e — public
+    identique au privé : non retenu.
+- **Conséquences** : résout C-05, C-06, O-10, O-17 (pour l'instant), O-26 ; BR-125 à BR-128 ; F-36 devient v1.
+
+### D-57 — Phase 6 : exécution et périmètre
+- **Statut** : VALIDATED (2026-11-15, session [phase 6](../history/2026-11-15-phase-6.md))
+- **Source** : demande explicite du porteur « Implémente la phase 6 », puis réponses aux questions (D-56).
+- **Contenu** :
+  - **Release** (D-14, D-21, BR-045) : fenêtre qui liste les tasks non terminées de la version (200 au plus, avec le
+    total) et propose de les déplacer vers la prochaine version planned (par défaut) ou une autre version planned, ou le
+    backlog ; les notes s'y complètent. Un seul `db.batch` : UPDATE de la version (gardé : encore planned, cible encore
+    planned) puis une CTE qui déplace les tasks et écrit un événement `version_changed` par task, conditionnée par
+    `released_at` = horodatage de cette release. Deux releases simultanées : une seule passe (testé).
+  - **Dé-publication** (BR-044) : la version redevient planned, `released_at` à NULL ; ses notes restent ; les tasks
+    déplacées à la release ne reviennent pas.
+  - **Notes** d'une version planned modifiables depuis la page des versions. Progression « n/m done » par version
+    (BR-181, D-28) sur cette page.
+  - **Changelog privé** `/w/$ws/p/$KEY/changelog` (onglet « Changelog ») : released par semver décroissant, puis
+    « Upcoming » par semver croissant ; titres liés à la page de la task.
+  - **Changelog public** `/changelog/$ws/$KEY` : hors session, 404 si le projet n'existe pas ou garde son changelog
+    privé ; `<title>`, `description` et Open Graph ; ancres `#v1.2.0`. Interrupteur dans les réglages du projet (carte
+    « Public changelog », admins, D-17), avec le lien et un bouton « Copy link ».
+  - Lecture du changelog en **un aller-retour** (`db.batch` en lecture de trois requêtes) ; le changelog public résout
+    le projet par une sous-requête (slug + clé + `changelog_public`) dans chacune.
+  - Composants shadcn `dialog` et `switch`.
+- **Choix d'implémentation sans décision préalable** (PROPOSED, à valider) : listés dans la session (cible par défaut
+  = la plus petite version planned **au-dessus** de celle publiée, sinon le backlog ; notes limitées à 10 000
+  caractères ; versions sans task visible gardées avec « No notable changes » ; etc.).
+
 ---
 
 ## Partie B — Propositions (P-01 à P-32) — statut PROPOSED
@@ -628,7 +675,7 @@
 > **Promotions** : P-01 → D-33 ; P-02 (amendée) → D-33 ; P-17 → D-38 (2026-11-14) ; P-21 remplacée par D-40 (2026-11-14) ;
 > P-12 → D-48, P-31 → D-45, P-30 remplacée en partie par D-44 (2026-11-15) ; P-04 et P-06 promues **en partie** → D-50
 > (2026-11-15) ; P-03 et P-06 promues **en partie** → D-52 (2026-11-15) ; P-04 promue **en entier** → D-54
-> (2026-11-15).
+> (2026-11-15) ; P-16 promue et P-06 promue pour l'URL du changelog public → D-56 (2026-11-15).
 
 | ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
 |---|---|---|---|---|---|
@@ -647,7 +694,7 @@
 | P-13 | Workspace actif déduit de l'URL, pas de `session.activeOrganizationId` | Le plugin `organization` gère une organisation active en session (mentionné en D-02) | Organisation active en session | Plusieurs onglets ou workspaces sans conflit | — |
 | P-14 | Démo : fonction PL/pgSQL `clone_demo_workspace(user_id)` qui copie un workspace modèle en décalant les dates ; modèle généré par `pnpm db:seed-template` | Générer ~3 000 lignes dans le Worker dépasserait le budget CPU (H-01, H-23) | Génération dans le Worker | Un seul aller-retour, le travail est fait par Postgres | — |
 | P-15 | Cron horaire `0 * * * *` ; point d'entrée `src/server.ts` qui exporte `fetch` + `scheduled` | D-03, D-22, invitations | — | — | H-15 |
-| P-16 | Changelog public : `Cache-Control: public, s-maxage=60, stale-while-revalidate=600` **sans purge** | Le Cache API est local à chaque datacenter (H-11) | Purge à la release (texte de D-15) | Simplicité | **Conflit C-05** ; domaine requis (O-17) |
+| P-16 | Changelog public : `Cache-Control: public, s-maxage=60, stale-while-revalidate=600` **sans purge** | Le Cache API est local à chaque datacenter (H-11) | Purge à la release (texte de D-15) | Simplicité | **Conflit C-05** ; domaine requis (O-17). **Promue → D-56** (2026-11-15), sans domaine pour l'instant |
 | P-17 | Format de hash versionné `pbkdf2$<iter>$<salt>$<hash>` ; itérations calibrées par benchmark ; compromis OWASP documenté dans le README | D-11 | — | Pouvoir augmenter les itérations plus tard | C-11, O-23. **Promue → D-38** |
 | P-18 | Sécurité complémentaire : headers (CSP, nosniff, Referrer-Policy, `frame-ancestors 'none'`), liens Markdown en `rel="noopener nofollow"` sans `rehype-raw`, cookies httpOnly / Secure / SameSite=Lax, `trustedOrigins`, Turnstile **aussi sur la connexion** | Objectif « sécurisé » | — | Bonnes pratiques | — |
 | P-19 | Grid : SVG 53 × 7, 5 niveaux (quantiles), accessibilité ; **fenêtre d'un an glissant** | — | Sélecteur d'année façon GitHub | — | O-14 |
@@ -758,3 +805,8 @@
 | R-54b | `pragmatic-drag-and-drop` (Atlassian) | D-54 | Accessibilité clavier à faire soi-même |
 | R-54c | Kanban d'un registre shadcn (Kibo UI, Dice UI) | D-54 | État local, alors que le serveur calcule la position |
 | R-54d | Limites WIP et colonnes repliables en v1 | D-54 | Hors v1 |
+| R-56a | URL publique `/c/$workspace/$project` | D-56 | Moins lisible ; « changelog » dans l'URL aide le SEO |
+| R-56b | Clé de cache versionnée dans le Cache API | D-56 | Plus de code, inerte sans domaine personnalisé |
+| R-56c | Pas de cache du changelog public en v1 | D-56 | Non retenu |
+| R-56d | Pas de notes de release en v1 | D-56 | Non retenu (O-10) |
+| R-56e | Changelog public identique au privé (avec « Upcoming ») | D-56 | Exposerait la feuille de route ; contenu moins stable |

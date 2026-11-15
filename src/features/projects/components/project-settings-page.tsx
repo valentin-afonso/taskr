@@ -1,3 +1,4 @@
+import { PublicChangelogCard } from '#/features/changelog/components/public-changelog-card'
 import { DeleteProjectCard } from '#/features/projects/components/delete-project-card'
 import { ProjectGeneralCard } from '#/features/projects/components/project-general-card'
 import { ProjectMembersCard } from '#/features/projects/components/project-members-card'
@@ -34,6 +35,7 @@ export function ProjectSettingsPage({
   return (
     <div className="flex flex-col gap-6">
       <ProjectGeneralCard projectRef={projectRef} project={project} />
+      <PublicChangelogCard projectRef={projectRef} project={project} />
       <ProjectMembersCard projectRef={projectRef} members={members} />
       <ColumnsCard projectRef={projectRef} statuses={statuses} />
       <TagsCard projectRef={projectRef} tags={tags} />

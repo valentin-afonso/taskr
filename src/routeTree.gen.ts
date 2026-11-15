@@ -18,10 +18,12 @@ import { Route as InviteIdRouteImport } from './routes/invite.$id'
 import { Route as AuthedWIndexRouteImport } from './routes/_authed/w/index'
 import { Route as AuthedWWorkspaceRouteImport } from './routes/_authed/w/$workspace'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ChangelogWorkspaceProjectRouteImport } from './routes/changelog.$workspace.$project'
 import { Route as AuthedWWorkspaceIndexRouteImport } from './routes/_authed/w/$workspace/index'
 import { Route as AuthedWWorkspaceSettingsRouteImport } from './routes/_authed/w/$workspace/settings'
 import { Route as AuthedWWorkspacePProjectRouteImport } from './routes/_authed/w/$workspace/p/$project'
 import { Route as AuthedWWorkspacePProjectIndexRouteImport } from './routes/_authed/w/$workspace/p/$project/index'
+import { Route as AuthedWWorkspacePProjectChangelogRouteImport } from './routes/_authed/w/$workspace/p/$project/changelog'
 import { Route as AuthedWWorkspacePProjectSettingsRouteImport } from './routes/_authed/w/$workspace/p/$project/settings'
 import { Route as AuthedWWorkspacePProjectVersionsRouteImport } from './routes/_authed/w/$workspace/p/$project/versions'
 import { Route as AuthedWWorkspacePProjectTasksIndexRouteImport } from './routes/_authed/w/$workspace/p/$project/tasks/index'
@@ -71,6 +73,12 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChangelogWorkspaceProjectRoute =
+  ChangelogWorkspaceProjectRouteImport.update({
+    id: '/changelog/$workspace/$project',
+    path: '/changelog/$workspace/$project',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthedWWorkspaceIndexRoute = AuthedWWorkspaceIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -92,6 +100,12 @@ const AuthedWWorkspacePProjectIndexRoute =
   AuthedWWorkspacePProjectIndexRouteImport.update({
     id: '/',
     path: '/',
+    getParentRoute: () => AuthedWWorkspacePProjectRoute,
+  } as any)
+const AuthedWWorkspacePProjectChangelogRoute =
+  AuthedWWorkspacePProjectChangelogRouteImport.update({
+    id: '/changelog',
+    path: '/changelog',
     getParentRoute: () => AuthedWWorkspacePProjectRoute,
   } as any)
 const AuthedWWorkspacePProjectSettingsRoute =
@@ -127,10 +141,12 @@ export interface FileRoutesByFullPath {
   '/invite/$id': typeof InviteIdRoute
   '/w/$workspace': typeof AuthedWWorkspaceRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/changelog/$workspace/$project': typeof ChangelogWorkspaceProjectRoute
   '/w/': typeof AuthedWIndexRoute
   '/w/$workspace/settings': typeof AuthedWWorkspaceSettingsRoute
   '/w/$workspace/': typeof AuthedWWorkspaceIndexRoute
   '/w/$workspace/p/$project': typeof AuthedWWorkspacePProjectRouteWithChildren
+  '/w/$workspace/p/$project/changelog': typeof AuthedWWorkspacePProjectChangelogRoute
   '/w/$workspace/p/$project/settings': typeof AuthedWWorkspacePProjectSettingsRoute
   '/w/$workspace/p/$project/versions': typeof AuthedWWorkspacePProjectVersionsRoute
   '/w/$workspace/p/$project/': typeof AuthedWWorkspacePProjectIndexRoute
@@ -144,9 +160,11 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthedOnboardingRoute
   '/invite/$id': typeof InviteIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/changelog/$workspace/$project': typeof ChangelogWorkspaceProjectRoute
   '/w': typeof AuthedWIndexRoute
   '/w/$workspace/settings': typeof AuthedWWorkspaceSettingsRoute
   '/w/$workspace': typeof AuthedWWorkspaceIndexRoute
+  '/w/$workspace/p/$project/changelog': typeof AuthedWWorkspacePProjectChangelogRoute
   '/w/$workspace/p/$project/settings': typeof AuthedWWorkspacePProjectSettingsRoute
   '/w/$workspace/p/$project/versions': typeof AuthedWWorkspacePProjectVersionsRoute
   '/w/$workspace/p/$project': typeof AuthedWWorkspacePProjectIndexRoute
@@ -163,10 +181,12 @@ export interface FileRoutesById {
   '/invite/$id': typeof InviteIdRoute
   '/_authed/w/$workspace': typeof AuthedWWorkspaceRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/changelog/$workspace/$project': typeof ChangelogWorkspaceProjectRoute
   '/_authed/w/': typeof AuthedWIndexRoute
   '/_authed/w/$workspace/settings': typeof AuthedWWorkspaceSettingsRoute
   '/_authed/w/$workspace/': typeof AuthedWWorkspaceIndexRoute
   '/_authed/w/$workspace/p/$project': typeof AuthedWWorkspacePProjectRouteWithChildren
+  '/_authed/w/$workspace/p/$project/changelog': typeof AuthedWWorkspacePProjectChangelogRoute
   '/_authed/w/$workspace/p/$project/settings': typeof AuthedWWorkspacePProjectSettingsRoute
   '/_authed/w/$workspace/p/$project/versions': typeof AuthedWWorkspacePProjectVersionsRoute
   '/_authed/w/$workspace/p/$project/': typeof AuthedWWorkspacePProjectIndexRoute
@@ -183,10 +203,12 @@ export interface FileRouteTypes {
     | '/invite/$id'
     | '/w/$workspace'
     | '/api/auth/$'
+    | '/changelog/$workspace/$project'
     | '/w/'
     | '/w/$workspace/settings'
     | '/w/$workspace/'
     | '/w/$workspace/p/$project'
+    | '/w/$workspace/p/$project/changelog'
     | '/w/$workspace/p/$project/settings'
     | '/w/$workspace/p/$project/versions'
     | '/w/$workspace/p/$project/'
@@ -200,9 +222,11 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/invite/$id'
     | '/api/auth/$'
+    | '/changelog/$workspace/$project'
     | '/w'
     | '/w/$workspace/settings'
     | '/w/$workspace'
+    | '/w/$workspace/p/$project/changelog'
     | '/w/$workspace/p/$project/settings'
     | '/w/$workspace/p/$project/versions'
     | '/w/$workspace/p/$project'
@@ -218,10 +242,12 @@ export interface FileRouteTypes {
     | '/invite/$id'
     | '/_authed/w/$workspace'
     | '/api/auth/$'
+    | '/changelog/$workspace/$project'
     | '/_authed/w/'
     | '/_authed/w/$workspace/settings'
     | '/_authed/w/$workspace/'
     | '/_authed/w/$workspace/p/$project'
+    | '/_authed/w/$workspace/p/$project/changelog'
     | '/_authed/w/$workspace/p/$project/settings'
     | '/_authed/w/$workspace/p/$project/versions'
     | '/_authed/w/$workspace/p/$project/'
@@ -236,6 +262,7 @@ export interface RootRouteChildren {
   SignUpRoute: typeof SignUpRoute
   InviteIdRoute: typeof InviteIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ChangelogWorkspaceProjectRoute: typeof ChangelogWorkspaceProjectRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -303,6 +330,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/changelog/$workspace/$project': {
+      id: '/changelog/$workspace/$project'
+      path: '/changelog/$workspace/$project'
+      fullPath: '/changelog/$workspace/$project'
+      preLoaderRoute: typeof ChangelogWorkspaceProjectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authed/w/$workspace/': {
       id: '/_authed/w/$workspace/'
       path: '/'
@@ -329,6 +363,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/w/$workspace/p/$project/'
       preLoaderRoute: typeof AuthedWWorkspacePProjectIndexRouteImport
+      parentRoute: typeof AuthedWWorkspacePProjectRoute
+    }
+    '/_authed/w/$workspace/p/$project/changelog': {
+      id: '/_authed/w/$workspace/p/$project/changelog'
+      path: '/changelog'
+      fullPath: '/w/$workspace/p/$project/changelog'
+      preLoaderRoute: typeof AuthedWWorkspacePProjectChangelogRouteImport
       parentRoute: typeof AuthedWWorkspacePProjectRoute
     }
     '/_authed/w/$workspace/p/$project/settings': {
@@ -363,6 +404,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedWWorkspacePProjectRouteChildren {
+  AuthedWWorkspacePProjectChangelogRoute: typeof AuthedWWorkspacePProjectChangelogRoute
   AuthedWWorkspacePProjectSettingsRoute: typeof AuthedWWorkspacePProjectSettingsRoute
   AuthedWWorkspacePProjectVersionsRoute: typeof AuthedWWorkspacePProjectVersionsRoute
   AuthedWWorkspacePProjectIndexRoute: typeof AuthedWWorkspacePProjectIndexRoute
@@ -372,6 +414,8 @@ interface AuthedWWorkspacePProjectRouteChildren {
 
 const AuthedWWorkspacePProjectRouteChildren: AuthedWWorkspacePProjectRouteChildren =
   {
+    AuthedWWorkspacePProjectChangelogRoute:
+      AuthedWWorkspacePProjectChangelogRoute,
     AuthedWWorkspacePProjectSettingsRoute:
       AuthedWWorkspacePProjectSettingsRoute,
     AuthedWWorkspacePProjectVersionsRoute:
@@ -425,6 +469,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignUpRoute: SignUpRoute,
   InviteIdRoute: InviteIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ChangelogWorkspaceProjectRoute: ChangelogWorkspaceProjectRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

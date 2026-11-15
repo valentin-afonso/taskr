@@ -46,6 +46,7 @@ export const getProject = createServerFn({ method: 'GET' })
       name,
       description: details?.description ?? '',
       latestRelease: details?.latestRelease ?? null,
+      changelogPublic: details?.changelogPublic ?? false,
       myRole: role,
       canDelete: canDeleteProject(workspaceRole),
     }

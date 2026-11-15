@@ -29,7 +29,7 @@ export function ProjectHeader({
         <h1 className="text-2xl font-semibold">{project.name}</h1>
         {project.latestRelease ? <VersionBadge name={project.latestRelease} /> : null}
       </div>
-      <nav className="flex gap-1 border-b" aria-label="Project">
+      <nav className="flex gap-1 overflow-x-auto border-b" aria-label="Project">
         <Link
           to="/w/$workspace/p/$project"
           params={params}
@@ -43,6 +43,9 @@ export function ProjectHeader({
         </Link>
         <Link to="/w/$workspace/p/$project/versions" params={params} className={tabClass}>
           Versions
+        </Link>
+        <Link to="/w/$workspace/p/$project/changelog" params={params} className={tabClass}>
+          Changelog
         </Link>
         {can(project.myRole, 'project.settings') ? (
           <Link to="/w/$workspace/p/$project/settings" params={params} className={tabClass}>

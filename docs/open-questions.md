@@ -2,7 +2,7 @@
 
 > Statuts : voir [INDEX.md](INDEX.md#statuts-utilisés-partout). **Ne pas supprimer** une entrée résolue :
 > la marquer `RÉSOLUE → D-xx (date)`.
-> Dernière revue : 2026-11-15 (après la phase 5).
+> Dernière revue : 2026-11-15 (après la phase 6).
 
 ## 1. Contradictions et conflits (C-xx)
 
@@ -12,8 +12,8 @@
 | C-02 | Le brief prévoit « date de création et date de fin (optionnelle) » ; D-07 ajoute `start_date` et `completed_at`. | Brief ↔ D-07 | **Résolu par D-07** (extension validée) | — |
 | C-03 | Le brief définit l'activité d'un projet comme « tâche réalisée ou modifiée » ; D-16 compte aussi les tasks créées, déplacées et commentées. | Brief ↔ D-16 | **Résolu par D-16** (option validée qui listait explicitement ces cas) | Liste exacte des événements : O-12 |
 | C-04 | La stack demande **pnpm**, mais le repo est sur **npm** (`package-lock.json`, README). | Brief ↔ repo | **RÉSOLU → D-33 (2026-11-14)** : migration vers pnpm faite en phase 0 | — |
-| C-05 | D-15 dit « Cache-Control et **invalidation à chaque release** » ; le plan propose un **TTL de 60 s sans purge** (P-16), parce que le Cache API est local à chaque datacenter. | D-15 ↔ P-16 | **NON RÉSOLU**, décision du porteur requise | TTL court (P-16), ou purge via l'API Cloudflare (nécessite une zone / un domaine) |
-| C-06 | D-15 donne en exemple l'URL publique `/c/$workspace/$project` ; le plan utilise `/changelog/$ws/$KEY`. | D-15 ↔ P-06 | **NON RÉSOLU** (mineur) | Choisir l'une des deux |
+| C-05 | D-15 dit « Cache-Control et **invalidation à chaque release** » ; le plan propose un **TTL de 60 s sans purge** (P-16), parce que le Cache API est local à chaque datacenter. | D-15 ↔ P-16 | **RÉSOLU → D-56 (2026-11-15)** : TTL court sans purge (P-16), sans domaine pour l'instant | — |
+| C-06 | D-15 donne en exemple l'URL publique `/c/$workspace/$project` ; le plan utilise `/changelog/$ws/$KEY`. | D-15 ↔ P-06 | **RÉSOLU → D-56 (2026-11-15)** : `/changelog/$ws/$KEY` | — |
 | C-07 | D-20 donne en exemple l'URL de task `/w/acme/p/TSK/tasks/42` ; le plan ouvre le détail via `?task=42` en Sheet. | D-20 ↔ P-06 | **RÉSOLU → D-47 (2026-11-15)** : les deux (route canonique + Sheet) | — |
 | C-08 | D-22 promet que « les grids ne changent pas après une suppression », mais une purge à 30 j avec FK en cascade effacerait les événements. | D-22 ↔ purge | Résolution **PROPOSED**, non retenue en phase 2 (D-49) : `task_event.task_id` a une FK en cascade. **À trancher avant la purge (phase 9).** | P-09 (`task_event.task_id` sans FK) |
 | C-09 | Quota Neon : le porteur dit **1 Go** ; Claude se souvient de **0,5 Go par projet** sur le free tier actuel. | Porteur ↔ Claude | **À vérifier** (H-04) | Consulter le dashboard Neon |
@@ -39,7 +39,7 @@
 | O-07 | Peut-on **supprimer une colonne** qui contient des tasks ? Si oui, où vont-elles ? **RÉSOLUE → D-43 (2026-11-15) : oui, après transfert vers une colonne choisie.** | Non discuté ; le plan met `ON DELETE RESTRICT` | BR-106 |
 | O-08 | Que se passe-t-il quand on **supprime une version** ? **RÉSOLUE → D-44 (2026-11-15) : planned seulement, tasks au backlog.** | P-30 propose le retour au backlog | BR-048 |
 | O-09 | Dans une version released, les champs d'une task (titre, description, tags…) restent-ils modifiables ? **RÉSOLUE → D-45 (2026-11-15) : non, tout est verrouillé (commentaires permis).** | D-14 ne vise que l'ajout et la réouverture ; P-31 propose de tout verrouiller | BR-047 |
-| O-10 | Faut-il des **notes de release** en texte libre par version dans le changelog ? | Non discuté | BR-127 |
+| O-10 | Faut-il des **notes de release** en texte libre par version dans le changelog ? **RÉSOLUE → D-56 (2026-11-15) : oui, en Markdown, verrouillées à la release.** | Non discuté | BR-127 |
 | O-11 | Le projet affiche-t-il une « **version actuelle** » ? Le brief dit « pour chaque projet, on peut lui attribuer une version (ex : 1.0.1) ». **RÉSOLUE → D-50 (2026-11-15) : dernière version released, calculée.** | Ambiguïté du brief : D-14 / D-28 parlent de versions multiples et de « version courante = prochaine planned » | BR-030 |
 | O-12 | Quels **événements** comptent exactement dans la grid projet (sub-task modifiée, suppression, restauration) ? | D-16 liste : créées, modifiées, déplacées, commentées, terminées | BR-167 |
 | O-13 | Une task terminée, rouverte puis **terminée de nouveau** un autre jour compte-t-elle deux fois dans la grid user ? | — | BR-168 |
@@ -52,7 +52,7 @@
 ### Stratégie / coût / infrastructure
 | ID | Question | Réf. |
 |---|---|---|
-| O-17 | Prendre un **domaine personnalisé** (payant), nécessaire au cache edge (H-11) et à une URL de showcase propre ? | P-16, C-05 |
+| O-17 | Prendre un **domaine personnalisé** (payant), nécessaire au cache edge (H-11) et à une URL de showcase propre ? **RÉSOLUE POUR L'INSTANT → D-56 (2026-11-15) : pas de domaine** ; l'en-tête de cache du changelog public servira le jour où un domaine est ajouté. | P-16, C-05 |
 | O-18 | Le repo GitHub sera-t-il **public** (CI gratuite, vitrine) ou privé ? **RÉSOLUE → D-34 (2026-11-14) : privé.** | D-32, H-17 |
 | O-19 | **Business model** : confirmer qu'il n'y en a pas (showcase uniquement) ? | strategy.md |
 | O-20 | **Critères de succès** du showcase (Lighthouse, temps de chargement, couverture de tests…) ? | P-23 |
@@ -61,7 +61,7 @@
 | O-23 | Accepter le compromis PBKDF2 (C-11), ou basculer sur Workers Paid si le benchmark l'exige ? **RÉSOLUE → D-38 (2026-11-14) : compromis accepté.** | D-11, P-17 |
 | O-24 | Installer `intent` (et adapter `AGENTS.md` à pnpm), ou retirer la procédure ? Reportée : la phase 0 a été faite sans (D-33). Piste : les « agent skills » gérés par pnpm 12 (`pnpm approve`) pourraient remplacer `intent`. | C-13 |
 | O-25 | Une **intégration GitHub** (liens commits / PR ↔ `TSK-42`) est-elle envisagée, et pour quand ? | C-12 |
-| O-26 | Trancher C-05, C-06 et C-07 (cache du changelog, URL publique, URL de task). C-07 tranchée le 2026-11-15 (D-47). | D-15, D-20, P-06, P-16 |
+| O-26 | Trancher C-05, C-06 et C-07 (cache du changelog, URL publique, URL de task). **RÉSOLUE** : C-07 → D-47, C-05 et C-06 → D-56 (2026-11-15). | D-15, D-20, P-06, P-16 |
 
 ### À trancher avant quelle phase
 | Phase (P-22) | Questions bloquantes |
@@ -72,7 +72,7 @@
 | 3 — Projets | ✅ Faite le 2026-11-15 (D-51). O-11 → D-50. Nouvelle proposition à valider : P-32. |
 | 4 — Tasks | ✅ Faite le 2026-11-15 (D-53). O-16, O-27, O-28 → D-52 ; P-03 et P-06 promues en partie (D-52). |
 | 5 — Kanban | ✅ Faite le 2026-11-15 (D-55). P-04 promue en entier, O-21 résolue pour le board (D-54). |
-| 6 — Release / changelog | O-10, C-05, C-06, O-17 |
+| 6 — Release / changelog | ✅ Faite le 2026-11-15 (D-57). O-10, C-05, C-06, O-17 → D-56 ; P-16 promue. |
 | 7 — Grids / stats | O-12, O-13, O-14, O-15 |
 | 9 — Démo | O-02, C-10 (mesure du stockage : H-06), **C-08** (FK de `task_event.task_id` avant la purge à 30 j) |
 | 10 — Finitions | O-20, O-21, O-22 |
@@ -99,7 +99,7 @@
 | H-13 | Turnstile gratuit ; plugin captcha de Better-auth compatible Turnstile | D-30 | Doc Better-auth / Cloudflare. **Vérifié en partie (2026-11-14)** : le plugin `captcha` gère `cloudflare-turnstile` (testé en local avec les clés de test). Gratuité non vérifiée. **2026-11-15** : une inscription par l'API locale avec le jeton factice `XXXX.DUMMY.TOKEN.XXXX` a répondu « Captcha verification failed » ; à revérifier (quelles clés sont dans `.env.local` ?). |
 | H-14 | Les plugins `organization` et `anonymous` couvrent les besoins (invitation avec callback sans effet, lien affiché) | D-02, D-03, D-10 | Doc Better-auth. **`organization` vérifié (2026-11-14)** : callback sans effet + lien affiché fonctionnent, mais l'invitation est liée à un email (C-16). `anonymous` : phase 9. |
 | H-15 | Cron Triggers gratuits ; TanStack Start permet un point d'entrée exportant `scheduled` | P-15 | Doc TanStack Start / Cloudflare |
-| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run`. Mesure de la phase 0 (`vite build`) : chunk serveur `router` ≈ 296 Ko gzip, `worker-entry` ≈ 167 Ko gzip ; des dialectes SQLite de Better-auth / Kysely sont embarqués (à revoir en phase 1). Mesure de la phase 1 (`wrangler deploy --dry-run`, 2026-11-14) : **714 Kio gzip** (3,3 Mio non compressé). Phase 3 : 790 Kio ; phase 4 : **987 Kio gzip** (4,4 Mio non compressé ; TanStack Query / Table, `react-markdown`) ; phase 5 : **1 017 Kio gzip** (4,6 Mio ; dnd-kit). |
+| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run`. Mesure de la phase 0 (`vite build`) : chunk serveur `router` ≈ 296 Ko gzip, `worker-entry` ≈ 167 Ko gzip ; des dialectes SQLite de Better-auth / Kysely sont embarqués (à revoir en phase 1). Mesure de la phase 1 (`wrangler deploy --dry-run`, 2026-11-14) : **714 Kio gzip** (3,3 Mio non compressé). Phase 3 : 790 Kio ; phase 4 : **987 Kio gzip** (4,4 Mio non compressé ; TanStack Query / Table, `react-markdown`) ; phase 5 : **1 017 Kio gzip** (4,6 Mio ; dnd-kit) ; phase 6 : **1 034 Kio gzip** (4,6 Mio ; dialog, switch). |
 | H-17 | GitHub Actions gratuit sur un repo public ; previews Cloudflare gratuites. Repo **privé** (D-34) : quota gratuit supposé ≈ 2 000 min/mois. | D-32, D-34 | Doc GitHub / Cloudflare |
 | H-18 | R2 : 10 Go gratuits | Pièces jointes (hors v1) | Doc Cloudflare |
 | H-19 | Drizzle supporte les CTE modifiantes (`$with` + update) | P-11 | Doc Drizzle (sinon `sql` brut) |
@@ -110,14 +110,14 @@
 
 ## 4. Ce qui attend la validation du porteur (synthèse)
 
-1. **Conflits non résolus** : C-05 (cache), C-06 (URL du changelog public), C-08 (purge et grids, avant la phase 9), C-16 (invitations liées à un email).
+1. **Conflits non résolus** : C-08 (purge et grids, avant la phase 9), C-16 (invitations liées à un email). C-05 et C-06 tranchées le 2026-11-15 (D-56).
 2. **Propositions P-01 à P-31** : approuvées globalement, mais non validées une à une. Les plus structurantes à confirmer :
    P-05 (Gantt maison), P-06 (routes), P-07 (uuid v7), P-09 (`task_event` sans FK), P-14 (clonage SQL de la démo),
-   P-16 (cache), P-26 (liste des types), P-28 (contraintes ; seul le format de la clé est appliqué, en Zod, D-51),
+   P-26 (liste des types), P-28 (contraintes ; seul le format de la clé est appliqué, en Zod, D-51),
    **P-32** (transfert et catégorie des colonnes, implémentée en phase 3), et les choix de la phase 4 listés dans
    [history/2026-11-15-phase-4.md](history/2026-11-15-phase-4.md). Tranchées le 2026-11-15 : P-12 (D-48),
-   P-30 (D-44), P-31 (D-45), P-04 et P-06 en partie (D-50), P-03 et P-06 en partie (D-52), P-04 en entier (D-54).
-   Choix de la phase 5 à valider : [history/2026-11-15-phase-5.md](history/2026-11-15-phase-5.md).
-3. **Questions de règles métier** encore ouvertes : O-02, O-10, O-12 à O-15.
-4. **Questions de stratégie** O-17 à O-25.
+   P-30 (D-44), P-31 (D-45), P-04 et P-06 en partie (D-50), P-03 et P-06 en partie (D-52), P-04 en entier (D-54), P-16 (D-56).
+   Choix des phases 5 et 6 à valider : [history/2026-11-15-phase-5.md](history/2026-11-15-phase-5.md), [history/2026-11-15-phase-6.md](history/2026-11-15-phase-6.md).
+3. **Questions de règles métier** encore ouvertes : O-02, O-12 à O-15 (O-10 tranchée, D-56).
+4. **Questions de stratégie** O-18 à O-25 (O-17 tranchée pour l'instant, D-56).
 5. **Hypothèses** H-01 à H-23 (vérification factuelle, pas une décision).

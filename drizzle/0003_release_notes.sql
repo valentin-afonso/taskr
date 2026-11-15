@@ -1,0 +1,1 @@
+ALTER TABLE "version" ADD COLUMN "notes" text DEFAULT '' NOT NULL;

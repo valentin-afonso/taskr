@@ -158,6 +158,21 @@ functions, garde des écritures). Bundle du Worker : 987 Kio gzip (contre 790 Ki
 Constats : voir [../history/2026-11-15-phase-5.md](../history/2026-11-15-phase-5.md). Bundle du Worker : 1 017 Kio gzip
 (contre 987 Kio en phase 4).
 
+## 2 nonies. État du repo après la phase 6 (2026-11-15, D-56, D-57)
+
+| Changement | Fichier(s) |
+|---|---|
+| Colonne `version.notes` (Markdown, D-56) ; migration appliquée sur la branche `dev` | `src/server/db/schema/project.ts`, `drizzle/0003_release_notes.sql` |
+| Release (`db.batch` : UPDATE gardé de la version + CTE qui déplace les tasks non terminées et écrit `version_changed`), aperçu de release, dé-publication, notes ; `findVersions` compte aussi les tasks terminées | `src/features/versions/server/versions.ts` (+ `release.int.test.ts`) |
+| Server functions `getReleasePreview`, `releaseVersion`, `unreleaseVersion`, `updateVersionNotes` ; règles `releaseTargets`, `defaultReleaseTarget` ; schémas de release et de notes | `src/features/versions/version.{functions,rules,schemas}.ts` (+ tests) |
+| UI des versions : fenêtre de release (tasks non terminées, cible, notes), « Unrelease », éditeur de notes, progression « n/m done » | `src/features/versions/components/{versions-page,release-dialog,version-notes-form}.tsx` |
+| Nouveau domaine `changelog/` : règles pures (`buildChangelog`, mapping D-13, URL publique, `Cache-Control`), lecture en un `db.batch`, `getChangelog`, `getPublicChangelog` (sans session, 404 sinon), `setChangelogPublic` | `src/features/changelog/**` (+ tests unitaires et d'intégration) |
+| Pages : changelog privé (onglet « Changelog »), changelog public (SSR, `headers` de la route, meta SEO / Open Graph), carte « Public changelog » dans les réglages ; `getProject` renvoie `changelogPublic` | `src/routes/_authed/w/$workspace/p/$project/changelog.tsx`, `src/routes/changelog.$workspace.$project.tsx`, `src/features/projects/**` |
+| shadcn `dialog`, `switch` | `src/components/ui/{dialog,switch}.tsx` |
+
+Constats : voir [../history/2026-11-15-phase-6.md](../history/2026-11-15-phase-6.md). Bundle du Worker : 1 034 Kio gzip
+(contre 1 017 Kio en phase 5).
+
 ## 3. Runtime Cloudflare : contraintes et hypothèses
 
 | Sujet | Contenu | Statut |
@@ -222,7 +237,7 @@ Constats : voir [../history/2026-11-15-phase-5.md](../history/2026-11-15-phase-5
 | Création de task | Une CTE : `UPDATE project SET task_seq = task_seq + 1 RETURNING` → `INSERT task` → `INSERT task_event`. Le compteur atomique `UPDATE … RETURNING` est **VALIDATED** (D-20) ; la CTE est P-11. **Fait** (phase 4, D-53) : `db.batch` [UPDATE `task_seq` ; INSERT task avec `number` = sous-requête ; tags ; événements]. |
 | Mise à jour de task | Calcul du diff → batch [update task, insert des événements]. Refus de **toute** modification si la task appartient à une version released ; commentaires permis (D-45). **Fait** (phase 4) : l'UPDATE porte la garde `editableTask` (task vivante, version non released) ; les autres écritures du lot (tags, événements) sont conditionnées par `updated_at = <horodatage de cette écriture>`, donc ne s'appliquent que si l'UPDATE a eu lieu. |
 | `moveTask({taskId, statusId, beforeId, afterId})` | Le serveur relit les positions des voisins et génère la clé fractionnaire (`generateKeyBetween`). Passage en done → `completed_at` + événement `completed` avec `credited_user_id = assignee_id` (crédit **VALIDATED** D-08). Sortie de done → `completed_at = NULL` + `reopened`. (P-04) **VALIDATED** (D-54). **Fait** (phase 5, D-55) : entrée `{ taskId, statusId, previousId, nextId }` ; voisins disparus ou hors de la colonne → fin de colonne ; les deux à null → fin de colonne ; `db.batch` [UPDATE gardé par `editableTask` ; événements conditionnés par `updated_at`] ; sortie de done sans `reopened` (P-08 a minima). |
-| `releaseVersion` (admin) | Batch atomique : déplace les tasks non terminées (version cible ou backlog), passe la version en released, écrit les événements. **VALIDATED** (D-21). |
+| `releaseVersion` (admin) | Batch atomique : déplace les tasks non terminées (version cible ou backlog), passe la version en released, écrit les événements. **VALIDATED** (D-21). **Fait** (phase 6, D-57) : `db.batch` [UPDATE de la version gardé (encore planned, cible encore planned) ; CTE `update task … returning` → `insert task_event` conditionnée par `released_at` = horodatage de la release]. Deux releases simultanées : une seule passe. |
 | Grids | Agrégation SQL sur `task_event` (data-model.md §3). **VALIDATED** (D-16, D-12, D-23). |
 | Statistiques | Agrégats `COUNT … FILTER`, une requête par bloc. **VALIDATED** (D-28). |
 
@@ -247,9 +262,9 @@ Constats : voir [../history/2026-11-15-phase-5.md](../history/2026-11-15-phase-5
 | Anti-abus : Turnstile, plafond de sandboxes, rate limit | VALIDATED | D-30 |
 
 ### 6.7 Changelog public : cache
-- SSR + mise en cache : **VALIDATED** (D-15). Formulation de D-15 : « Cache-Control et invalidation à chaque release ».
-- Le plan propose `Cache-Control: public, s-maxage=60, stale-while-revalidate=600` **sans purge**, parce que le Cache API est local à chaque datacenter (H-11). **PROPOSED** (P-16). **Conflit non résolu : C-05.**
-- Un cache edge effectif nécessiterait un domaine personnalisé (H-11, O-17).
+- SSR + mise en cache : **VALIDATED** (D-15). Formulation de D-15 : « Cache-Control et invalidation à chaque release », remplacée en partie par D-56.
+- `Cache-Control: public, s-maxage=60, stale-while-revalidate=600` **sans purge** (P-16), seulement sur une page trouvée (pas sur le 404), via l'option `headers` de la route. **VALIDATED** (D-56, résout C-05). **Fait** (phase 6). La page ne dépend pas du visiteur (pas de session lue, pas de `Set-Cookie`), donc un cache partagé peut la garder.
+- Un cache edge effectif nécessiterait un domaine personnalisé (H-11) : pas de domaine pour l'instant (O-17 → D-56).
 
 ## 7. Front-end
 
@@ -272,7 +287,8 @@ Faites en phase 4 : `/w/$ws/p/$KEY/tasks?view=list&status=&type=&tag=&assignee=&
 Zod, valeurs invalides retirées de l'URL) et `/w/$ws/p/$KEY/tasks/$number`. Faite en phase 5 : `?view=kanban` (D-55 ;
 sans `view`, la liste).
 Faites en phase 3 : `/w/$ws` (projets), `/w/$ws/p/$KEY` (vue d'ensemble), `/w/$ws/p/$KEY/versions`,
-`/w/$ws/p/$KEY/settings` (général, membres, colonnes, tags, suppression). Le layout du projet n'existe pas encore
+`/w/$ws/p/$KEY/settings` (général, changelog public, membres, colonnes, tags, suppression). Faites en phase 6 :
+`/w/$ws/p/$KEY/changelog` et `/changelog/$ws/$KEY` (D-56). Le layout du projet n'existe pas encore
 sous la forme `_app` ci-dessous : les pages restent sous `_authed/w/$workspace`.
 ```
 /                         landing (Try demo, sign in / sign up)
@@ -284,7 +300,7 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
   /w/$ws/p/$KEY/tasks?view=kanban|list|gantt&status=&type=&tag=&assignee=&version=&task=42
   /w/$ws/p/$KEY/versions  /changelog  /settings (général, membres, tags, colonnes)
   /u/$userId              profil + grid
-/changelog/$ws/$KEY       changelog public            ← conflit C-06 (D-15 citait /c/$workspace/$project)
+/changelog/$ws/$KEY       changelog public            (D-56, résout C-06 ; fait en phase 6)
 ```
 - Une seule route `/tasks` : la vue est un paramètre de recherche, les filtres validés par Zod (`validateSearch`) sont partagés entre les vues.
 - Détail de task : Sheet via `?task=42` (board monté) **et** route canonique `/w/$ws/p/$KEY/tasks/$number` (VALIDATED D-47, résout C-07).
@@ -378,7 +394,11 @@ src/
                               server/statuses.ts, components/columns-card
     tags/                     tags du projet (phase 3) : tag.{schemas,functions}.ts, server/tags.ts, components/tags-card
     versions/                 versions (phase 3 ; release en phase 6) : version.{rules,schemas,functions}.ts,
-                              server/versions.ts, components/versions-page
+                              server/versions.ts (+ release.int.test.ts), components/ (versions-page,
+                              release-dialog, version-notes-form)
+    changelog/                changelog privé et public (phase 6) : changelog.{rules,schemas,functions}.ts,
+                              server/changelog.ts, components/ (changelog-page, changelog-versions,
+                              public-changelog-page, public-changelog-card)
     tasks/                    tasks (phase 4) : task.{rules,schemas,functions,queries}.ts, subtask.functions.ts,
                               comment.functions.ts, server/{tasks,subtasks,comments,task-guards}.ts,
                               components/ (tasks-page, task-table, task-filters, create-task-form, task-detail,
@@ -386,7 +406,7 @@ src/
                               task-page, task-badges) ; kanban (phase 5) : kanban.rules.ts (+ test),
                               components/kanban/ (kanban-board, kanban-column, kanban-card, use-move-task)
     landing/components/       landing-page (le bouton démo y arrivera en phase 9)
-    (phases suivantes)        tasks/ changelog/ activity/ demo/ … même gabarit
+    (phases suivantes)        activity/ demo/ … même gabarit
   server/                     infrastructure serveur transverse, sans logique métier
     db/                       client.ts (neon-http), schema/{index,auth,columns,project,task,activity}.ts,
                               fixtures.ts (données des tests d'intégration), errors.ts (codes Postgres)
@@ -464,7 +484,7 @@ server            →  jamais features
 3. Projets : CRUD, membres, colonnes par défaut, tags, versions. ✅ **Faite le 2026-11-15** (D-50, D-51, §2 sexies).
 4. Tasks : création, détail (Sheet), sub-tasks, commentaires, événements, vue liste. ✅ **Faite le 2026-11-15** (D-52, D-53, §2 septies).
 5. Kanban. ✅ **Faite le 2026-11-15** (D-54, D-55, §2 octies).
-6. Release + changelog privé et public.
+6. Release + changelog privé et public. ✅ **Faite le 2026-11-15** (D-56, D-57, §2 nonies).
 7. Grids + vue d'ensemble du projet + profil.
 8. Gantt.
 9. Sandbox démo (modèle, fonction de clonage, cron, plafond).

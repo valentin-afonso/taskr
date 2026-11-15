@@ -22,6 +22,13 @@
       "when": 1794742621667,
       "tag": "0002_access_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794760601743,
+      "tag": "0003_release_notes",
+      "breakpoints": true
     }
   ]
 }

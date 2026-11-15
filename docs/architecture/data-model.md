@@ -21,6 +21,10 @@
 > **Phase 5 (2026-11-15, D-55)** : **aucune migration**. Le board lit les cartes avec `row_number()` / `count(*) over
 > (partition by status_id order by position, number)`, servi par `task_board_idx` ; `task.position` est calculée par le
 > serveur entre les voisins (D-54).
+> **Phase 6 (2026-11-15, D-56, D-57)** : migration `drizzle/0003_release_notes.sql`, `version.notes text NOT NULL DEFAULT ''`
+> (notes de release, D-56). La release déplace les tasks non terminées et écrit leurs événements `version_changed` dans
+> une CTE (`with moved as (update task … returning id) insert into task_event … from moved`), dans le même `db.batch`
+> que l'UPDATE de la version.
 
 ## 1. Conventions — PROPOSED (P-07)
 - IDs du domaine : `uuid`, générés en **v7** côté application (index ordonnés dans le temps).
@@ -80,7 +84,8 @@ Suppression d'une colonne qui contient des tasks : transfert d'abord (D-43), RES
 | name | text, semver validé par Zod | VALIDATED D-14. **Fait** : colonne **générée** `major.minor.patch` (D-46). |
 | major, minor, patch | int ; **unique (project_id, major, minor, patch)** ; index de tri décroissant | VALIDATED (tri D-14) / PROPOSED (unicité, index) |
 | status | enum `planned` / `released` | VALIDATED D-14 |
-| released_at | timestamptz null | VALIDATED D-14 |
+| released_at | timestamptz null ; remis à NULL par la dé-publication (BR-044) | VALIDATED D-14 |
+| notes | text NOT NULL DEFAULT '' : notes de release en Markdown, ≤ 10 000 caractères (Zod), verrouillées avec la version released | VALIDATED D-56. **Fait** (phase 6). |
 | target_date | date null (jalon du Gantt pour les versions planned) | PROPOSED P-27. **Pas encore créée** (phase 8). |
 Pas de pre-release (`-beta.1`) en v1 : VALIDATED D-46. Seule une version planned peut être supprimée (D-44).
 
@@ -179,7 +184,10 @@ Comptage double si une task est rouverte puis terminée un autre jour : OPEN O-1
 ### 3.3 Changelog — VALIDATED (D-13, D-14)
 Versions du projet ; pour chaque version : tasks avec `deleted_at IS NULL`, statut de catégorie `done` et
 `type IN ('feat','fix','perf')`, regroupées par type (Features / Bug fixes / Performance). Versions released triées
-par (major, minor, patch) décroissants ; versions planned dans « Upcoming ».
+par (major, minor, patch) décroissants ; versions planned dans « Upcoming » (croissantes : la prochaine en tête).
+**Fait** (phase 6) : un `db.batch` en lecture de trois requêtes (projet, versions, tasks terminées visibles) ; le
+regroupement est fait en TypeScript (`buildChangelog`). Le changelog **public** (D-56) se limite aux versions released
+et résout le projet par une sous-requête (`organization.slug`, `project.key`, `changelog_public = true`).
 
 ### 3.4 Statistiques — VALIDATED (D-28)
 - Progression de version : `COUNT(*) FILTER (WHERE category = 'done') / COUNT(*)` par version.

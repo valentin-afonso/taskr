@@ -117,9 +117,10 @@
 | BR-122 | **Mapping fixe**, identique pour tous les projets : `feat` → « Features », `fix` → « Bug fixes », `perf` → « Performance ». Les autres types sont masqués. | VALIDATED | D-13 |
 | BR-123 | Affichage : versions **released** (triées par semver), puis une section « Upcoming » pour les versions planned. | VALIDATED | D-14 |
 | BR-124 | Changelog **public** optionnel (interrupteur par projet, désactivé par défaut), accessible sans connexion. | VALIDATED | D-15 |
-| BR-125 | URL publique : `/c/$workspace/$project` (exemple donné dans la question validée) ou `/changelog/$ws/$KEY` (plan) ? | OPEN | C-06 |
-| BR-126 | Fraîcheur du changelog public : invalidation à chaque release (formulation de D-15) ou TTL de 60 s (plan) ? | OPEN | C-05 |
-| BR-127 | Notes de release libres par version ? | OPEN | O-10 |
+| BR-125 | URL publique : `/changelog/$ws/$KEY` (ex. `/changelog/acme/TSK`). 404 si le projet n'existe pas ou garde son changelog privé. | VALIDATED | D-56 (C-06) |
+| BR-126 | Fraîcheur du changelog public : `Cache-Control: public, s-maxage=60, stale-while-revalidate=600`, sans purge ; un changement est visible en 60 s au plus. Effectif en cache partagé seulement avec un domaine personnalisé (H-11). | VALIDATED | D-56 (C-05, P-16) |
+| BR-127 | Notes de release en Markdown par version, affichées en tête de la version ; modifiables tant que la version est planned (et dans la fenêtre de release), verrouillées une fois released. | VALIDATED | D-56 (O-10) |
+| BR-128 | Le changelog **public** ne montre que les versions **released** (pas de section « Upcoming ») ; le changelog privé garde « Upcoming ». | VALIDATED | D-56 |
 
 ## 7. Vues
 
@@ -154,7 +155,7 @@
 | ID | Règle | Statut | Réf. |
 |---|---|---|---|
 | BR-180 | La barre de progression principale suit la **version courante** = la **prochaine version planned** (terminées / total). | VALIDATED | D-28 |
-| BR-181 | Chaque version a sa propre barre dans la liste des versions. | VALIDATED | D-28 |
+| BR-181 | Chaque version a sa propre barre dans la liste des versions. Fait en phase 6 (page des versions : « n/m done »). | VALIDATED | D-28 |
 | BR-182 | Statistiques : répartition par statut et par type, tasks **en retard** (`due_date` passée et pas done), **vélocité** (tasks terminées par semaine sur 12 semaines). | VALIDATED | D-28 |
 | BR-183 | Calcul en SQL agrégé, une requête par bloc. | VALIDATED (texte de l'option D-28) | D-28 |
 

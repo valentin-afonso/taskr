@@ -43,3 +43,23 @@ export function suggestNextVersion(versions: Semver[]): string {
   if (!highest) return '0.1.0'
   return formatSemver({ major: highest.major, minor: highest.minor + 1, patch: 0 })
 }
+
+// Where the unfinished tasks of a version can go at its release (D-21, BR-045): another planned version, or the
+// backlog (null). Lowest first, so the list reads in release order.
+export function releaseTargets<T extends VersionLike & { id: string }>(
+  versions: T[],
+  releasingId: string,
+): T[] {
+  return sortVersionsDesc(
+    versions.filter((v) => v.status === 'planned' && v.id !== releasingId),
+  ).reverse()
+}
+
+// Default target (D-21: "the next planned version"): the lowest planned version above the one being released. A
+// planned version below it is not "next", so without a higher one the default is the backlog (null).
+export function defaultReleaseTarget<T extends VersionLike & { id: string }>(
+  versions: T[],
+  releasing: Semver & { id: string },
+): T | null {
+  return releaseTargets(versions, releasing.id).find((v) => compareSemver(v, releasing) > 0) ?? null
+}

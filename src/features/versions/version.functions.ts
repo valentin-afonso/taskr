@@ -6,15 +6,23 @@ import {
   addVersion,
   dropVersion,
   editVersion,
+  editVersionNotes,
+  findReleasePreview,
   findVersions,
+  releaseVersion as release,
+  unreleaseVersion as unrelease,
 } from '#/features/versions/server/versions'
 import {
   createVersionSchema,
   deleteVersionSchema,
+  releasePreviewSchema,
+  releaseVersionSchema,
+  unreleaseVersionSchema,
+  updateVersionNotesSchema,
   updateVersionSchema,
 } from '#/features/versions/version.schemas'
 
-// Every project member sees the versions; only admins manage them (D-17, BR-051).
+// Every project member sees the versions; only admins manage them, release included (D-17, BR-051).
 export const listVersions = createServerFn({ method: 'GET' })
   .middleware([projectMiddleware])
   .handler(({ context }) => findVersions(context.project))
@@ -37,10 +45,45 @@ export const updateVersion = createServerFn({ method: 'POST' })
     return editVersion(context.project, data.versionId, data.version)
   })
 
+export const updateVersionNotes = createServerFn({ method: 'POST' })
+  .middleware([projectMiddleware])
+  .validator(updateVersionNotesSchema)
+  .handler(({ context, data }) => {
+    assertCan(context.project.role, 'version.manage')
+    return editVersionNotes(context.project, data.versionId, data.notes)
+  })
+
 export const deleteVersion = createServerFn({ method: 'POST' })
   .middleware([projectMiddleware])
   .validator(deleteVersionSchema)
   .handler(({ context, data }) => {
     assertCan(context.project.role, 'version.manage')
     return dropVersion(context.project, data.versionId)
+  })
+
+// Unfinished tasks listed by the release dialog (D-21). Admin only, like the release itself.
+export const getReleasePreview = createServerFn({ method: 'GET' })
+  .middleware([projectMiddleware])
+  .validator(releasePreviewSchema)
+  .handler(({ context, data }) => {
+    assertCan(context.project.role, 'version.manage')
+    return findReleasePreview(context.project, data.versionId)
+  })
+
+export type ReleasePreview = Extract<Awaited<ReturnType<typeof getReleasePreview>>, { ok: true }>
+
+export const releaseVersion = createServerFn({ method: 'POST' })
+  .middleware([projectMiddleware])
+  .validator(releaseVersionSchema)
+  .handler(({ context, data }) => {
+    assertCan(context.project.role, 'version.manage')
+    return release(context.project, data)
+  })
+
+export const unreleaseVersion = createServerFn({ method: 'POST' })
+  .middleware([projectMiddleware])
+  .validator(unreleaseVersionSchema)
+  .handler(({ context, data }) => {
+    assertCan(context.project.role, 'version.manage')
+    return unrelease(context.project, data.versionId)
   })

@@ -1,15 +1,21 @@
+import { Link } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 
+import { DateTime } from '#/components/date-time'
 import { FormError } from '#/components/form-error'
+import { Markdown } from '#/components/markdown'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { can, type ProjectRole } from '#/features/projects/project.rules'
 import type { ProjectRef } from '#/features/projects/project.schemas'
+import { ReleaseDialog } from '#/features/versions/components/release-dialog'
+import { VersionNotesForm } from '#/features/versions/components/version-notes-form'
 import {
   createVersion,
   deleteVersion,
+  unreleaseVersion,
   updateVersion,
   type VersionRow,
 } from '#/features/versions/version.functions'
@@ -17,10 +23,10 @@ import { suggestNextVersion } from '#/features/versions/version.rules'
 import { semverSchema } from '#/features/versions/version.schemas'
 import { useAction } from '#/lib/use-action'
 
-type Mode = { id: string; kind: 'edit' | 'delete' } | null
+type Mode = { id: string; kind: 'edit' | 'delete' | 'notes' | 'unrelease' } | null
 
-// Versions of the project, highest first (D-14). Admins create, renumber and delete planned versions (D-44,
-// BR-051); a released version is locked. Release and unrelease come with the changelog.
+// Versions of the project, highest first (D-14). Admins create, renumber, annotate and delete planned versions
+// (D-44, D-56, BR-051), release them (D-21) and unrelease them (BR-044). A released version is locked.
 export function VersionsPage({
   projectRef,
   myRole,
@@ -33,6 +39,9 @@ export function VersionsPage({
   const canManage = can(myRole, 'version.manage')
   const { run, pending, error } = useAction()
   const [mode, setMode] = useState<Mode>(null)
+  const [releasing, setReleasing] = useState<VersionRow | null>(null)
+  const isMode = (v: VersionRow, kind: NonNullable<Mode>['kind']) =>
+    mode?.id === v.id && mode.kind === kind
 
   return (
     <div className="flex flex-col gap-6">
@@ -41,7 +50,16 @@ export function VersionsPage({
         <CardHeader>
           <CardTitle>Versions</CardTitle>
           <CardDescription>
-            Tasks without a version stay in the backlog. A released version is locked.
+            Tasks without a version stay in the backlog. A released version is locked, and its done
+            tasks appear in the{' '}
+            <Link
+              to="/w/$workspace/p/$project/changelog"
+              params={projectRef}
+              className="underline underline-offset-2 hover:text-foreground"
+            >
+              changelog
+            </Link>
+            .
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -49,7 +67,7 @@ export function VersionsPage({
             <ul className="divide-y">
               {versions.map((v) => (
                 <li key={v.id} className="py-3">
-                  {mode?.id === v.id && mode.kind === 'edit' ? (
+                  {isMode(v, 'edit') ? (
                     <EditVersionForm
                       projectRef={projectRef}
                       version={v}
@@ -59,32 +77,43 @@ export function VersionsPage({
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="font-mono font-medium">{v.name}</span>
                       <StatusBadge version={v} />
-                      <span className="text-sm text-muted-foreground">
-                        {v.taskCount} task{v.taskCount === 1 ? '' : 's'}
-                      </span>
-                      {canManage && v.status === 'planned' ? (
-                        <div className="ml-auto flex gap-1">
-                          {mode?.id === v.id && mode.kind === 'delete' ? (
+                      <VersionProgress done={v.doneCount} total={v.taskCount} />
+                      {canManage ? (
+                        <div className="ml-auto flex flex-wrap gap-1">
+                          {isMode(v, 'delete') || isMode(v, 'unrelease') ? (
                             <>
                               <Button
-                                variant="destructive"
+                                variant={isMode(v, 'delete') ? 'destructive' : 'default'}
                                 size="sm"
                                 disabled={pending}
                                 onClick={async () => {
+                                  const data = { ...projectRef, versionId: v.id }
                                   await run(() =>
-                                    deleteVersion({ data: { ...projectRef, versionId: v.id } }),
+                                    isMode(v, 'delete')
+                                      ? deleteVersion({ data })
+                                      : unreleaseVersion({ data }),
                                   )
                                   setMode(null)
                                 }}
                               >
-                                Delete
+                                {isMode(v, 'delete') ? 'Delete' : 'Unrelease'}
                               </Button>
                               <Button variant="ghost" size="sm" onClick={() => setMode(null)}>
                                 Cancel
                               </Button>
                             </>
-                          ) : (
+                          ) : v.status === 'planned' ? (
                             <>
+                              <Button size="sm" onClick={() => setReleasing(v)}>
+                                Release
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setMode({ id: v.id, kind: 'notes' })}
+                              >
+                                Notes
+                              </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -100,16 +129,39 @@ export function VersionsPage({
                                 Delete
                               </Button>
                             </>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setMode({ id: v.id, kind: 'unrelease' })}
+                            >
+                              Unrelease
+                            </Button>
                           )}
                         </div>
                       ) : null}
                     </div>
                   )}
-                  {mode?.id === v.id && mode.kind === 'delete' && v.taskCount > 0 ? (
+                  {isMode(v, 'delete') && v.taskCount > 0 ? (
                     <p className="mt-2 text-sm text-muted-foreground">
                       Its {v.taskCount} task{v.taskCount === 1 ? '' : 's'} will go back to the
                       backlog.
                     </p>
+                  ) : null}
+                  {isMode(v, 'unrelease') ? (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      The version becomes planned again: its tasks and notes can change, and it
+                      leaves the public changelog until it is released again.
+                    </p>
+                  ) : null}
+                  {isMode(v, 'notes') ? (
+                    <VersionNotesForm
+                      projectRef={projectRef}
+                      version={v}
+                      onDone={() => setMode(null)}
+                    />
+                  ) : v.notes ? (
+                    <Markdown className="mt-2 text-muted-foreground">{v.notes}</Markdown>
                   ) : null}
                 </li>
               ))}
@@ -120,6 +172,17 @@ export function VersionsPage({
           <FormError message={error} />
         </CardContent>
       </Card>
+      {releasing ? (
+        <ReleaseDialog
+          projectRef={projectRef}
+          version={releasing}
+          versions={versions}
+          open
+          onOpenChange={(open) => {
+            if (!open) setReleasing(null)
+          }}
+        />
+      ) : null}
     </div>
   )
 }
@@ -129,12 +192,40 @@ function StatusBadge({ version }: { version: VersionRow }) {
     return (
       <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800 dark:bg-green-950 dark:text-green-300">
         Released
-        {version.releasedAt ? ` · ${new Date(version.releasedAt).toLocaleDateString()}` : null}
+        {version.releasedAt ? (
+          <>
+            {' · '}
+            <DateTime value={version.releasedAt} dateOnly />
+          </>
+        ) : null}
       </span>
     )
   }
   return (
     <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">Planned</span>
+  )
+}
+
+// Progress of the version (D-28, BR-181): done tasks out of its live tasks.
+function VersionProgress({ done, total }: { done: number; total: number }) {
+  if (total === 0) return <span className="text-sm text-muted-foreground">No tasks</span>
+  return (
+    <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+      <span
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={done}
+        aria-label="Tasks done"
+        className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"
+      >
+        <span
+          className="block h-full bg-green-500"
+          style={{ width: `${Math.round((done / total) * 100)}%` }}
+        />
+      </span>
+      {done}/{total} done
+    </span>
   )
 }
 

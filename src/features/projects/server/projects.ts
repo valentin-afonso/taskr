@@ -54,7 +54,11 @@ export function findProjects(ws: WorkspaceContext) {
 
 export async function findProjectDetails(ctx: ProjectContext) {
   const [row] = await db
-    .select({ description: project.description, latestRelease })
+    .select({
+      description: project.description,
+      latestRelease,
+      changelogPublic: project.changelogPublic,
+    })
     .from(project)
     .where(eq(project.id, ctx.projectId))
   return row

@@ -100,6 +100,9 @@ export const version = pgTable(
       ),
     status: versionStatus('status').notNull().default('planned'),
     releasedAt: timestamp('released_at', { withTimezone: true, mode: 'date' }),
+    // Release notes in Markdown (O-10 → D-56), shown at the top of the version in the changelog. Locked with the
+    // version once released, like its tasks.
+    notes: text('notes').notNull().default(''),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
