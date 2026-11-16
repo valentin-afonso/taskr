@@ -70,7 +70,7 @@ export function TaskCard({
   return (
     <article
       className={cn(
-        'flex flex-col gap-2 rounded-md border bg-card p-3 text-sm text-card-foreground shadow-xs',
+        'flex flex-col gap-2 rounded-md border bg-card p-3 text-sm text-card-foreground transition-colors hover:border-border-strong',
         className,
       )}
     >
@@ -163,7 +163,7 @@ export function SortableTaskCard({
         projectKey={projectKey}
         lookups={lookups}
         locked={locked}
-        className={cn(isDragging && 'opacity-40')}
+        className={cn(isDragging && 'border-dashed border-border-strong opacity-40')}
         title={
           <Link
             to="/w/$workspace/p/$project/tasks"
@@ -182,7 +182,7 @@ export function SortableTaskCard({
               {...attributes}
               onKeyDown={onHandleKeyDown}
               aria-label={`Move ${key}`}
-              className="-ml-1 rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="-ml-1 rounded-sm p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <GripVertical aria-hidden className="size-4" />
             </button>

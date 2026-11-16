@@ -74,7 +74,7 @@ export function TasksPage({
           }
         />
         <div className="flex flex-wrap items-center gap-2">
-          <fieldset className="flex rounded-md border p-0.5">
+          <fieldset className="flex rounded-md border bg-sunken p-0.5">
             <legend className="sr-only">View</legend>
             {taskViews.map((v) => {
               const Icon = viewIcons[v]
@@ -82,9 +82,9 @@ export function TasksPage({
                 <Button
                   key={v}
                   size="sm"
-                  variant={view === v ? 'secondary' : 'ghost'}
+                  variant="ghost"
                   aria-pressed={view === v}
-                  className="h-7"
+                  className="h-7 rounded-sm text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:outline aria-pressed:outline-1 aria-pressed:outline-border"
                   // The list is the default view: no parameter in its URL.
                   onClick={() =>
                     onSearchChange({

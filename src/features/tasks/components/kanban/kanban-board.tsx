@@ -284,7 +284,7 @@ export function KanbanBoard({
             lookups={lookups}
             locked={false}
             title={activeTask.title}
-            className="w-68 rotate-2 cursor-grabbing shadow-lg"
+            className="w-68 rotate-1 cursor-grabbing border-foreground shadow-float hover:border-foreground"
           />
         ) : null}
       </DragOverlay>
