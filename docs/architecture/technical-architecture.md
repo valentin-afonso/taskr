@@ -301,7 +301,8 @@ Constats : voir [../history/2026-11-15-phase-9.md](../history/2026-11-15-phase-9
     `tanstackStartCookies`), puis `clone_demo_workspace(user_id, 200)`. En cas d'échec du clonage, le visiteur est
     supprimé. Le plugin `captcha` couvre `/sign-in/anonymous` pour les appels HTTP directs.
   - Le clonage applique d'abord le plafond (les visiteurs les plus anciens au-delà de 199 sont supprimés), puis copie
-    le modèle : ids remappés par `md5(nouveau workspace || ancien id)` (sans table de correspondance), ids des
+    le modèle : ids remappés par `md5(nouveau workspace || ancien id)` mis au format UUID v4 (sans table de
+    correspondance ; version et variante forcées par `0008_demo_uuid_v4`, sinon `z.uuid()` rejette ≈ 7 ids sur 8), ids des
     `payload` d'événements remappés (colonnes, versions, tags, assigné), visiteur substitué au « visiteur » du modèle,
     bots partagés, horodatages décalés de `now() - ancre`, dates de planification du même nombre de jours UTC.
   - **Une sandbox vit aussi longtemps que son visiteur** : un trigger `BEFORE DELETE` sur `user` supprime ses

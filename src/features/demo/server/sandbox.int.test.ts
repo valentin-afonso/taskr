@@ -1,6 +1,7 @@
 // Demo sandboxes on the Neon `dev` branch (D-62): template, clone_demo_workspace(), cap, deletion with the visitor.
 import { and, count, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { z } from 'zod'
 
 import { cloneSandbox, findSandbox } from '#/features/demo/server/sandbox'
 import { seedDemoTemplate } from '#/features/demo/server/template'
@@ -132,6 +133,29 @@ describe('clone_demo_workspace', () => {
         ),
       )
     expect(danglingPayload.n).toBe(0)
+  })
+
+  // The validators of the server functions use z.uuid() (RFC 9562 format): a remapped id that fails it makes the
+  // object impossible to change from the app (0008_demo_uuid_v4).
+  it('gives the copies ids that the server function validators accept', async () => {
+    const id = await visitor('uuid')
+    await cloneSandbox(id)
+    const workspaceId = (await workspaceOf(id)) as string
+    const result = await db.execute<{ id: string }>(sql`
+      with p as (select id from ${project} where workspace_id = ${workspaceId})
+      select id::text from p
+      union all select id::text from ${taskStatus} where project_id in (select id from p)
+      union all select id::text from version where project_id in (select id from p)
+      union all select id::text from tag where project_id in (select id from p)
+      union all select id::text from ${task} where project_id in (select id from p)
+      union all select s.id::text from subtask s join ${task} t on t.id = s.task_id
+        where t.project_id in (select id from p)
+      union all select c.id::text from ${comment} c join ${task} t on t.id = c.task_id
+        where t.project_id in (select id from p)
+    `)
+    const ids = result.rows.map((row) => row.id)
+    expect(ids.length).toBeGreaterThan(1000)
+    expect(ids.filter((value) => !z.uuid().safeParse(value).success)).toEqual([])
   })
 
   it('shifts the history so that it ends just before now', async () => {
