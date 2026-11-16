@@ -240,9 +240,9 @@ export function TaskTable({
   return (
     <div className="flex flex-col gap-2">
       <FormError message={error} />
-      <div className="overflow-x-auto rounded-md border">
+      <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left">
+          <thead className="text-left text-xs text-muted-foreground">
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
                 {group.headers.map((header) => {
@@ -262,12 +262,18 @@ export function TaskTable({
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className="inline-flex items-center gap-1 hover:text-foreground"
+                          className={cn(
+                            'inline-flex items-center gap-1 hover:text-foreground',
+                            sorted && 'text-foreground',
+                          )}
                         >
                           <table.FlexRender header={header} />
                           <Icon
                             aria-hidden
-                            className={cn('size-3.5', sorted ? '' : 'text-muted-foreground/50')}
+                            className={cn(
+                              'size-3',
+                              sorted ? 'text-foreground' : 'text-muted-foreground/50',
+                            )}
                           />
                         </button>
                       )}
@@ -281,9 +287,9 @@ export function TaskTable({
             {groups.map((group) => (
               <Fragment key={group.key}>
                 {group.label !== null ? (
-                  <tr className="border-t bg-muted/30">
+                  <tr className="border-t bg-sunken">
                     <th colSpan={columnCount} scope="rowgroup" className="px-3 py-2 text-left">
-                      <span className="inline-flex items-center gap-2 font-medium">
+                      <span className="inline-flex items-center gap-2 font-semibold">
                         {group.color ? <ColorDot color={group.color} /> : null}
                         {group.label}
                         <span className="text-xs font-normal text-muted-foreground">
@@ -294,7 +300,7 @@ export function TaskTable({
                   </tr>
                 ) : null}
                 {group.rows.map((row) => (
-                  <tr key={row.id} className="border-t align-top hover:bg-muted/20">
+                  <tr key={row.id} className="border-t align-top transition-colors hover:bg-sunken">
                     {row.getAllCells().map((cell) => (
                       <td key={cell.id} className="px-3 py-2">
                         <table.FlexRender cell={cell} />
