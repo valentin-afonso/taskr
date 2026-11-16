@@ -16,9 +16,27 @@ import {
 import { authClient, errorMessage } from '#/features/auth/auth-client'
 
 export function EndDemoButton() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+        End demo
+      </Button>
+      <EndDemoDialog open={open} onOpenChange={setOpen} />
+    </>
+  )
+}
+
+// The confirmation, also opened from the account menu of the sidebar.
+export function EndDemoDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const navigate = useNavigate()
   const router = useRouter()
-  const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -36,30 +54,25 @@ export function EndDemoButton() {
   }
 
   return (
-    <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        End demo
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>End the demo?</DialogTitle>
-            <DialogDescription>
-              Your sandbox and everything you changed in it are deleted now. You can start a new
-              demo from the home page.
-            </DialogDescription>
-          </DialogHeader>
-          <FormError message={error} />
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
-              Keep exploring
-            </Button>
-            <Button variant="destructive" onClick={endDemo} disabled={pending}>
-              {pending ? 'Ending…' : 'End demo'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>End the demo?</DialogTitle>
+          <DialogDescription>
+            Your sandbox and everything you changed in it are deleted now. You can start a new demo
+            from the home page.
+          </DialogDescription>
+        </DialogHeader>
+        <FormError message={error} />
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            Keep exploring
+          </Button>
+          <Button variant="destructive" onClick={endDemo} disabled={pending}>
+            {pending ? 'Ending…' : 'End demo'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

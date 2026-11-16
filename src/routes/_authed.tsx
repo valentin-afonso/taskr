@@ -2,26 +2,27 @@ import { createFileRoute, Outlet, redirect, useMatch, useRouterState } from '@ta
 
 import { getCurrentUser } from '#/features/auth/auth.functions'
 import { CommandCenter } from '#/features/command/components/command-center'
-import { DemoBanner } from '#/features/demo/components/demo-banner'
 import { TimeZoneSync } from '#/features/profile/components/time-zone-sync'
 import { taskSearchSchema } from '#/features/tasks/task.schemas'
+import { readSidebarOpen } from '#/lib/sidebar-cookie'
 
 // Navigation guard for signed-in pages. This is UX only: every server function checks the session itself.
+// `sidebarOpen` (cookie, 2026-11-17) lets the server render the sidebar of the app shell in its saved state.
 export const Route = createFileRoute('/_authed')({
   beforeLoad: async ({ location }) => {
     const user = await getCurrentUser()
     if (!user) throw redirect({ to: '/sign-in', search: { redirect: location.href } })
-    return { user }
+    return { user, sidebarOpen: readSidebarOpen() }
   },
   component: AuthedLayout,
 })
 
+// The demo banner (D-03) is in the app shell, above the page header (AppShell).
 function AuthedLayout() {
   const { user } = Route.useRouteContext()
   return (
     <>
       <TimeZoneSync timeZone={user.timezone} />
-      {user.isAnonymous && <DemoBanner createdAt={user.createdAt} />}
       <Outlet />
       <RouteCommandCenter user={user} />
     </>

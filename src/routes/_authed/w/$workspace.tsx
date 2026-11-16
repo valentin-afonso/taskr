@@ -1,17 +1,20 @@
 import { createFileRoute, Link, notFound, Outlet } from '@tanstack/react-router'
 
-import { AppHeader } from '#/features/workspaces/components/app-header'
+import { listProjectNav } from '#/features/projects/project.functions'
+import { AppShell } from '#/features/workspaces/components/app-shell'
 import { getWorkspace, listMyWorkspaces } from '#/features/workspaces/workspace.functions'
 import { workspaceSlugSchema } from '#/features/workspaces/workspace.schemas'
 
+// `projects`: the sidebar navigation (2026-11-17). In this loader, the router.invalidate() of every action refreshes it.
 export const Route = createFileRoute('/_authed/w/$workspace')({
   loader: async ({ params }) => {
     if (!workspaceSlugSchema.safeParse(params.workspace).success) throw notFound()
-    const [workspace, workspaces] = await Promise.all([
+    const [workspace, workspaces, projects] = await Promise.all([
       getWorkspace({ data: { slug: params.workspace } }),
       listMyWorkspaces(),
+      listProjectNav({ data: { workspace: params.workspace } }),
     ])
-    return { workspace, workspaces }
+    return { workspace, workspaces, projects }
   },
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? `${loaderData.workspace.name} · Taskr` : 'Taskr' }],
@@ -21,16 +24,19 @@ export const Route = createFileRoute('/_authed/w/$workspace')({
 })
 
 function WorkspaceLayout() {
-  const { workspace, workspaces } = Route.useLoaderData()
-  const { user } = Route.useRouteContext()
+  const { workspace, workspaces, projects } = Route.useLoaderData()
+  const { user, sidebarOpen } = Route.useRouteContext()
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader current={workspace} workspaces={workspaces} user={user} />
-      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">
-        <Outlet />
-      </main>
-    </div>
+    <AppShell
+      sidebarOpen={sidebarOpen}
+      user={user}
+      workspace={workspace}
+      workspaces={workspaces}
+      projects={projects}
+    >
+      <Outlet />
+    </AppShell>
   )
 }
 

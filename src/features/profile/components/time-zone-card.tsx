@@ -41,7 +41,8 @@ export function TimeZoneCard({ timeZone }: { timeZone: string | null }) {
   }
 
   return (
-    <Card>
+    // #settings: the "Settings" entry of the account menu (2026-11-17).
+    <Card id="settings" className="scroll-mt-4">
       <CardHeader>
         <CardTitle>Time zone</CardTitle>
         <CardDescription>

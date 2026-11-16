@@ -8,7 +8,7 @@ const tabClass =
   '-mb-px border-b-2 border-transparent py-2 text-sm text-muted-foreground no-underline hover:text-foreground data-[status=active]:border-foreground data-[status=active]:font-medium data-[status=active]:text-foreground'
 
 // The project name, set large and heavy, is the one strong element of the interface: everything around it stays
-// quiet (restyle 2026-11-16).
+// quiet (restyle 2026-11-16). The breadcrumb is in the page header of the app shell (2026-11-17).
 export function ProjectHeader({
   workspace,
   project,
@@ -19,17 +19,6 @@ export function ProjectHeader({
   const params = { workspace, project: project.key }
   return (
     <header className="flex flex-col gap-4">
-      <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
-        <Link
-          to="/w/$workspace"
-          params={{ workspace }}
-          className="text-muted-foreground no-underline hover:text-foreground hover:underline"
-        >
-          Projects
-        </Link>
-        <span aria-hidden> / </span>
-        <span>{project.key}</span>
-      </nav>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
         <h1 className="min-w-0 text-display wrap-break-word">{project.name}</h1>
         <span className="font-mono text-sm text-muted-foreground">{project.key}</span>

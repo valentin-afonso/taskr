@@ -1,6 +1,6 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChartGantt, Columns3, List, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 
 import { NativeSelect } from '#/components/native-select'
@@ -23,10 +23,7 @@ import { defaultGanttZoom } from '#/features/tasks/gantt.rules'
 import type { TaskOptions } from '#/features/tasks/task.functions'
 import { taskListQuery, taskOptionsQuery, taskQuery } from '#/features/tasks/task.queries'
 import { formatTaskKey } from '#/features/tasks/task.rules'
-import { filtersOf, type TaskSearch, type TaskView, taskViews } from '#/features/tasks/task.schemas'
-
-const viewLabels: Record<TaskView, string> = { list: 'List', kanban: 'Board', gantt: 'Gantt' }
-const viewIcons: Record<TaskView, typeof List> = { list: List, kanban: Columns3, gantt: ChartGantt }
+import { filtersOf, type TaskSearch, type TaskView } from '#/features/tasks/task.schemas'
 
 // Loaded on demand (P-24): the list and the board do not download the Gantt.
 const GanttView = lazy(() =>
@@ -84,33 +81,8 @@ export function TasksPage({
             onSearchChange({ ...filters, view: search.view, zoom: search.zoom })
           }
         />
+        {/* The view switch is in the page header (TaskViewSwitch, 2026-11-17). */}
         <div className="flex flex-wrap items-center gap-2">
-          <fieldset className="flex rounded-md border bg-sunken p-0.5">
-            <legend className="sr-only">View</legend>
-            {taskViews.map((v) => {
-              const Icon = viewIcons[v]
-              return (
-                <Button
-                  key={v}
-                  size="sm"
-                  variant="ghost"
-                  aria-pressed={view === v}
-                  className="h-7 rounded-sm text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:outline aria-pressed:outline-1 aria-pressed:outline-border"
-                  // The list is the default view: no parameter in its URL.
-                  onClick={() =>
-                    onSearchChange({
-                      ...search,
-                      view: v === 'list' ? undefined : v,
-                      zoom: v === 'gantt' ? search.zoom : undefined,
-                    })
-                  }
-                >
-                  <Icon aria-hidden />
-                  {viewLabels[v]}
-                </Button>
-              )
-            })}
-          </fieldset>
           {view === 'list' ? (
             <NativeSelect
               aria-label="Group by"
