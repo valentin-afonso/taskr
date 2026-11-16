@@ -20,10 +20,10 @@ export function VersionProgress({
         aria-valuemax={total}
         aria-valuenow={done}
         aria-label="Tasks done"
-        className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"
+        className="h-1 w-20 overflow-hidden bg-muted"
       >
         <span
-          className="block h-full bg-green-500"
+          className="block h-full bg-foreground"
           style={{ width: `${percentDone(done, total)}%` }}
         />
       </span>

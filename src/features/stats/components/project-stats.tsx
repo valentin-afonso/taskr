@@ -13,8 +13,9 @@ import type { VersionRow } from '#/features/versions/version.functions'
 import { nextPlanned } from '#/features/versions/version.rules'
 import { formatShortDay } from '#/lib/days'
 
-// Bars of the overview: one hue (magnitude, not identity); each bar is named by its text label.
-const barClass = 'bg-sky-600 dark:bg-sky-400'
+// Bars of the overview: black on a grey track (magnitude, not identity); each bar is named by its text label. Only
+// the data end is rounded, the baseline end stays square.
+const barClass = 'bg-foreground'
 
 // BR-180: the main progress bar follows the current version = the next planned version (D-28).
 export function CurrentVersionCard({
@@ -35,7 +36,7 @@ export function CurrentVersionCard({
         {next ? (
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="font-mono text-lg font-semibold">{next.name}</span>
+              <span className="font-mono text-xl font-semibold">{next.name}</span>
               <span className="text-sm text-muted-foreground">
                 {next.doneCount}/{next.taskCount} tasks done
               </span>
@@ -46,10 +47,10 @@ export function CurrentVersionCard({
               aria-valuemax={next.taskCount}
               aria-valuenow={next.doneCount}
               aria-label={`Tasks done in ${next.name}`}
-              className="h-2.5 overflow-hidden rounded-full bg-muted"
+              className="h-2 overflow-hidden bg-muted"
             >
               <div
-                className="h-full rounded-full bg-green-500"
+                className="h-full rounded-r bg-foreground"
                 style={{ width: `${percentDone(next.doneCount, next.taskCount)}%` }}
               />
             </div>
@@ -81,9 +82,9 @@ function BarList({ rows }: { rows: { id: string; label: ReactNode; count: number
           className="grid grid-cols-[minmax(0,8rem)_1fr_2.5rem] items-center gap-3 text-sm"
         >
           <span className="flex min-w-0 items-center gap-2 truncate">{row.label}</span>
-          <span className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <span className="h-2 overflow-hidden bg-muted" aria-hidden>
             <span
-              className={`block h-full rounded-full ${barClass}`}
+              className={`block h-full rounded-r ${barClass}`}
               style={{ width: `${(row.count / max) * 100}%` }}
             />
           </span>
@@ -167,7 +168,7 @@ export function OverdueCard({
         ) : (
           <>
             <p className="flex items-center gap-2 text-sm font-medium">
-              <AlertTriangleIcon className="size-4 text-amber-600" aria-hidden />
+              <AlertTriangleIcon className="size-4 text-foreground" aria-hidden />
               {overdue.total} overdue task{overdue.total === 1 ? '' : 's'}
             </p>
             <ul className="flex flex-col gap-2 text-sm">
@@ -212,7 +213,10 @@ export function VelocityCard({ velocity }: { velocity: ProjectStats['velocity'] 
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-1">
-        <div className="flex h-28 items-end gap-1 border-b" aria-hidden>
+        <div
+          className="relative flex h-28 items-end gap-0.5 border-b border-foreground"
+          aria-hidden
+        >
           {velocity.map((w) => (
             <div key={w.week} title={describe(w)} className="flex h-full flex-1 items-end">
               <div
@@ -221,6 +225,13 @@ export function VelocityCard({ velocity }: { velocity: ProjectStats['velocity'] 
               />
             </div>
           ))}
+          {/* Reference line: the weekly average named in the description. */}
+          {average > 0 ? (
+            <div
+              className="pointer-events-none absolute inset-x-0 border-t border-dashed border-muted-foreground"
+              style={{ bottom: `${(average / max) * 100}%` }}
+            />
+          ) : null}
         </div>
         <div className="flex justify-between text-xs text-muted-foreground" aria-hidden>
           <span>{formatShortDay(velocity[0].week)}</span>
