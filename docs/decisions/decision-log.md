@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-65)
+## Partie A — Décisions validées (D-01 à D-66)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -837,9 +837,23 @@
   dans l'en-tête, couleurs du focus et des liens, `muted-foreground` plus foncé, raccourcis désactivés quand une
   fenêtre ou un menu est ouvert, message quand `c` est pressé hors d'un projet, etc.).
 
+### D-66 — Restyle monochrome, clair seulement, types par glyphe, rouge destructive, Schibsted Grotesk
+- **Statut** : VALIDATED (2026-11-16, session [restyle](../history/2026-11-16-restyle.md))
+- **Source** : direction imposée par le porteur dans sa demande (monochrome noir et blanc + gris, aucune couleur
+  d'accent, mode clair seulement « pour le moment », types distingués sans couleur, couleurs des types, statuts et tags
+  gardées, un seul élément marquant ; aucune logique modifiée), puis réponses aux questions : « Glyphe + couleur en
+  renfort », « conserve le rouge pour le moment », « Essaye Schibsted Grotesk ».
+- **Contenu** :
+  - Interface en noir, blanc et gris ; les seules couleurs restantes sont la palette des colonnes et des tags
+    (`lib/colors.ts`), les glyphes des types et le rouge de `destructive`.
+  - Mode clair seulement : le thème sombre (P-29) n'est pas fait ; les variantes `dark:` restent inactives.
+  - Chaque type a un glyphe et une graisse ; sa couleur n'est qu'un renfort, sur le glyphe.
+  - Police principale : Schibsted Grotesk (« essaye » : peut être revue).
+- **Choix de détail** (PROPOSED) : P-33.
+
 ---
 
-## Partie B — Propositions (P-01 à P-32) — statut PROPOSED
+## Partie B — Propositions (P-01 à P-33) — statut PROPOSED
 
 > Proposées par Claude (réponses initiales aux 4 questions du brief, puis rédaction du plan). Elles sont incluses
 > dans le plan approuvé globalement, mais **aucune n'a été validée individuellement**. Elles deviennent VALIDATED
@@ -887,6 +901,7 @@
 | P-30 | Supprimer une version → ses tasks passent au backlog (`ON DELETE SET NULL`) | Non discuté | Interdire la suppression d'une version non vide | — | O-08 |
 | P-31 | Une task d'une version released refuse **toute** modification | D-14 ne vise que l'ajout de tasks et la réouverture | Verrou limité à ce que dit D-14 | Changelog immuable | O-09 |
 | P-32 | Colonnes (phase 3) : à la suppression, les tasks ne vont que vers une colonne de **même catégorie** ; la **catégorie** d'une colonne qui contient des tasks (même soft-deleted) ne change pas | D-43 laisse l'admin choisir n'importe quelle colonne ; changer de catégorie en masse terminerait ou rouvrirait des tasks (`completed_at`, crédit de l'assigné dans les grids, D-08) à cause d'un simple réglage | Transfert libre avec événements `completed` / réouverture pour chaque task | Les grids ne bougent que sur une vraie action sur une task ; pas d'événement `reopened` nécessaire (non créé, D-49) | Implémenté en phase 3 (D-51) ; supprimer la seule colonne d'une catégorie qui contient des tasks demande d'abord d'en créer une autre |
+| P-33 | Restyle (D-66) : tokens (gris `#F2F2F2` / `#FAFAFA` / `#E5E5E5` / `#A3A3A3` / `#666`), radius 6 / 4 / 2 px selon la hiérarchie, une seule ombre pour les calques flottants, échelle 11 / 12 / 14 / 16 / 20 / 36 px, IBM Plex Mono pour les jetons de code, nom du projet en 36 px / 800 comme élément marquant, traitements du kanban, de la liste, du Gantt (hachures pour « overdue »), des stats et de la grille (rampe de gris) | Le porteur a fixé la direction, pas ces valeurs | Valeurs shadcn zinc par défaut | Une hiérarchie lisible sans couleur | Implémenté le 2026-11-16 ([session](../history/2026-11-16-restyle.md)) |
 
 ---
 
