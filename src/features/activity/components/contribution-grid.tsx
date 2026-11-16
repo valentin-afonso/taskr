@@ -10,18 +10,18 @@ import {
 import { formatDay } from '#/lib/days'
 import { cn } from '#/lib/utils'
 
-// One hue, light to dark (P-19: 5 levels). Level 0 is a neutral "nothing". Ramps checked for contrast against the
-// card (the lightest active step clears 2:1) and monotone lightness, in light and dark mode.
+// A grey ramp, light to dark (P-19: 5 levels, --chart-5 to --chart-1). Level 0 is a near-white "nothing"; the
+// lightest active step (#b3b3b3) clears 2:1 against the white card, and lightness is monotone.
 const levelClasses: Record<ActivityLevel, string> = {
-  0: 'fill-zinc-100 dark:fill-zinc-800',
-  1: 'fill-emerald-500 dark:fill-emerald-800',
-  2: 'fill-emerald-600 dark:fill-emerald-700',
-  3: 'fill-emerald-800 dark:fill-emerald-500',
-  4: 'fill-emerald-950 dark:fill-emerald-300',
+  0: 'fill-chart-5',
+  1: 'fill-chart-4',
+  2: 'fill-chart-3',
+  3: 'fill-chart-2',
+  4: 'fill-chart-1',
 }
 
 const cell = 11
-const gap = 3
+const gap = 2
 const step = cell + gap
 const left = 30 // weekday labels
 const top = 16 // month labels
@@ -106,7 +106,7 @@ export function ContributionGrid({
           onKeyDown={onKeyDown}
           onMouseLeave={() => setShown(null)}
         >
-          <g aria-hidden className="fill-muted-foreground text-[10px]">
+          <g aria-hidden className="fill-muted-foreground text-2xs">
             {grid.months.map((m) => (
               <text key={m.week} x={left + m.week * step} y={10}>
                 {m.label}
@@ -141,10 +141,10 @@ export function ContributionGrid({
                     y={top + d * step}
                     width={cell}
                     height={cell}
-                    rx={2}
+                    rx={1}
                     className={cn(
                       levelClasses[c.level],
-                      'outline-none focus-visible:stroke-foreground focus-visible:stroke-2',
+                      'outline-none focus-visible:stroke-background focus-visible:stroke-2 focus-visible:outline-2 focus-visible:outline-foreground',
                     )}
                     onMouseEnter={() => setShown(c)}
                     onFocus={() => {
@@ -169,7 +169,7 @@ export function ContributionGrid({
           Less
           {([0, 1, 2, 3, 4] as const).map((level) => (
             <svg key={level} width={cell} height={cell} aria-hidden>
-              <rect width={cell} height={cell} rx={2} className={levelClasses[level]} />
+              <rect width={cell} height={cell} rx={1} className={levelClasses[level]} />
             </svg>
           ))}
           More
