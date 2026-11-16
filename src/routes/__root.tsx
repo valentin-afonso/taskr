@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, HeadContent, Link, Scripts } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
+import { RouteAnnouncer, SkipLink } from '#/components/route-announcer'
 import { Toaster } from '#/components/toast'
 
 import appCss from '../styles.css?url'
@@ -37,7 +38,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center"
+    >
       <h1 className="text-xl font-semibold">Page not found</h1>
       <Link to="/" className="text-sm underline">
         Back to home
@@ -53,7 +58,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <SkipLink />
         {children}
+        <RouteAnnouncer />
         <Toaster />
         <TanStackDevtools
           config={{

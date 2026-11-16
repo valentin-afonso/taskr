@@ -2,7 +2,7 @@
 
 > Statuts : voir [INDEX.md](INDEX.md#statuts-utilisés-partout). **Ne pas supprimer** une entrée résolue :
 > la marquer `RÉSOLUE → D-xx (date)`.
-> Dernière revue : 2026-11-15 (après la phase 9).
+> Dernière revue : 2026-11-16 (après la phase 10, en partie : ⌘K, raccourcis, accessibilité).
 
 ## 1. Contradictions et conflits (C-xx)
 
@@ -23,7 +23,7 @@
 | C-13 | `AGENTS.md` exige `npm exec --no -- intent list` avant toute tâche substantielle, mais **`intent` n'est pas installé** (« could not determine executable to run »). La commande est aussi en npm alors que le projet doit passer à pnpm. | AGENTS.md ↔ repo | **Dépendance manquante**. Phase 0 faite sans `intent` (D-33). Constat : pnpm 12 signale aussi des « agent skills awaiting approval » (`@tanstack/devtools-vite`, `@tanstack/react-router`, `@tanstack/react-start`, `dotenv`) via `pnpm approve`, non approuvées. | O-24 |
 | C-14 | D-31 nomme la branche Neon de prod `main` ; dans le projet Neon créé le 2026-11-14 (`square-water-21401929`), elle s'appelle **`production`** (nom par défaut de Neon). Même rôle, autre nom. | D-31 ↔ Neon | **Constat**, mineur | Nouvelle entrée D-xx qui acte le nom `production` (D-31 n'est pas modifiée) |
 | C-16 | D-10 décrit un « lien copiable » ; avec le plugin `organization` de Better Auth (1.7.22), une invitation est **liée à un email** : l'admin saisit l'email de l'invité, et seul un compte avec cet email peut voir ou accepter l'invitation (403 sinon). | D-10 ↔ Better Auth | **Constat** (phase 1). Implémenté tel quel ; l'UI l'explique. | Accepter (contrôle supplémentaire) ou, si un lien utilisable par n'importe qui est voulu, l'implémenter hors du plugin (nouvelle décision) |
-| C-15 | D-32 prévoit des previews Cloudflare par PR et D-31 les branche sur la base `dev`, mais les versions de preview d'un Worker partagent ses secrets, donc la `DATABASE_URL` de prod. | D-31 / D-32 ↔ runtime Cloudflare | **NON RÉSOLU**, à trancher en phase 10 | Worker séparé (`taskr-preview`) avec ses propres secrets (branche `dev`) |
+| C-15 | D-32 prévoit des previews Cloudflare par PR et D-31 les branche sur la base `dev`, mais les versions de preview d'un Worker partagent ses secrets, donc la `DATABASE_URL` de prod. | D-31 / D-32 ↔ runtime Cloudflare | **NON RÉSOLU**, à trancher avec les previews, reportées sans date (D-65, 2026-11-16) | Worker séparé (`taskr-preview`) avec ses propres secrets (branche `dev`) |
 
 ## 2. Questions ouvertes (O-xx)
 
@@ -56,7 +56,7 @@
 | O-18 | Le repo GitHub sera-t-il **public** (CI gratuite, vitrine) ou privé ? **RÉSOLUE → D-34 (2026-11-14) : privé.** | D-32, H-17 |
 | O-19 | **Business model** : confirmer qu'il n'y en a pas (showcase uniquement) ? | strategy.md |
 | O-20 | **Critères de succès** du showcase (Lighthouse, temps de chargement, couverture de tests…) ? | P-23 |
-| O-21 | Niveau d'**accessibilité** visé (WCAG AA ?) **RÉSOLUE EN PARTIE → D-54 (2026-11-15) : WCAG AA pour le kanban** (clavier, annonces, menu de déplacement). Reste ouvert pour le reste de l'application (phase 10). | P-04, P-19 |
+| O-21 | Niveau d'**accessibilité** visé (WCAG AA ?) **RÉSOLUE EN PARTIE → D-54 (2026-11-15) : WCAG AA pour le kanban** (clavier, annonces, menu de déplacement). **RÉSOLUE → D-64 (2026-11-16) : WCAG 2.2 AA pour toute l'application** (BR-152, fait en phase 10). | P-04, P-19 |
 | O-22 | **Monitoring** d'erreurs / **analytics** (Sentry, Cloudflare Web Analytics) ? | — |
 | O-23 | Accepter le compromis PBKDF2 (C-11), ou basculer sur Workers Paid si le benchmark l'exige ? **RÉSOLUE → D-38 (2026-11-14) : compromis accepté.** | D-11, P-17 |
 | O-24 | Installer `intent` (et adapter `AGENTS.md` à pnpm), ou retirer la procédure ? Reportée : la phase 0 a été faite sans (D-33). Piste : les « agent skills » gérés par pnpm 12 (`pnpm approve`) pourraient remplacer `intent`. | C-13 |
@@ -76,7 +76,7 @@
 | 7 — Grids / stats | ✅ Faite le 2026-11-15 (D-59). O-12 à O-15 → D-58 ; P-19 (fenêtre) et P-06 (profil) promues. |
 | 8 — Gantt | ✅ Faite le 2026-11-15 (D-61). P-05, P-27, P-28 (en partie) → D-60. |
 | 9 — Démo | ✅ Faite le 2026-11-15 (D-63). O-02, C-08, P-09, P-14, P-15 → D-62 ; C-10 / H-06 mesurés. |
-| 10 — Finitions | O-20, O-21, O-22 |
+| 10 — Finitions | ⌘K, raccourcis et accessibilité faits le 2026-11-16 (D-65) : O-21 → D-64, P-20 promue. **Reportés** (D-65) : e2e Playwright et previews par PR, avec C-15. O-20 et O-22 restent ouvertes (ne bloquaient pas ce périmètre). |
 
 ## 3. Hypothèses à vérifier (H-xx)
 
@@ -100,7 +100,7 @@
 | H-13 | Turnstile gratuit ; plugin captcha de Better-auth compatible Turnstile | D-30 | Doc Better-auth / Cloudflare. **Vérifié en partie (2026-11-14)** : le plugin `captcha` gère `cloudflare-turnstile` (testé en local avec les clés de test). Gratuité non vérifiée. **2026-11-15** : une inscription par l'API locale avec le jeton factice `XXXX.DUMMY.TOKEN.XXXX` a répondu « Captcha verification failed » ; à revérifier (quelles clés sont dans `.env.local` ?). **Expliqué (phase 9)** : `.env.local` contient de vraies clés (`0x4…`) malgré le commentaire « test keys » ; avec les clés de test (`.dev.vars` temporaire), le jeton factice passe, pour l'inscription comme pour la démo. |
 | H-14 | Les plugins `organization` et `anonymous` couvrent les besoins (invitation avec callback sans effet, lien affiché) | D-02, D-03, D-10 | Doc Better-auth. **`organization` vérifié (2026-11-14)** : callback sans effet + lien affiché fonctionnent, mais l'invitation est liée à un email (C-16). **`anonymous` vérifié (2026-11-15, phase 9)** : `/sign-in/anonymous`, `deleteAnonymousUser`, suppression de l'anonyme à l'inscription ; le plugin `captcha` ne protège que les appels HTTP (pas `auth.api`). |
 | H-15 | Cron Triggers gratuits ; TanStack Start permet un point d'entrée exportant `scheduled` | P-15 | Doc TanStack Start / Cloudflare. **Vérifié en partie (2026-11-15, phase 9)** : Start détecte `src/server.ts` comme entrée serveur, `wrangler.jsonc` le prend en `main`, le build contient `scheduled` et le cron ; déclenché en local par `/cdn-cgi/handler/scheduled` (purge effective). Gratuité et exécution en prod non vérifiées. |
-| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run`. Mesure de la phase 0 (`vite build`) : chunk serveur `router` ≈ 296 Ko gzip, `worker-entry` ≈ 167 Ko gzip ; des dialectes SQLite de Better-auth / Kysely sont embarqués (à revoir en phase 1). Mesure de la phase 1 (`wrangler deploy --dry-run`, 2026-11-14) : **714 Kio gzip** (3,3 Mio non compressé). Phase 3 : 790 Kio ; phase 4 : **987 Kio gzip** (4,4 Mio non compressé ; TanStack Query / Table, `react-markdown`) ; phase 5 : **1 017 Kio gzip** (4,6 Mio ; dnd-kit) ; phase 6 : **1 034 Kio gzip** (4,6 Mio ; dialog, switch) ; phase 7 : **1 048 Kio gzip** (4,7 Mio ; aucune dépendance ajoutée) ; phase 8 : **1 056 Kio** ; phase 9 : **1 065 Kio gzip** (4,15 Mio ; aucune dépendance ajoutée, le générateur du modèle n'est pas dans le Worker). |
+| H-16 | Bundle Workers Free ≤ 3 Mo compressé | Choix des libs | Doc Cloudflare + `wrangler deploy --dry-run`. Mesure de la phase 0 (`vite build`) : chunk serveur `router` ≈ 296 Ko gzip, `worker-entry` ≈ 167 Ko gzip ; des dialectes SQLite de Better-auth / Kysely sont embarqués (à revoir en phase 1). Mesure de la phase 1 (`wrangler deploy --dry-run`, 2026-11-14) : **714 Kio gzip** (3,3 Mio non compressé). Phase 3 : 790 Kio ; phase 4 : **987 Kio gzip** (4,4 Mio non compressé ; TanStack Query / Table, `react-markdown`) ; phase 5 : **1 017 Kio gzip** (4,6 Mio ; dnd-kit) ; phase 6 : **1 034 Kio gzip** (4,6 Mio ; dialog, switch) ; phase 7 : **1 048 Kio gzip** (4,7 Mio ; aucune dépendance ajoutée) ; phase 8 : **1 056 Kio** ; phase 9 : **1 065 Kio gzip** (4,15 Mio ; aucune dépendance ajoutée, le générateur du modèle n'est pas dans le Worker) ; phase 10 : **1 080 Kio gzip** (4,8 Mio ; `cmdk`). |
 | H-17 | GitHub Actions gratuit sur un repo public ; previews Cloudflare gratuites. Repo **privé** (D-34) : quota gratuit supposé ≈ 2 000 min/mois. | D-32, D-34 | Doc GitHub / Cloudflare |
 | H-18 | R2 : 10 Go gratuits | Pièces jointes (hors v1) | Doc Cloudflare |
 | H-19 | Drizzle supporte les CTE modifiantes (`$with` + update) | P-11 | Doc Drizzle (sinon `sql` brut) |
@@ -118,7 +118,7 @@
    **P-32** (transfert et catégorie des colonnes, implémentée en phase 3), et les choix de la phase 4 listés dans
    [history/2026-11-15-phase-4.md](history/2026-11-15-phase-4.md). Tranchées le 2026-11-15 : P-12 (D-48),
    P-30 (D-44), P-31 (D-45), P-04 et P-06 en partie (D-50), P-03 et P-06 en partie (D-52), P-04 en entier (D-54), P-16 (D-56), P-05 et P-27 (D-60), P-09, P-14 et P-15 (D-62).
-   Choix des phases 5 à 9 à valider : [history/2026-11-15-phase-5.md](history/2026-11-15-phase-5.md), [history/2026-11-15-phase-6.md](history/2026-11-15-phase-6.md), [history/2026-11-15-phase-7.md](history/2026-11-15-phase-7.md), [history/2026-11-15-phase-8.md](history/2026-11-15-phase-8.md), [history/2026-11-15-phase-9.md](history/2026-11-15-phase-9.md).
+   Choix des phases 5 à 10 à valider : [history/2026-11-15-phase-5.md](history/2026-11-15-phase-5.md), [history/2026-11-15-phase-6.md](history/2026-11-15-phase-6.md), [history/2026-11-15-phase-7.md](history/2026-11-15-phase-7.md), [history/2026-11-15-phase-8.md](history/2026-11-15-phase-8.md), [history/2026-11-15-phase-9.md](history/2026-11-15-phase-9.md), [history/2026-11-16-phase-10.md](history/2026-11-16-phase-10.md).
 3. **Questions de règles métier** encore ouvertes : aucune (O-10 tranchée, D-56 ; O-12 à O-15 tranchées, D-58 ; O-02 tranchée, D-62).
 4. **Questions de stratégie** O-18 à O-25 (O-17 tranchée pour l'instant, D-56).
 5. **Hypothèses** H-01 à H-23 (vérification factuelle, pas une décision).

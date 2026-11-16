@@ -56,6 +56,12 @@ export function TasksPage({
   const [grouping, setGrouping] = useState<TaskGrouping>('none')
   const view: TaskView = search.view ?? 'list'
   const canCreate = can(myRole, 'task.create')
+  // ?new (the "C" shortcut or ⌘K, D-64) opens the form too; closing the form removes it from the URL.
+  const form = canCreate ? (creating ?? (search.new ? {} : null)) : null
+  const closeForm = (task?: number) => {
+    setCreating(null)
+    if (search.new || task !== undefined) onSearchChange({ ...search, new: undefined, task })
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -67,7 +73,7 @@ export function TasksPage({
             onSearchChange({ ...filters, view: search.view, zoom: search.zoom })
           }
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <fieldset className="flex rounded-md border p-0.5">
             <legend className="sr-only">View</legend>
             {taskViews.map((v) => {
@@ -105,7 +111,7 @@ export function TasksPage({
               <option value="version">Group by version</option>
             </NativeSelect>
           ) : null}
-          {canCreate && !creating ? (
+          {canCreate && !form ? (
             <Button onClick={() => setCreating({})}>
               <Plus aria-hidden />
               New task
@@ -114,18 +120,15 @@ export function TasksPage({
         </div>
       </div>
 
-      {creating ? (
+      {form ? (
         <CreateTaskForm
           // A new "+" replaces the form, with its column selected.
-          key={creating.statusId ?? 'default'}
+          key={form.statusId ?? 'default'}
           projectRef={projectRef}
           options={options}
-          defaultStatusId={creating.statusId}
-          onCancel={() => setCreating(null)}
-          onCreated={(number) => {
-            setCreating(null)
-            onSearchChange({ ...search, task: number })
-          }}
+          defaultStatusId={form.statusId}
+          onCancel={() => closeForm()}
+          onCreated={(number) => closeForm(number)}
         />
       ) : null}
 

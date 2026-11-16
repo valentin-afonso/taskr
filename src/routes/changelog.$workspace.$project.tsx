@@ -44,7 +44,11 @@ function PublicChangelogRoute() {
 
 function PublicChangelogNotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center"
+    >
       <h1 className="text-xl font-semibold">Changelog not found</h1>
       <p className="text-sm text-muted-foreground">
         This project does not exist, or its changelog is not public.

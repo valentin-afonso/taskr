@@ -30,7 +30,7 @@
 | F-21 | Grid de contribution du projet | v1 | VALIDATED (fait en phase 7) | brief, D-16, D-23 |
 | F-22 | Grid de contribution de l'utilisateur (tous projets, ou filtrée par workspace / projet), confidentialité par accès | v1 | VALIDATED (fait en phase 7) | brief, D-08, D-12, D-23 |
 | F-23 | Vue d'ensemble du projet : progression de la version courante, barre par version, répartition statut / type, tasks en retard, vélocité sur 12 semaines | v1 | VALIDATED (fait en phase 7) | brief, D-28 |
-| F-24 | Palette de commandes ⌘K + raccourcis clavier | v1 | VALIDATED (fonction) / PROPOSED (liste des raccourcis P-20) | D-27 |
+| F-24 | Palette de commandes ⌘K + raccourcis clavier (`c`, `/`, `g l` / `g k` / `g g`, `?`) ; fait en phase 10 | v1 | VALIDATED (fonction D-27, liste des raccourcis D-64) | D-27, D-64 |
 | F-25 | Historique d'une task (à partir de `task_event`) | v1 | VALIDATED (`task_event` sert aussi d'historique, Q16) | D-16 |
 | F-26 | Page profil utilisateur avec sa grid (`/u/$userId`, visible avec un workspace commun) | v1 | VALIDATED (fait en phase 7) | D-58 |
 | F-27 | Thème clair / sombre | v1 | PROPOSED | P-29 |
@@ -107,6 +107,9 @@
 
 ### J-09 — Navigation clavier
 - ⌘K : recherche de tasks et de projets, navigation, création rapide (D-27). Raccourcis proposés en P-20.
+- Fait en phase 10 (D-64) : ⌘K / Ctrl+K ou « / » ouvre la palette ; taper `ORB-42` ou un mot du titre trouve une task
+  dans les projets visibles du workspace, Entrée ouvre sa Sheet. `c` ouvre le formulaire de création, `g l` / `g k` /
+  `g g` changent de vue en gardant les filtres, `?` liste les raccourcis (BR-150, BR-151).
 
 ### J-10 — Administration du workspace
 - Gérer les membres et leurs rôles, générer ou révoquer des liens d'invitation (D-09, D-10).

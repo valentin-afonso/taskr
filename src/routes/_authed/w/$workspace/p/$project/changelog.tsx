@@ -12,7 +12,7 @@ export const Route = createFileRoute('/_authed/w/$workspace/p/$project/changelog
       data: { workspace: params.workspace, project: params.project },
     }),
   }),
-  head: () => ({ meta: [{ title: 'Changelog · Taskr' }] }),
+  head: ({ params }) => ({ meta: [{ title: `Changelog · ${params.project} · Taskr` }] }),
   component: ChangelogRoute,
 })
 

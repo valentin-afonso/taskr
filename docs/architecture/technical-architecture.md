@@ -221,6 +221,22 @@ Constats : voir [../history/2026-11-15-phase-8.md](../history/2026-11-15-phase-8
 Constats : voir [../history/2026-11-15-phase-9.md](../history/2026-11-15-phase-9.md). Bundle du Worker : 1 065 Kio gzip
 (contre 1 056 Kio en phase 8), sans nouvelle dépendance ; le générateur du modèle n'est pas dans le Worker.
 
+## 2 terdecies. État du repo après la phase 10, en partie (2026-11-16, D-64, D-65)
+
+Périmètre : ⌘K, raccourcis et accessibilité. **Reportés** (D-65) : e2e Playwright et previews par PR (C-15).
+
+| Changement | Fichier(s) |
+|---|---|
+| Nouveau domaine `command/` : règles pures (lecture de la requête `ORB-42` / `42` / `#42`, échappement ILIKE, filtre des pages, table des raccourcis, résolution d'une touche), schéma, server function `searchTasks` (workspace middleware), requête de recherche (projets visibles, tasks vivantes, 20 au plus) | `src/features/command/command.{rules,schemas,functions}.ts`, `server/search.ts` (+ tests unitaires et d'intégration) |
+| Palette (`cmdk` 1.1.1 via shadcn, `vimBindings` coupés), fenêtre d'aide, écoute globale des raccourcis, état ouvert / fermé partagé (store de module) | `src/features/command/components/{command-palette,shortcuts-help,command-center,command-store}` , `src/components/ui/command.tsx` |
+| Montage dans le layout `_authed` (contexte : workspace et projet par les matches, recherche de `/tasks` par la location) ; bouton « Search » dans l'en-tête | `src/routes/_authed.tsx`, `src/features/workspaces/components/app-header.tsx` |
+| `?new` dans les recherches de `/tasks` : ouvre le formulaire de création, retiré à la fermeture | `src/features/tasks/task.schemas.ts`, `components/tasks-page.tsx` |
+| Accessibilité transverse (§7.10) : lien d'évitement et annonce des changements de page, `id="main"` sur chaque `<main>`, focus visible, couleur des liens dans la couche `base`, `--muted-foreground` plus foncé, mouvements réduits, toasts en pause, titres de page, reflow à 320 px (en-tête, vue d'ensemble, barre des tasks) | `src/components/{route-announcer,kbd,toast,color-picker}.tsx`, `src/styles.css`, `src/routes/**`, `src/features/{projects,tasks,landing,auth,changelog}/**` |
+| `projects/server/projects.ts` : condition `visibleProjectsOf(ws)` partagée par la liste des projets et la recherche | `src/features/projects/server/projects.ts` |
+
+Constats : voir [../history/2026-11-16-phase-10.md](../history/2026-11-16-phase-10.md). Bundle du Worker : 1 080 Kio
+gzip (contre 1 065 Kio en phase 9 ; `cmdk`).
+
 ## 3. Runtime Cloudflare : contraintes et hypothèses
 
 | Sujet | Contenu | Statut |
@@ -345,7 +361,7 @@ Constats : voir [../history/2026-11-15-phase-9.md](../history/2026-11-15-phase-9
 | `fractional-indexing` | Ordre des colonnes (phase 3) et des cartes (une seule ligne modifiée par déplacement) | VALIDATED (D-50), installé en phase 3 |
 | ~~`date-fns`~~ | Calculs de dates (Gantt) | REJECTED (R-60b, D-60) : helpers maison dans `src/lib/days.ts` |
 | `react-markdown` | Rendu Markdown | VALIDATED (D-19), installé en phase 4 |
-| `cmdk` (via shadcn) | Palette ⌘K | VALIDATED (fonction D-27, `cmdk` cité dans l'option) |
+| `cmdk` (via shadcn) | Palette ⌘K | VALIDATED (fonction D-27, `cmdk` cité dans l'option), installé en phase 10 (1.1.1) |
 | `uuidv7` | IDs | PROPOSED (P-07) |
 
 ### 7.2 Routes (PROPOSED, P-06, sauf le préfixe validé en D-29, les routes du projet validées en D-50, `/tasks` validée en D-52 et le profil validé en D-58)
@@ -426,7 +442,45 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
 ### 7.8 Divers
 - UI en anglais, textes centralisés (VALIDATED D-26).
 - Thème clair / sombre (PROPOSED P-29).
-- Raccourcis : `c` (nouvelle task), `/` (recherche), `g k` / `g l` / `g g` (vues) (PROPOSED P-20).
+- Raccourcis : `c` (nouvelle task), `/` (recherche), `g k` / `g l` / `g g` (vues) (PROPOSED P-20). **VALIDATED D-64**,
+  avec `?` (aide) ; fait en phase 10 (BR-151).
+
+### 7.9 Palette ⌘K et raccourcis (VALIDATED D-27, D-64 ; fait en phase 10, D-65)
+- `CommandCenter` est monté dans le layout `_authed` : la palette, la fenêtre d'aide et un seul écouteur `keydown`
+  sur `document`. La route lui passe le contexte (utilisateur, workspace, workspaces, projet et son rôle, recherche
+  de `/tasks` quand c'est la page courante). La recherche de `/tasks` est lue dans la **location**, mise à jour dès
+  le début d'une navigation ; les matches ne changent qu'après les loaders (« g k » puis « c » perdaient la vue).
+- Palette : `shouldFilter={false}`. Les pages, projets et actions sont filtrés dans le navigateur (`matchesQuery` :
+  chaque mot, sans casse ni accents). Les tasks viennent de `searchTasks` après 200 ms sans frappe. Le nombre de
+  résultats est annoncé (`aria-live`). `vimBindings` coupés : cmdk prenait Ctrl+K dans le champ.
+- Raccourcis : ⌘K / Ctrl+K partout (ouvre ou ferme). Lettres seules ignorées dans un champ, avec un modificateur
+  autre que Maj (« ? » et « / » demandent Maj en AZERTY), ou quand une fenêtre, une Sheet ou un menu Radix est ouvert
+  (`[data-state="open"]`). Séquence « g » : 1,5 s pour la seconde touche.
+- `c` : `?new` sur `/tasks` du projet (ou le focus revient au titre si le formulaire est déjà ouvert) ; la page
+  retire `?new` quand le formulaire se ferme.
+
+### 7.10 Accessibilité (WCAG 2.2 AA, D-64 ; fait en phase 10)
+- **Lien d'évitement** « Skip to content » (premier arrêt de Tab) vers `<main id="main" tabIndex={-1}>`, présent sur
+  chaque page.
+- **Changement de page annoncé** : `RouteAnnouncer` lit le nouveau titre dans une région `aria-live` quand le
+  chemin change (pas pour un filtre ou la Sheet).
+- **Focus visible** : `:focus-visible { outline: 2px solid var(--focus) }` hors couche, pour passer devant les
+  anneaux pâles des composants shadcn (`ring-ring/50`). Bleu `#2563eb` (5,2:1 sur blanc).
+- **Liens** : la règle `a { color }` est dans `@layer base`. Hors couche, elle écrasait les classes de couleur (un
+  bouton-lien primaire avait un texte sarcelle). Couleur `#246f76` (5,8:1).
+- **Contrastes** : `--muted-foreground` passe de `oklch(0.552 …)` à `oklch(0.5 …)` (les initiales des avatars
+  faisaient 4,39:1 sur `--muted`).
+- **Titres de page** uniques : les pages d'un projet portent sa clé (`Tasks · ORB · Taskr`).
+- **Reflow à 320 px** : l'en-tête passe à la ligne, les grilles de la vue d'ensemble ont `grid-cols-1`, la barre
+  d'outils des tasks passe à la ligne. Le board, le Gantt et les tableaux gardent leur défilement horizontal
+  (contenu en deux dimensions, permis).
+- **Toasts** : la minuterie s'arrête au survol ou au focus et repart ensuite (2.2.1) ; bouton de fermeture de
+  24 × 24 px (2.5.8) ; la section seule est la région `aria-live`.
+- **Mouvements réduits** : animations et transitions coupées sous `prefers-reduced-motion: reduce`.
+- **Vérification** (2026-11-16) : axe-core 4.10 (règles WCAG 2.0 / 2.1 / 2.2 A et AA) dans Edge sans interface, sur 18
+  pages et états (landing, connexion, inscription, vue d'ensemble, projets, réglages, liste, board, Gantt, Sheet,
+  page de task, versions, changelogs, profil, palette, aide) : **0 violation**. Le contraste en thème sombre n'est
+  pas vérifié (pas de thème sombre en v1, P-29).
 
 ## 8. Organisation du code (D-40)
 
@@ -499,6 +553,9 @@ src/
                               (+ test), server/profile.ts (+ test d'intégration), components/ (profile-page,
                               time-zone-card, time-zone-sync)
     landing/components/       landing-page (bouton « Try the demo » de la phase 9)
+    command/                  palette ⌘K et raccourcis (phase 10) : command.{rules,schemas,functions}.ts (+ test),
+                              server/search.ts (+ test d'intégration), components/ (command-center,
+                              command-palette, shortcuts-help, command-store)
     demo/                     sandbox démo (phase 9) : demo.{rules,schemas,functions}.ts (+ test), server/ (template-data
                               (générateur déterministe, + test), template (écriture du modèle), sandbox (clonage,
                               + test d'intégration), start-demo), components/ (try-demo, demo-banner, end-demo-button,
@@ -513,9 +570,10 @@ src/
     ui/                       shadcn (généré : `pnpm dlx shadcn@latest add <comp>` ; vérifier l'import de `cn`, la CLI
                               le résout en paquet npm `cn`)
     form-error.tsx, color-dot.tsx, color-picker.tsx, native-select.tsx, markdown.tsx, markdown-editor.tsx,
-    toast.tsx, date-time.tsx, user-avatar.tsx   composants génériques, sans métier
+    toast.tsx, date-time.tsx, user-avatar.tsx, kbd.tsx,
+    route-announcer.tsx (+ lien d'évitement)    composants génériques, sans métier
   lib/                        utilitaires isomorphes sans métier : cn, colors, action-result, use-action,
-                              use-query-action, days (jours YYYY-MM-DD, fuseaux)
+                              use-query-action, use-debounced-value, days (jours YYYY-MM-DD, fuseaux)
   router.tsx  styles.css  routeTree.gen.ts
   server.ts                   entrée du Worker : fetch de Start + scheduled (cron)
 drizzle/                      migrations versionnées
@@ -587,7 +645,9 @@ server            →  jamais features
 7. Grids + vue d'ensemble du projet + profil. ✅ **Faite le 2026-11-15** (D-58, D-59, §2 decies).
 8. Gantt. ✅ **Faite le 2026-11-15** (D-60, D-61, §2 undecies).
 9. Sandbox démo (modèle, fonction de clonage, cron, plafond). ✅ **Faite le 2026-11-15** (D-62, D-63, §2 duodecies).
-10. ⌘K, raccourcis, accessibilité, e2e Playwright, previews et déploiement prod.
+10. ⌘K, raccourcis, accessibilité, e2e Playwright, previews et déploiement prod. ⌘K, raccourcis et accessibilité :
+    ✅ **faits le 2026-11-16** (D-64, D-65, §2 terdecies). Déploiement prod : déjà en place (D-35). e2e Playwright et
+    previews par PR : **reportés** à la demande du porteur (D-65), avec C-15.
 
 **Préalable à toute implémentation** : trancher les questions ouvertes de la phase concernée
 ([../open-questions.md](../open-questions.md#à-trancher-avant-quelle-phase)), et respecter la procédure `intent` d'`AGENTS.md`

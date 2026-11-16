@@ -17,7 +17,7 @@ export const Route = createFileRoute('/_authed/w/$workspace/p/$project/settings'
     ])
     return { members, statuses, tags }
   },
-  head: () => ({ meta: [{ title: 'Project settings · Taskr' }] }),
+  head: ({ params }) => ({ meta: [{ title: `Project settings · ${params.project} · Taskr` }] }),
   component: ProjectSettingsRoute,
 })
 

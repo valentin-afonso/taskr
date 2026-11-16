@@ -13,7 +13,11 @@ export function PublicChangelogPage({ changelog }: { changelog: PublicChangelog 
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-12 sm:py-16">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-12 sm:py-16"
+      >
         <header className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">{project.workspaceName}</p>
           <div className="flex flex-wrap items-center gap-3">

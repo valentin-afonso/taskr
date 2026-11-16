@@ -28,7 +28,9 @@ function ProfileLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-muted/40">
       <AppHeader user={user} />
-      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">
+        {children}
+      </main>
     </div>
   )
 }

@@ -16,7 +16,7 @@ export function LandingPage({
 }) {
   const openLabel = inDemo ? 'Back to the demo' : 'Open Taskr'
   return (
-    <main className="flex min-h-screen flex-col">
+    <main id="main" tabIndex={-1} className="flex min-h-screen flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4">
         <span className="flex items-center gap-2 text-lg font-bold tracking-tight">
           <Logo className="size-6" />

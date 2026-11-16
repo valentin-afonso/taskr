@@ -27,8 +27,9 @@ const latestRelease = sql<string | null>`(${db
   .orderBy(desc(version.major), desc(version.minor), desc(version.patch))
   .limit(1)})`
 
-// Workspace owner / admin: every project (BR-003). Workspace member: projects with a project role (BR-004).
-export function findProjects(ws: WorkspaceContext) {
+// Projects of the workspace the viewer can see. Workspace owner / admin: every project (BR-003). Workspace member:
+// projects with a project role (BR-004). Also used by the ⌘K search (D-64).
+export function visibleProjectsOf(ws: WorkspaceContext) {
   const visible = canManageWorkspace(ws.role)
     ? undefined
     : exists(
@@ -39,6 +40,10 @@ export function findProjects(ws: WorkspaceContext) {
             and(eq(projectMember.projectId, project.id), eq(projectMember.memberId, ws.memberId)),
           ),
       )
+  return and(eq(project.workspaceId, ws.workspaceId), visible)
+}
+
+export function findProjects(ws: WorkspaceContext) {
   return db
     .select({
       id: project.id,
@@ -48,7 +53,7 @@ export function findProjects(ws: WorkspaceContext) {
       latestRelease,
     })
     .from(project)
-    .where(and(eq(project.workspaceId, ws.workspaceId), visible))
+    .where(visibleProjectsOf(ws))
     .orderBy(asc(project.name))
 }
 

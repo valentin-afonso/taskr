@@ -102,11 +102,14 @@ export const taskViews = ['list', 'kanban', 'gantt'] as const
 export type TaskView = (typeof taskViews)[number]
 
 // Search params of /tasks: the filters, the view (the list when absent, so that phase 4 links keep working) and the
-// task open in the Sheet (?task=42, D-47), and the zoom of the Gantt (D-60; the week when absent).
+// task open in the Sheet (?task=42, D-47), and the zoom of the Gantt (D-60; the week when absent). `new` opens the
+// creation form (the "C" shortcut and the "New task" action of ⌘K, D-64); the page removes it once the form is
+// closed.
 export const taskSearchSchema = taskFiltersSchema.extend({
   view: z.enum(taskViews).optional().catch(undefined),
   zoom: z.enum(ganttZooms).optional().catch(undefined),
   task: taskNumberSchema.optional().catch(undefined),
+  new: z.literal(true).optional().catch(undefined),
 })
 
 export type TaskSearch = z.infer<typeof taskSearchSchema>

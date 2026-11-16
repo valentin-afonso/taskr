@@ -26,6 +26,9 @@
   --link-bg-hover: rgba(255, 255, 255, 0.9);
   --hero-a: rgba(79, 184, 178, 0.36);
   --hero-b: rgba(47, 106, 74, 0.2);
+  --link: #246f76;
+  --link-hover: #1b555b;
+  --focus: #2563eb;
 
   --background: oklch(1 0 0);
   --foreground: oklch(0.141 0.005 285.823);
@@ -38,7 +41,8 @@
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
+  /* Darker than shadcn's zinc (0.552): 4.39:1 on --muted failed WCAG AA (avatar initials, D-64). */
+  --muted-foreground: oklch(0.5 0.016 285.938);
   --accent: oklch(0.967 0.001 286.375);
   --accent-foreground: oklch(0.21 0.006 285.885);
   --destructive: oklch(0.577 0.245 27.325);
@@ -82,6 +86,9 @@
   --link-bg-hover: rgba(24, 44, 49, 0.8);
   --hero-a: rgba(96, 215, 207, 0.18);
   --hero-b: rgba(110, 200, 154, 0.12);
+  --link: #8de5db;
+  --link-hover: #b8efe5;
+  --focus: #60a5fa;
 
   --background: oklch(0.141 0.005 285.823);
   --foreground: oklch(0.985 0 0);
@@ -207,17 +214,6 @@ body::after {
     linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
   background-size: 28px 28px;
   mask-image: radial-gradient(circle at 50% 30%, black, transparent 78%);
-}
-
-a {
-  color: var(--lagoon-deep);
-  text-decoration-color: rgba(50, 143, 151, 0.4);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-}
-
-a:hover {
-  color: #246f76;
 }
 
 code {
@@ -354,5 +350,51 @@ a {
   body {
     background-color: var(--background);
     color: var(--foreground);
+  }
+  /* In the base layer (D-64): the color classes of a link (tabs, buttons rendered as links) win over it. Outside
+     a layer, this rule overrode every utility, e.g. a primary button link had teal text. #246f76 has a contrast of
+     5.8:1 on white (WCAG AA: 4.5:1). */
+  a {
+    color: var(--link);
+    text-decoration-color: color-mix(in oklab, var(--link) 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
+  a:hover {
+    color: var(--link-hover);
+  }
+}
+
+/* Keyboard focus (WCAG AA, D-64): one visible outline for every focusable element, at least 3:1 against the page.
+   Outside a layer on purpose, so that it wins over the faint `outline-none` + `ring-ring/50` of the shadcn
+   components. Elements focused by script only (tabindex="-1", e.g. <main> after the skip link) keep no outline. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+/* Inside the command palette the field always has the focus; the highlighted option shows where Enter goes. */
+[cmdk-input]:focus-visible {
+  outline: none;
+}
+
+/* Reduced motion (D-64): animations and transitions end at once. !important is needed: more specific rules
+   (.rise-in, the dialog animations) would otherwise keep their durations. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: must win over every animation, see above. */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must win over every animation, see above. */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must win over every transition, see above. */
+    transition-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must win over smooth scrolling, see above. */
+    scroll-behavior: auto !important;
   }
 }

@@ -45,7 +45,8 @@ export function ProjectOverviewPage({
   ]
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    // grid-cols-1 (minmax(0, 1fr)): an implicit column grows to its content and overflowed at 320 px (D-64).
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="flex min-w-0 flex-col gap-6">
         <CurrentVersionCard versions={versions} projectRef={projectRef} />
 
@@ -66,7 +67,7 @@ export function ProjectOverviewPage({
           </CardContent>
         </Card>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <StatusBreakdownCard byStatus={stats.byStatus} />
           <TypeBreakdownCard byType={stats.byType} />
           <VelocityCard velocity={stats.velocity} />

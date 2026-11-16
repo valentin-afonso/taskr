@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-63)
+## Partie A — Décisions validées (D-01 à D-65)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -796,6 +796,47 @@
   modèle, sandbox liée au visiteur par un trigger, slug `demo-<12 hex>`, réécriture du modèle seulement quand la
   version du générateur change, etc.).
 
+### D-64 — Phase 10 (en partie) : WCAG AA partout, ⌘K sur le workspace, raccourcis P-20 + « ? », « / » ouvre ⌘K
+- **Statut** : VALIDATED (2026-11-16, réponses aux quatre questions de la session [phase 10](../history/2026-11-16-phase-10.md),
+  option recommandée à chaque fois)
+- **Contexte** : le porteur a demandé d'implémenter **uniquement** « ⌘K, raccourcis et accessibilité » de la phase 10,
+  sans les tests e2e Playwright ni les previews par PR (voir D-65). D-27 valide la fonction (palette + raccourcis),
+  mais la liste des raccourcis (P-20) n'était que proposée et le niveau d'accessibilité restait ouvert hors du
+  kanban (O-21).
+- **Contenu** :
+  - **O-21 résolue : WCAG 2.2 AA pour toute l'application** (le kanban l'était déjà, D-54) : audit de chaque page et
+    corrections (lien d'évitement, focus visible, contrastes, titres de page, annonces, reflow à 320 px, délai des
+    toasts). R-64a — bases seulement (lien d'évitement, focus, labels, landmarks) : non retenu. R-64b — pas de niveau
+    formel : non retenu.
+  - **Portée de ⌘K : le workspace courant.** Pages et actions, projets visibles, workspaces, et **tasks de tous les
+    projets visibles** du workspace (titre, ou clé `ORB-42`, ou numéro `42` / `#42`), avec les mêmes droits que la
+    liste des projets (BR-003, BR-004). R-64c — tasks du projet courant seulement : non retenu (aucune task hors d'une
+    page projet). R-64d — pas de recherche serveur : non retenu (ne couvre pas la recherche de tasks de D-27).
+  - **P-20 promue, avec « ? »** : `c` (nouvelle task), `/` (recherche), `g l` / `g k` / `g g` (liste, board, Gantt),
+    `?` (fenêtre d'aide). R-64e — P-20 + aide + onglets (`g o`, `g v`, `g h`, `g p`) : non retenu. R-64f — P-20 sans
+    aide : non retenu.
+  - **« / » ouvre ⌘K** (même palette). R-64g — filtre texte dans les vues des tasks (`?q=`), focalisé par « / » : non
+    retenu.
+- **Conséquences** : O-21 résolue ; P-20 promue ; F-24 entièrement VALIDATED ; BR-150 à BR-152.
+
+### D-65 — Phase 10 (en partie) : exécution et périmètre
+- **Statut** : VALIDATED (2026-11-16, session [phase 10](../history/2026-11-16-phase-10.md))
+- **Source** : demande explicite du porteur : « ok pour le moment je ne souhaite pas implémenter la preview et e2e
+  Playwright. Implement uniquement ⌘K, raccourcis et accessibilité de la phase 10. Le déploiement sur cloudflare est
+  déjà fait et operationel », puis réponses aux questions (D-64).
+- **Contenu** :
+  - **Hors périmètre, reportés sans date** : tests e2e Playwright et previews Cloudflare par PR (D-32 n'est pas
+    modifiée ; C-15 reste ouverte). Le « déploiement prod » de la phase 10 est déjà fait (D-35).
+  - Nouveau domaine `command/` : server function `searchTasks` (workspace middleware, 20 résultats au plus, tasks
+    supprimées exclues, correspondance exacte de clé ou de numéro d'abord, puis les plus récemment modifiées),
+    palette (`cmdk` via shadcn, filtre des pages en navigateur, recherche des tasks au serveur après 200 ms), fenêtre
+    d'aide, écoute globale des raccourcis.
+  - `?new` dans l'URL de `/tasks` ouvre le formulaire de création (raccourci `c`, action « New task » de ⌘K).
+  - Accessibilité transverse : voir BR-152 et [technical-architecture.md §7.10](../architecture/technical-architecture.md#710-accessibilité-wcag-22-aa-d-64--fait-en-phase-10).
+- **Choix d'implémentation sans décision préalable** (PROPOSED, à valider) : listés dans la session (bouton « Search »
+  dans l'en-tête, couleurs du focus et des liens, `muted-foreground` plus foncé, raccourcis désactivés quand une
+  fenêtre ou un menu est ouvert, message quand `c` est pressé hors d'un projet, etc.).
+
 ---
 
 ## Partie B — Propositions (P-01 à P-32) — statut PROPOSED
@@ -810,7 +851,7 @@
 > (2026-11-15) ; P-16 promue et P-06 promue pour l'URL du changelog public → D-56 (2026-11-15) ; P-19 promue pour la
 > fenêtre d'un an glissant et P-06 promue pour la route du profil → D-58 (2026-11-15) ; P-05 et P-27 promues, P-28
 > promue **en partie** (start ≤ due), P-03 amendée (sans `date-fns`) → D-60 (2026-11-15) ; P-09, P-14 et P-15 promues
-> → D-62 (2026-11-15).
+> → D-62 (2026-11-15) ; P-20 promue, avec « ? » en plus → D-64 (2026-11-16).
 
 | ID | Proposition | Contexte / problème | Alternatives évoquées | Raisons | Conséquences / liens |
 |---|---|---|---|---|---|
@@ -833,7 +874,7 @@
 | P-17 | Format de hash versionné `pbkdf2$<iter>$<salt>$<hash>` ; itérations calibrées par benchmark ; compromis OWASP documenté dans le README | D-11 | — | Pouvoir augmenter les itérations plus tard | C-11, O-23. **Promue → D-38** |
 | P-18 | Sécurité complémentaire : headers (CSP, nosniff, Referrer-Policy, `frame-ancestors 'none'`), liens Markdown en `rel="noopener nofollow"` sans `rehype-raw`, cookies httpOnly / Secure / SameSite=Lax, `trustedOrigins`, Turnstile **aussi sur la connexion** | Objectif « sécurisé » | — | Bonnes pratiques | — |
 | P-19 | Grid : SVG 53 × 7, 5 niveaux (quantiles), accessibilité ; **fenêtre d'un an glissant** | — | Sélecteur d'année façon GitHub | — | O-14 |
-| P-20 | Raccourcis : `c`, `/`, `g k` / `g l` / `g g` | D-27 | — | — | — |
+| P-20 | Raccourcis : `c`, `/`, `g k` / `g l` / `g g` | D-27 | — | — | **Promue → D-64 (2026-11-16)**, avec `?` (aide) en plus |
 | P-21 | Arborescence cible (`server/`, `shared/`, `features/`…) | — | — | Séparer clairement serveur / client | **Remplacée par : D-40** (découpage par domaine) |
 | P-22 | Ordre d'implémentation en phases 0 à 10 | — | — | Droits et schéma d'abord ; Gantt et démo plus tard | — |
 | P-23 | Vérification : branche Neon **éphémère** en CI, tests de droits par rôle, scénarios Playwright, `wrangler deploy --dry-run`, Lighthouse ≥ 95, suivi du CPU | D-32 parle d'une « branche Neon dev » | Branche dev partagée | Isolation des tests | H-20 |
@@ -963,3 +1004,10 @@
 | R-62d | Générateur de la démo en PL/pgSQL | D-62 | Contenu pauvre, difficile à maintenir |
 | R-62e | Génération de la démo dans le Worker | D-62 | Budget CPU (H-01) |
 | R-62f | Purger aussi les sessions expirées et `rate_limit` | D-62 | Hors des décisions ; non retenu |
+| R-64a | Accessibilité : bases seulement (lien d'évitement, focus, labels, landmarks) | D-64 | WCAG AA partout choisi |
+| R-64b | Accessibilité : pas de niveau formel | D-64 | WCAG AA partout choisi |
+| R-64c | ⌘K : tasks du projet courant seulement | D-64 | Aucune task trouvable hors d'une page projet |
+| R-64d | ⌘K sans recherche serveur | D-64 | Ne couvre pas la recherche de tasks de D-27 |
+| R-64e | Raccourcis : P-20 + aide + onglets (`g o`, `g v`, `g h`, `g p`) | D-64 | P-20 + « ? » suffit |
+| R-64f | Raccourcis : P-20 sans aide | D-64 | Raccourcis non découvrables |
+| R-64g | « / » focalise un filtre texte des vues des tasks (`?q=`) | D-64 | « / » ouvre ⌘K |

@@ -27,7 +27,8 @@ export function ColorPicker({
             <span
               className={cn(
                 'block size-5 rounded-full ring-offset-2 ring-offset-background',
-                'peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring',
+                // The radio is visually hidden: its keyboard focus shows on the swatch (same color as :focus-visible).
+                'peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-(--focus)',
                 colorDotClass(color),
               )}
             />

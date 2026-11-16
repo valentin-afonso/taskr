@@ -10,7 +10,7 @@ export const Route = createFileRoute('/_authed/w/$workspace/p/$project/versions'
       data: { workspace: params.workspace, project: params.project },
     }),
   }),
-  head: () => ({ meta: [{ title: 'Versions · Taskr' }] }),
+  head: ({ params }) => ({ meta: [{ title: `Versions · ${params.project} · Taskr` }] }),
   component: VersionsRoute,
 })
 

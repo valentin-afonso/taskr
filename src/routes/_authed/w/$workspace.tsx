@@ -27,7 +27,7 @@ function WorkspaceLayout() {
   return (
     <div className="min-h-screen bg-muted/40">
       <AppHeader current={workspace} workspaces={workspaces} user={user} />
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">
         <Outlet />
       </main>
     </div>
@@ -36,7 +36,11 @@ function WorkspaceLayout() {
 
 function WorkspaceNotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center"
+    >
       <h1 className="text-xl font-semibold">Workspace not found</h1>
       <p className="text-sm text-muted-foreground">
         It does not exist, or you are not a member of it.

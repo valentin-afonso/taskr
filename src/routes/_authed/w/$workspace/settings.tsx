@@ -5,6 +5,7 @@ import { WorkspaceSettingsPage } from '#/features/workspaces/components/workspac
 const workspaceRoute = getRouteApi('/_authed/w/$workspace')
 
 export const Route = createFileRoute('/_authed/w/$workspace/settings')({
+  head: () => ({ meta: [{ title: 'Workspace settings · Taskr' }] }),
   component: SettingsRoute,
 })
 

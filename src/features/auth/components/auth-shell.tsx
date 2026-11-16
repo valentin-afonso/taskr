@@ -17,7 +17,11 @@ export function AuthShell({
   footer?: ReactNode
 }) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-muted/40 px-4 py-12">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="flex min-h-screen flex-col items-center justify-center gap-6 bg-muted/40 px-4 py-12"
+    >
       <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
         <Logo className="size-7" />
         Taskr

@@ -137,6 +137,14 @@
 | BR-148 | Gantt : une task avec seulement une `start_date` s'affiche en **barre d'un jour** « ouverte » ; l'étirer vers la droite lui donne une échéance. | VALIDATED | D-60 |
 | BR-149 | Gantt : zooms jour, semaine (par défaut) et mois, dans l'URL (`?zoom=`). Glisser une barre la déplace, glisser ses bords change le début ou l'échéance, sans jamais croiser (BR-066) ; au clavier, flèches = déplacer d'un jour, Maj + flèches = échéance. Une task verrouillée (D-45) ne bouge pas. Les jalons ne sont pas filtrés. Fait en phase 8. | VALIDATED | D-60, D-61 |
 
+### 7.1 Palette ⌘K, raccourcis et accessibilité (phase 10)
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-150 | Palette ⌘K (⌘K / Ctrl+K, « / », bouton « Search » de l'en-tête) : pages du projet courant, action « New task » (si `task.create`), projets **visibles** du workspace, workspaces, profil, aide. Les tasks sont cherchées sur le serveur dans **tous les projets visibles du workspace courant** (BR-003, BR-004) : par titre (sous-chaîne, sans tenir compte de la casse), par clé `ORB-42` ou par numéro `42` / `#42` ; tasks supprimées exclues ; 20 résultats au plus, la clé ou le numéro exact d'abord, puis les plus récemment modifiées. Choisir une task ouvre sa Sheet (`?task=`). | VALIDATED | D-27, D-64 |
+| BR-151 | Raccourcis : `c` nouvelle task (formulaire via `?new`), `/` recherche (⌘K), `g l` / `g k` / `g g` liste / board / Gantt en gardant les filtres, `?` aide. Lettres seules désactivées pendant la saisie dans un champ et quand une fenêtre, une Sheet ou un menu est ouvert ; ⌘K marche partout. Hors d'un projet, `c` et `g …` affichent un message. | VALIDATED | D-64 (P-20) |
+| BR-152 | Toute l'application vise **WCAG 2.2 AA** : lien d'évitement, focus visible (contour ≥ 3:1), texte ≥ 4,5:1, titre de page unique par page, changement de page annoncé, reflow sans défilement horizontal à 320 px (sauf board, Gantt, tableaux), toasts mis en pause au survol ou au focus, mouvements réduits si demandé. | VALIDATED | D-64 (O-21) |
+
 ## 8. Grids de contribution
 
 | ID | Règle | Statut | Réf. |

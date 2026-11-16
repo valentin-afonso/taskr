@@ -19,7 +19,9 @@ Before editing files for a substantial task:
 - Never overwrite a decision: follow the update rules in `docs/INDEX.md`.
 - Code organization (where each file goes): [docs/architecture/technical-architecture.md §8](docs/architecture/technical-architecture.md#8-organisation-du-code-d-40)
   (D-40). Run `pnpm check` and `pnpm build` after moving or adding files: they enforce the folder rules.
-- Current status (2026-11-15): phases 0 (scaffold cleanup, D-33), 1 (auth, workspaces, invitations, D-39), 2
+- Current status (2026-11-16): phases 0 (scaffold cleanup, D-33), 1 (auth, workspaces, invitations, D-39), 2
   (domain schema, rights, project middleware, D-49), 3 (projects, members, columns, tags, versions, D-50, D-51) and 4
-  (tasks, sub-tasks, comments, history, list view, D-52, D-53), 5 (kanban, D-54, D-55), 6 (release, private and public changelog, D-56, D-57) 7 (contribution grids, project overview, profile, D-58, D-59), 8 (Gantt, D-60, D-61) and 9 (demo sandbox, cron, D-62, D-63) are implemented; `main` auto-deploys to Cloudflare (D-35). Do not start a later phase until the project owner
+  (tasks, sub-tasks, comments, history, list view, D-52, D-53), 5 (kanban, D-54, D-55), 6 (release, private and public changelog, D-56, D-57) 7 (contribution grids, project overview, profile, D-58, D-59), 8 (Gantt, D-60, D-61), 9 (demo sandbox, cron, D-62, D-63) and part of 10 (⌘K, shortcuts, WCAG AA
+  accessibility, D-64, D-65) are implemented; `main` auto-deploys to Cloudflare (D-35). The rest of phase 10 (e2e
+  Playwright, PR previews, C-15) is postponed by the project owner (D-65). Do not start it until the project owner
   explicitly asks for it.

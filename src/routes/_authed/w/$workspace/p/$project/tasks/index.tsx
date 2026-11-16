@@ -35,7 +35,7 @@ export const Route = createFileRoute('/_authed/w/$workspace/p/$project/tasks/')(
           : context.queryClient.ensureQueryData(taskListQuery(ref, deps.filters)),
     ])
   },
-  head: () => ({ meta: [{ title: 'Tasks · Taskr' }] }),
+  head: ({ params }) => ({ meta: [{ title: `Tasks · ${params.project} · Taskr` }] }),
   component: TasksRoute,
 })
 
