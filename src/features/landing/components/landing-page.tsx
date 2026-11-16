@@ -18,7 +18,7 @@ export function LandingPage({
   return (
     <main id="main" tabIndex={-1} className="flex min-h-screen flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4">
-        <span className="flex items-center gap-2 text-lg font-bold tracking-tight">
+        <span className="flex items-center gap-2 text-base font-extrabold tracking-tight">
           <Logo className="size-6" />
           Taskr
         </span>
@@ -40,10 +40,8 @@ export function LandingPage({
         </nav>
       </header>
       <section className="mx-auto flex max-w-2xl flex-1 flex-col items-center justify-center gap-6 px-4 text-center">
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-          Plan, ship and track your projects
-        </h1>
-        <p className="text-lg text-muted-foreground">
+        <h1 className="text-display">Plan, ship and track your projects</h1>
+        <p className="text-base text-muted-foreground">
           Versions, tasks, kanban, Gantt, changelog and contribution grids, for small teams.
         </p>
         {signedIn ? (

@@ -25,7 +25,7 @@ export function ProjectListPage({
   return (
     <section className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Projects</h1>
+        <h1 className="text-xl font-semibold">Projects</h1>
         {canCreate && !creating ? (
           <Button onClick={() => setCreating(true)}>
             <PlusIcon />
@@ -52,11 +52,11 @@ export function ProjectListPage({
               <Link
                 to="/w/$workspace/p/$project"
                 params={{ workspace, project: p.key }}
-                className="flex h-full flex-col gap-2 rounded-xl border bg-card p-4 shadow-xs transition-colors hover:border-foreground/30"
+                className="flex h-full flex-col gap-2 rounded-lg border bg-card p-4 text-foreground no-underline transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-2">
                   <ProjectKeyBadge projectKey={p.key} />
-                  <span className="truncate font-medium">{p.name}</span>
+                  <span className="truncate font-semibold">{p.name}</span>
                   {p.latestRelease ? (
                     <span className="ml-auto">
                       <VersionBadge name={p.latestRelease} />
@@ -71,7 +71,7 @@ export function ProjectListPage({
           ))}
         </ul>
       ) : creating ? null : (
-        <div className="rounded-lg border border-dashed bg-background p-10 text-center">
+        <div className="rounded-lg border border-dashed p-10 text-center">
           <p className="font-medium">No projects yet</p>
           <p className="mt-1 text-sm text-muted-foreground">
             {canCreate

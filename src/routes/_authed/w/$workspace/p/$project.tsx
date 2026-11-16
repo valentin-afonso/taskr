@@ -24,7 +24,7 @@ function ProjectLayout() {
   const { project } = Route.useLoaderData()
   const { workspace } = Route.useParams()
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <ProjectHeader workspace={workspace} project={project} />
       <Outlet />
     </div>

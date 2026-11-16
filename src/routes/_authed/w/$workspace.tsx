@@ -25,7 +25,7 @@ function WorkspaceLayout() {
   const { user } = Route.useRouteContext()
 
   return (
-    <div className="min-h-screen bg-muted/40">
+    <div className="min-h-screen bg-background">
       <AppHeader current={workspace} workspaces={workspaces} user={user} />
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">
         <Outlet />

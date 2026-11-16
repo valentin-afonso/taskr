@@ -26,7 +26,7 @@ export const Route = createFileRoute('/_authed/u/$userId')({
 function ProfileLayout({ children }: { children: React.ReactNode }) {
   const { user } = Route.useRouteContext()
   return (
-    <div className="min-h-screen bg-muted/40">
+    <div className="min-h-screen bg-background">
       <AppHeader user={user} />
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">
         {children}

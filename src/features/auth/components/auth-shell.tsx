@@ -20,15 +20,18 @@ export function AuthShell({
     <main
       id="main"
       tabIndex={-1}
-      className="flex min-h-screen flex-col items-center justify-center gap-6 bg-muted/40 px-4 py-12"
+      className="flex min-h-screen flex-col items-center justify-center gap-8 bg-sunken px-4 py-12"
     >
-      <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
-        <Logo className="size-7" />
+      <Link
+        to="/"
+        className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-foreground"
+      >
+        <Logo className="size-6" />
         Taskr
       </Link>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-lg">{title}</CardTitle>
+          <CardTitle className="text-xl">{title}</CardTitle>
           {description ? <CardDescription>{description}</CardDescription> : null}
         </CardHeader>
         <CardContent>{children}</CardContent>

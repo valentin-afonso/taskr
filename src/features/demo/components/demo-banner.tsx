@@ -13,10 +13,7 @@ export function DemoBanner({ createdAt }: { createdAt: Date }) {
   }, [])
 
   return (
-    <aside
-      aria-label="Demo"
-      className="border-b border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
-    >
+    <aside aria-label="Demo" className="border-b bg-sunken text-foreground">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
         <p>
           <span className="font-semibold">Demo sandbox.</span> Private to you, with sample data and
@@ -24,7 +21,7 @@ export function DemoBanner({ createdAt }: { createdAt: Date }) {
           {/* Server and browser clocks can round differently: the browser value wins. */}
           <span suppressHydrationWarning>{describeTimeLeft(expiresAt, now)}</span>.
         </p>
-        <Link to="/sign-up" className="font-medium underline underline-offset-2">
+        <Link to="/sign-up" className="font-medium underline">
           Create a real account
         </Link>
       </div>

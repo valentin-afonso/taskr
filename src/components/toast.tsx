@@ -87,7 +87,7 @@ export function Toaster() {
       {items.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto flex items-center gap-3 rounded-md border bg-background px-4 py-2 text-sm shadow-lg"
+          className="pointer-events-auto flex items-center gap-3 rounded-lg border bg-background px-4 py-2 text-sm shadow-float"
         >
           <span>{t.message}</span>
           {t.action ? (
@@ -106,7 +106,7 @@ export function Toaster() {
             type="button"
             onClick={() => dismissToast(t.id)}
             // 24 × 24 px at least (WCAG 2.5.8).
-            className="rounded p-1 text-muted-foreground hover:text-foreground"
+            className="rounded-sm p-1 text-muted-foreground hover:text-foreground"
           >
             <XIcon className="size-4" />
             <span className="sr-only">Dismiss</span>

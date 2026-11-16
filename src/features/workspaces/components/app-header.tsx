@@ -13,8 +13,9 @@ import {
   WorkspaceSwitcher,
 } from '#/features/workspaces/components/workspace-switcher'
 
+// The active page is underlined in black; the others stay grey (restyle 2026-11-16).
 const navLinkClass =
-  'rounded-md px-3 py-1.5 hover:bg-accent data-[status=active]:font-medium data-[status=active]:bg-accent'
+  'px-1 py-1.5 text-muted-foreground hover:text-foreground data-[status=active]:font-medium data-[status=active]:text-foreground data-[status=active]:shadow-[inset_0_-2px_0_var(--foreground)]'
 
 // Without a current workspace (profile pages), the header only links back to the workspaces.
 export function AppHeader({
@@ -42,14 +43,17 @@ export function AppHeader({
     <header className="border-b bg-background">
       {/* Wraps on small screens instead of overflowing (WCAG 1.4.10 reflow, D-64). */}
       <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
-        <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
-          <Logo className="size-6" />
+        <Link
+          to="/"
+          className="flex items-center gap-2 text-base font-extrabold tracking-tight text-foreground"
+        >
+          <Logo className="size-5" />
           Taskr
         </Link>
         {current ? (
           <>
             <WorkspaceSwitcher current={current} workspaces={workspaces} />
-            <nav className="flex items-center gap-1 text-sm">
+            <nav className="flex items-center gap-4 text-sm">
               <Link
                 to="/w/$workspace"
                 params={{ workspace: current.slug }}
@@ -68,7 +72,7 @@ export function AppHeader({
             </nav>
           </>
         ) : (
-          <nav className="flex items-center gap-1 text-sm">
+          <nav className="flex items-center gap-4 text-sm">
             <Link to="/w" className={navLinkClass}>
               Workspaces
             </Link>
