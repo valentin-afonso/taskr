@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-66)
+## Partie A — Décisions validées (D-01 à D-67)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -851,9 +851,31 @@
   - Police principale : Schibsted Grotesk (« essaye » : peut être revue).
 - **Choix de détail** (PROPOSED) : P-33.
 
+### D-67 — Navigation en sidebar (shadcn Sidebar), rail d'icônes avec les clés des projets
+- **Statut** : VALIDATED (2026-11-17, session [sidebar](../history/2026-11-17-sidebar.md))
+- **Source** : demande du porteur (remplacer la navigation de l'en-tête par une sidebar, sans toucher à la logique
+  métier ; contenu de la sidebar et de l'en-tête de page fixés par lui), puis réponse au plan : « ok pour tes
+  recommendation à part la sidebar repliée, je suohaite un rail d'icônes de 48 px avec les clés des projets, mais sans
+  les versions. »
+- **Contenu** :
+  - Composant : **Sidebar de shadcn/ui** (avec Collapsible, Breadcrumb, Tooltip), sur les primitives `radix-ui` déjà
+    installées ; aucune nouvelle dépendance npm.
+  - Sidebar repliée sur ordinateur : **rail d'icônes de 48 px**, les projets représentés par leur clé, **sans les
+    versions** (R-67a — sidebar entièrement masquée : non retenu).
+  - « Settings » du menu du compte : le **profil, ouvert sur la carte du fuseau horaire** (`/u/$id#settings`), seul
+    réglage personnel (R-67b — paramètres du workspace, R-67c — nouvelle page `/settings` : non retenus).
+  - Changer de workspace : même page pour les pages du workspace (projets, paramètres) ; depuis une page de projet ou
+    le profil, **accueil du nouveau workspace** (un projet n'appartient qu'à un workspace ; R-67d — même sous-page si
+    une clé identique existe : non retenu). Chaque entrée du sélecteur est un lien.
+  - Données de navigation : **nouvelle server function en lecture seule `listProjectNav`** (projets visibles,
+    BR-003 / BR-004, et leurs versions, sans comptage), chargée par le loader du workspace (R-67e — `listProjects`
+    + `listVersions` par projet déplié : non retenu).
+  - État ouvert / replié gardé dans un cookie lu par le serveur : pas de saut au chargement.
+- **Choix de détail** (PROPOSED) : P-34.
+
 ---
 
-## Partie B — Propositions (P-01 à P-33) — statut PROPOSED
+## Partie B — Propositions (P-01 à P-34) — statut PROPOSED
 
 > Proposées par Claude (réponses initiales aux 4 questions du brief, puis rédaction du plan). Elles sont incluses
 > dans le plan approuvé globalement, mais **aucune n'a été validée individuellement**. Elles deviennent VALIDATED
@@ -902,6 +924,7 @@
 | P-31 | Une task d'une version released refuse **toute** modification | D-14 ne vise que l'ajout de tasks et la réouverture | Verrou limité à ce que dit D-14 | Changelog immuable | O-09 |
 | P-32 | Colonnes (phase 3) : à la suppression, les tasks ne vont que vers une colonne de **même catégorie** ; la **catégorie** d'une colonne qui contient des tasks (même soft-deleted) ne change pas | D-43 laisse l'admin choisir n'importe quelle colonne ; changer de catégorie en masse terminerait ou rouvrirait des tasks (`completed_at`, crédit de l'assigné dans les grids, D-08) à cause d'un simple réglage | Transfert libre avec événements `completed` / réouverture pour chaque task | Les grids ne bougent que sur une vraie action sur une task ; pas d'événement `reopened` nécessaire (non créé, D-49) | Implémenté en phase 3 (D-51) ; supprimer la seule colonne d'une catégorie qui contient des tasks demande d'abord d'en créer une autre |
 | P-33 | Restyle (D-66) : tokens (gris `#F2F2F2` / `#FAFAFA` / `#E5E5E5` / `#A3A3A3` / `#666`), radius 6 / 4 / 2 px selon la hiérarchie, une seule ombre pour les calques flottants, échelle 11 / 12 / 14 / 16 / 20 / 36 px, IBM Plex Mono pour les jetons de code, nom du projet en 36 px / 800 comme élément marquant, traitements du kanban, de la liste, du Gantt (hachures pour « overdue »), des stats et de la grille (rampe de gris) | Le porteur a fixé la direction, pas ces valeurs | Valeurs shadcn zinc par défaut | Une hiérarchie lisible sans couleur | Implémenté le 2026-11-16 ([session](../history/2026-11-16-restyle.md)) |
+| P-34 | Sidebar (D-67) : fond `#FAFAFA` et filet `#E5E5E5`, élément actif blanc avec filet (comme le segment actif du switch de vue), contour de focus à l'intérieur des éléments ; 15rem, 18rem en Sheet mobile, rail 48 px ; workspace par son nom en gras et son rôle (initiale dans un carré à filet dans le rail), personne en cercle ; clés des projets en mono (40 px dans le rail, nom en `sr-only`) ; versions en mono avec les losanges du Gantt (sortie pleine, prévue creuse), version en cours (`nextPlanned`) seule en noir et gras ; versions prévues + 3 dernières sorties + « All versions » ; une version ouvre `/tasks?version=` en gardant la vue ; en-tête de page non collant, fil d'Ariane avec « / », switch de vue en icônes seules sous 640 px ; bandeau démo dans la colonne de contenu ; « Create or join… » masqué pour un visiteur démo ; lien « Taskr » vers `/` retiré ; ⌘B / Ctrl+B dans l'aide « ? » ; cookie `sidebar_state` d'un an, `SameSite=Lax` | Le porteur a fixé le contenu et le composant, pas ces valeurs | Valeurs et gabarit shadcn par défaut (fond gris de l'actif, carré noir du workspace, icône par ligne) | Rester dans le système monochrome de D-66 ; l'élément marquant reste le nom du projet | Implémenté le 2026-11-17 ([session](../history/2026-11-17-sidebar.md)) |
 
 ---
 
@@ -1026,3 +1049,8 @@
 | R-64e | Raccourcis : P-20 + aide + onglets (`g o`, `g v`, `g h`, `g p`) | D-64 | P-20 + « ? » suffit |
 | R-64f | Raccourcis : P-20 sans aide | D-64 | Raccourcis non découvrables |
 | R-64g | « / » focalise un filtre texte des vues des tasks (`?q=`) | D-64 | « / » ouvre ⌘K |
+| R-67a | Sidebar repliée entièrement masquée (offcanvas) | D-67 | Le porteur veut un rail d'icônes de 48 px |
+| R-67b | « Settings » du menu du compte → paramètres du workspace | D-67 | Doublon du lien principal ; pas un réglage personnel |
+| R-67c | Nouvelle page `/settings` (compte) | D-67 | Route en plus, hors de la demande |
+| R-67d | Changer de workspace depuis un projet : même sous-page si une clé identique existe | D-67 | Appel au choix, et ce serait un autre projet |
+| R-67e | Navigation par `listProjects` + `listVersions` par projet déplié | D-67 | N appels avec comptage, versions chargées au dépliage (saut possible) |

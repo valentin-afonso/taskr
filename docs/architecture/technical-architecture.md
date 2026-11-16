@@ -362,6 +362,7 @@ gzip (contre 1 065 Kio en phase 9 ; `cmdk`).
 | ~~`date-fns`~~ | Calculs de dates (Gantt) | REJECTED (R-60b, D-60) : helpers maison dans `src/lib/days.ts` |
 | `react-markdown` | Rendu Markdown | VALIDATED (D-19), installé en phase 4 |
 | `cmdk` (via shadcn) | Palette ⌘K | VALIDATED (fonction D-27, `cmdk` cité dans l'option), installé en phase 10 (1.1.1) |
+| shadcn Sidebar, Collapsible, Breadcrumb, Tooltip (sur `radix-ui`, déjà installé) | Navigation de l'app | VALIDATED (D-67), ajoutés le 2026-11-17, sans nouvelle dépendance npm |
 | `uuidv7` | IDs | PROPOSED (P-07) |
 
 ### 7.2 Routes (PROPOSED, P-06, sauf le préfixe validé en D-29, les routes du projet validées en D-50, `/tasks` validée en D-52 et le profil validé en D-58)
@@ -371,8 +372,12 @@ sans `view`, la liste). Faite en phase 8 : `?view=gantt&zoom=day|month` (D-60 ; 
 Faites en phase 3 : `/w/$ws` (projets), `/w/$ws/p/$KEY` (vue d'ensemble), `/w/$ws/p/$KEY/versions`,
 `/w/$ws/p/$KEY/settings` (général, changelog public, membres, colonnes, tags, suppression). Faites en phase 6 :
 `/w/$ws/p/$KEY/changelog` et `/changelog/$ws/$KEY` (D-56). Faite en phase 7 : `/u/$userId?workspace=&project=` (D-58, hors
-layout du workspace : en-tête sans sélecteur). Le layout du projet n'existe pas encore
+layout du workspace). Le layout du projet n'existe pas encore
 sous la forme `_app` ci-dessous : les pages restent sous `_authed/w/$workspace`.
+Sidebar faite le 2026-11-17 (D-67, P-34) sans changer d'URL : `AppShell` est rendu par les layouts
+`_authed/w/$workspace` (avec `listProjectNav` dans son loader) et `_authed/u/$userId` (sans workspace : sélecteur,
+recherche et compte seulement) ; son état ouvert / replié est lu dans le cookie `sidebar_state` par le `beforeLoad` de
+`_authed`, donc rendu par le serveur.
 ```
 /                         landing (Try demo, sign in / sign up)
 /sign-in  /sign-up  /onboarding  /invite/$id
@@ -510,7 +515,8 @@ src/
       auth-client.ts          client Better Auth (navigateur) + errorMessage
       redirect.ts             safeRedirect (+ test)
     workspaces/               workspaces, membres, invitations, onboarding
-      components/             app-header, workspace-switcher, onboarding-page, create-workspace-form,
+      components/             layout de l'app (D-67) : app-shell, app-sidebar, app-top-bar, user-menu,
+                              use-shell-location, workspace-switcher ; onboarding-page, create-workspace-form,
                               join-workspace-form, invitation-page,
                               workspace-settings-page, members-card, invitations-card, copy-link
       workspace.schemas.ts    schémas Zod partagés (nom, slug) (+ test)
@@ -521,12 +527,12 @@ src/
     projects/                 projets, droits, membres du projet (phases 2-3)
       components/             project-list-page, create-project-form, project-header, project-overview-page,
                               project-settings-page, project-general-card, project-members-card,
-                              delete-project-card, project-key-badge
+                              delete-project-card, project-key-badge, project-nav (projets de la sidebar)
       project.rules.ts        can(), effectiveProjectRole, canDelete, assertCan, canCreateProject,
                               canDeleteProject, suggestProjectKey (+ tests)
       project.schemas.ts      projectKeySchema, newProjectKeySchema, projectRefSchema, create / update / membres
       project.middleware.ts   projectMiddleware (D-25)
-      project.functions.ts    listProjects, createProject, getProject, updateProject, deleteProject,
+      project.functions.ts    listProjects, listProjectNav (sidebar), createProject, getProject, updateProject, deleteProject,
                               listProjectMembers, setProjectMember, removeProjectMember
       server/                 project-access.ts, projects.ts, project-members.ts (+ tests d'intégration)
     statuses/                 colonnes du kanban (phase 3) : status.{rules,schemas,functions}.ts,
@@ -542,7 +548,7 @@ src/
                               comment.functions.ts, server/{tasks,subtasks,comments,task-guards}.ts,
                               components/ (tasks-page, task-table, task-filters, create-task-form, task-detail,
                               task-properties, task-description, subtask-list, comment-thread, task-history,
-                              task-page, task-badges) ; kanban (phase 5) : kanban.rules.ts (+ test),
+                              task-page, task-badges, task-view-switch) ; kanban (phase 5) : kanban.rules.ts (+ test),
                               components/kanban/ (kanban-board, kanban-column, kanban-card, use-move-task) ;
                               Gantt (phase 8) : gantt.rules.ts (+ test), server/gantt.ts (+ test d'intégration),
                               components/gantt/ (gantt-view, gantt-chart, gantt-bar, use-schedule-task)
@@ -575,7 +581,8 @@ src/
     toast.tsx, date-time.tsx, user-avatar.tsx, kbd.tsx,
     route-announcer.tsx (+ lien d'évitement)    composants génériques, sans métier
   lib/                        utilitaires isomorphes sans métier : cn, colors, action-result, use-action,
-                              use-query-action, use-debounced-value, days (jours YYYY-MM-DD, fuseaux)
+                              use-query-action, use-debounced-value, days (jours YYYY-MM-DD, fuseaux),
+                              use-mobile (hook shadcn ; alias `hooks` de components.json), sidebar-cookie
   router.tsx  styles.css  routeTree.gen.ts
   server.ts                   entrée du Worker : fetch de Start + scheduled (cron)
 drizzle/                      migrations versionnées

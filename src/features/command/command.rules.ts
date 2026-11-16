@@ -47,6 +47,8 @@ export const shortcuts = [
   { id: 'list', keys: ['G', 'L'], sequence: true, label: 'Go to the list view (in a project)' },
   { id: 'board', keys: ['G', 'K'], sequence: true, label: 'Go to the board (in a project)' },
   { id: 'gantt', keys: ['G', 'G'], sequence: true, label: 'Go to the Gantt view (in a project)' },
+  // Handled by the sidebar itself (SidebarProvider, 2026-11-17), listed here for the help.
+  { id: 'sidebar', keys: ['Mod', 'B'], sequence: false, label: 'Show or hide the sidebar' },
   { id: 'help', keys: ['?'], sequence: false, label: 'Show keyboard shortcuts' },
 ] as const
 
