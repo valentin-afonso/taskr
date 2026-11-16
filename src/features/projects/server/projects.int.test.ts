@@ -11,7 +11,13 @@ import { project, projectMember, taskStatus } from '#/server/db/schema'
 
 import type { ProjectAccess } from './project-access'
 import { dropProjectMember, findProjectMembers, saveProjectMember } from './project-members'
-import { addProject, dropProject, findProjectDetails, findProjects } from './projects'
+import {
+  addProject,
+  dropProject,
+  findProjectDetails,
+  findProjectNav,
+  findProjects,
+} from './projects'
 
 const f = createFixtures()
 let workspaceId = ''
@@ -148,6 +154,36 @@ describe('latest release (O-11 / D-50)', () => {
 
     const listed = (await findProjects(ws('owner', 'owner'))).find((p) => p.key === 'API')
     expect(listed?.latestRelease).toBe('1.10.0')
+  })
+})
+
+describe('findProjectNav (sidebar, 2026-11-17)', () => {
+  it('lists the visible projects with their versions, highest first', async () => {
+    const nav = await findProjectNav(ws('owner', 'owner'))
+    expect(nav.map((p) => p.key)).toEqual(['API', 'WEB'])
+    const api = nav[0]
+    expect(api.versions.map((v) => [v.name, v.status])).toEqual([
+      ['2.0.0', 'planned'],
+      ['1.10.0', 'released'],
+      ['1.9.0', 'released'],
+    ])
+    expect(nav[1].versions).toEqual([])
+  })
+
+  it('shows a workspace member only their projects and those projects versions (BR-004)', async () => {
+    const nav = await findProjectNav(ws('member', 'member'))
+    expect(nav.map((p) => p.key)).toEqual(['API'])
+    expect(nav[0].versions).toHaveLength(3)
+  })
+
+  it('shows nothing of another workspace', async () => {
+    const nav = await findProjectNav({
+      userId: users.outsider,
+      workspaceId: otherWorkspaceId,
+      memberId: members.outsider,
+      role: 'member',
+    })
+    expect(nav.map((p) => p.key)).not.toContain('API')
   })
 })
 

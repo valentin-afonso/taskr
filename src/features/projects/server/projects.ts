@@ -1,5 +1,5 @@
 // Projects of a workspace: list, create, update, delete. Server only.
-import { and, asc, desc, eq, exists, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, inArray, sql } from 'drizzle-orm'
 import { generateNKeysBetween } from 'fractional-indexing'
 
 import {
@@ -55,6 +55,42 @@ export function findProjects(ws: WorkspaceContext) {
     .from(project)
     .where(visibleProjectsOf(ws))
     .orderBy(asc(project.name))
+}
+
+// Navigation of the app sidebar (2026-11-17): the projects the viewer can see (BR-003, BR-004), each with its
+// versions, highest first, without the task counts of findVersions. Two queries, sent together.
+export async function findProjectNav(ws: WorkspaceContext) {
+  const [projects, versions] = await Promise.all([
+    db
+      .select({ id: project.id, key: project.key, name: project.name })
+      .from(project)
+      .where(visibleProjectsOf(ws))
+      .orderBy(asc(project.name)),
+    db
+      .select({
+        projectId: version.projectId,
+        id: version.id,
+        name: version.name,
+        major: version.major,
+        minor: version.minor,
+        patch: version.patch,
+        status: version.status,
+      })
+      .from(version)
+      .where(
+        inArray(
+          version.projectId,
+          db.select({ id: project.id }).from(project).where(visibleProjectsOf(ws)),
+        ),
+      )
+      .orderBy(desc(version.major), desc(version.minor), desc(version.patch)),
+  ])
+  type NavVersion = Omit<(typeof versions)[number], 'projectId'>
+  const byProject = new Map<string, NavVersion[]>()
+  for (const { projectId, ...v } of versions) {
+    byProject.set(projectId, [...(byProject.get(projectId) ?? []), v])
+  }
+  return projects.map((p) => ({ key: p.key, name: p.name, versions: byProject.get(p.id) ?? [] }))
 }
 
 export async function findProjectDetails(ctx: ProjectContext) {

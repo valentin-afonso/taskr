@@ -18,6 +18,7 @@ import {
   dropProject,
   editProject,
   findProjectDetails,
+  findProjectNav,
   findProjects,
 } from '#/features/projects/server/projects'
 import { workspaceMiddleware } from '#/features/workspaces/workspace.middleware'
@@ -28,6 +29,14 @@ export const listProjects = createServerFn({ method: 'GET' })
   .handler(({ context }) => findProjects(context.workspace))
 
 export type ProjectListItem = Awaited<ReturnType<typeof listProjects>>[number]
+
+// Sidebar navigation (2026-11-17): the same projects, each with its versions; loaded by the workspace layout, so the
+// router.invalidate() of every action refreshes it.
+export const listProjectNav = createServerFn({ method: 'GET' })
+  .middleware([workspaceMiddleware])
+  .handler(({ context }) => findProjectNav(context.workspace))
+
+export type ProjectNavItem = Awaited<ReturnType<typeof listProjectNav>>[number]
 
 export const createProject = createServerFn({ method: 'POST' })
   .middleware([workspaceMiddleware])
