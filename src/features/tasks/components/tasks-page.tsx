@@ -48,7 +48,8 @@ export function TasksPage({
   myRole: ProjectRole
   myName: string
   search: TaskSearch
-  onSearchChange: (search: TaskSearch) => void
+  // Resolves once the navigation is done (the loaders of /tasks have run).
+  onSearchChange: (search: TaskSearch) => Promise<void>
 }) {
   const { data: options } = useSuspenseQuery(taskOptionsQuery(projectRef))
   // null: closed; otherwise open, in the column whose "+" was used (or the first one).
@@ -58,9 +59,19 @@ export function TasksPage({
   const canCreate = can(myRole, 'task.create')
   // ?new (the "C" shortcut or ⌘K, D-64) opens the form too; closing the form removes it from the URL.
   const form = canCreate ? (creating ?? (search.new ? {} : null)) : null
-  const closeForm = (task?: number) => {
+  // Back to the task open below the form, if any (the Sheet closes otherwise).
+  const cancelForm = () => {
     setCreating(null)
-    if (search.new || task !== undefined) onSearchChange({ ...search, new: undefined, task })
+    if (search.new) void onSearchChange({ ...search, new: undefined })
+  }
+  // The new task replaces the form in the same Sheet: the form stays until ?task is in the URL, so that the Sheet
+  // does not close and reopen in between.
+  const openCreated = (number: number) =>
+    void onSearchChange({ ...search, new: undefined, task: number }).then(() => setCreating(null))
+  const closeSheet = () => {
+    setCreating(null)
+    if (search.new || search.task !== undefined)
+      void onSearchChange({ ...search, new: undefined, task: undefined })
   }
 
   return (
@@ -111,7 +122,7 @@ export function TasksPage({
               <option value="version">Group by version</option>
             </NativeSelect>
           ) : null}
-          {canCreate && !form ? (
+          {canCreate ? (
             <Button onClick={() => setCreating({})}>
               <Plus aria-hidden />
               New task
@@ -120,18 +131,6 @@ export function TasksPage({
         </div>
       </div>
 
-      {form ? (
-        <CreateTaskForm
-          // A new "+" replaces the form, with its column selected.
-          key={form.statusId ?? 'default'}
-          projectRef={projectRef}
-          options={options}
-          defaultStatusId={form.statusId}
-          onCancel={() => closeForm()}
-          onCreated={(number) => closeForm(number)}
-        />
-      ) : null}
-
       {view === 'kanban' ? (
         <KanbanBoard
           projectRef={projectRef}
@@ -139,14 +138,7 @@ export function TasksPage({
           options={options}
           search={search}
           canMove={can(myRole, 'task.update')}
-          onCreateIn={
-            canCreate
-              ? (statusId) => {
-                  setCreating({ statusId })
-                  window.scrollTo({ top: 0, behavior: 'smooth' })
-                }
-              : undefined
-          }
+          onCreateIn={canCreate ? (statusId) => setCreating({ statusId }) : undefined}
         />
       ) : view === 'gantt' ? (
         <Suspense
@@ -175,14 +167,35 @@ export function TasksPage({
         />
       )}
 
+      {/* One Sheet for the creation form and the detail: the form, when open, comes first. */}
       <Sheet
-        open={search.task !== undefined}
+        open={form !== null || search.task !== undefined}
         onOpenChange={(open) => {
-          if (!open) onSearchChange({ ...search, task: undefined })
+          if (!open) closeSheet()
         }}
       >
         <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
-          {search.task !== undefined ? (
+          {form ? (
+            <>
+              <SheetHeader className="flex-row items-center gap-3 border-b pr-12">
+                <SheetTitle className="text-sm">New task</SheetTitle>
+                <SheetDescription className="sr-only">
+                  Create a task in this project
+                </SheetDescription>
+              </SheetHeader>
+              <div className="px-4 pb-8">
+                <CreateTaskForm
+                  // A new "+" replaces the form, with its column selected.
+                  key={form.statusId ?? 'default'}
+                  projectRef={projectRef}
+                  options={options}
+                  defaultStatusId={form.statusId}
+                  onCancel={cancelForm}
+                  onCreated={openCreated}
+                />
+              </div>
+            </>
+          ) : search.task !== undefined ? (
             <TaskSheetBody
               projectRef={projectRef}
               projectKey={projectKey}
@@ -190,7 +203,7 @@ export function TasksPage({
               myName={myName}
               number={search.task}
               options={options}
-              onDeleted={() => onSearchChange({ ...search, task: undefined })}
+              onDeleted={() => void onSearchChange({ ...search, task: undefined })}
             />
           ) : null}
         </SheetContent>

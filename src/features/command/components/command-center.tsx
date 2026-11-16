@@ -100,12 +100,7 @@ export function CommandCenter({ context }: { context: CommandContext }) {
             toast('You cannot create tasks in this project.')
             return
           }
-          // The form is already open on this page: back to its title.
-          const title = document.getElementById('new-task-title')
-          if (title) {
-            title.focus()
-            return
-          }
+          // The form opens in a Sheet: while it is open, layerOpen() above already ignores "C".
           void go({
             to: '/w/$workspace/p/$project/tasks',
             params: { workspace: ctx.workspace.slug, project: ctx.project.key },

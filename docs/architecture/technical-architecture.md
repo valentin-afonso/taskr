@@ -151,7 +151,7 @@ functions, garde des écritures). Bundle du Worker : 987 Kio gzip (contre 790 Ki
 | Serveur : `findBoard` (CTE `row_number()` / `count(*) over (partition by status_id)`, une requête), `moveTask` (clé entre les voisins, sinon fin de colonne ; événements au changement de colonne), `filterConditions` partagé par la liste et le board, `completionUpdate` partagé avec `editTask` | `src/features/tasks/server/tasks.ts` (+ test d'intégration) |
 | Server functions `getBoard`, `moveTask` ; `boardQuery` et clés `taskKeys.boards` / `board` | `src/features/tasks/task.{functions,queries}.ts` |
 | UI : `KanbanBoard` (`DndContext` à id fixe, capteurs souris / tactile / clavier, annonces, `DragOverlay`), `KanbanColumn` (zone de dépôt, « + », « Load more »), `SortableTaskCard` / `TaskCard` (poignée clavier, menu de déplacement), `useMoveTask` (optimiste, retour en arrière, invalidation après le dernier déplacement) | `src/features/tasks/components/kanban/**` |
-| Sélecteur de vue List / Board, liste dans son propre composant (le board ne la charge pas), création avec une colonne présélectionnée ; loader de `/tasks` selon la vue | `src/features/tasks/components/{tasks-page,create-task-form}.tsx`, `src/routes/_authed/w/$workspace/p/$project/tasks/index.tsx` |
+| Sélecteur de vue List / Board, liste dans son propre composant (le board ne la charge pas), création avec une colonne présélectionnée (dans la Sheet du détail depuis le 2026-11-16) ; loader de `/tasks` selon la vue | `src/features/tasks/components/{tasks-page,create-task-form}.tsx`, `src/routes/_authed/w/$workspace/p/$project/tasks/index.tsx` |
 | Composant `UserAvatar` (initiales) ; shadcn `avatar` | `src/components/user-avatar.tsx`, `src/components/ui/avatar.tsx` |
 | Dépendances : `@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2 | `package.json` |
 
@@ -456,8 +456,10 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
 - Raccourcis : ⌘K / Ctrl+K partout (ouvre ou ferme). Lettres seules ignorées dans un champ, avec un modificateur
   autre que Maj (« ? » et « / » demandent Maj en AZERTY), ou quand une fenêtre, une Sheet ou un menu Radix est ouvert
   (`[data-state="open"]`). Séquence « g » : 1,5 s pour la seconde touche.
-- `c` : `?new` sur `/tasks` du projet (ou le focus revient au titre si le formulaire est déjà ouvert) ; la page
-  retire `?new` quand le formulaire se ferme.
+- `c` : `?new` sur `/tasks` du projet ; la page retire `?new` quand le formulaire se ferme. Le formulaire s'ouvre dans
+  la même Sheet que le détail (2026-11-16) : `c` est donc ignoré tant qu'il est ouvert, et la task créée remplace le
+  formulaire dans la Sheet (le formulaire reste affiché jusqu'à la fin de la navigation vers `?task=n`, pour que la
+  Sheet ne se ferme pas entre les deux).
 
 ### 7.10 Accessibilité (WCAG 2.2 AA, D-64 ; fait en phase 10)
 - **Lien d'évitement** « Skip to content » (premier arrêt de Tab) vers `<main id="main" tabIndex={-1}>`, présent sur
