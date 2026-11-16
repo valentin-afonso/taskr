@@ -47,6 +47,16 @@
   --chart-5: #efefef;
   /* Radius by hierarchy: 6px containers, 4px controls and kanban cards, 2px inline tokens. */
   --radius: 6px;
+  /* Sidebar (2026-11-17): the recessed grey of the board columns, one hairline against the white page. The active
+     item is white with that hairline (like the active segment of the task view switch); hover is the usual grey. */
+  --sidebar: #fafafa;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #000000;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f2f2f2;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #e5e5e5;
+  --sidebar-ring: #000000;
 }
 
 @theme inline {
@@ -88,6 +98,14 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 
   --radius-xs: calc(var(--radius) - 4px);
   --radius-sm: calc(var(--radius) - 4px);
@@ -163,6 +181,11 @@ pre code {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* In the sidebar the items sit edge to edge in a scrolling list: the outline is drawn inside them. */
+[data-slot='sidebar'] :focus-visible {
+  outline-offset: -2px;
 }
 
 [tabindex='-1']:focus-visible {
