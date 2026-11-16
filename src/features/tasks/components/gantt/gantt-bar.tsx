@@ -23,21 +23,24 @@ import { cn } from '#/lib/utils'
 
 export type GanttBarTone = 'default' | 'done' | 'overdue'
 
+// Monochrome tones (restyle 2026-11-16): grey fill with a black border, done is hollow and grey, overdue is hatched.
 const barTones: Record<GanttBarTone, string> = {
-  default: 'border-sky-600/60 bg-sky-500/20 dark:border-sky-400/60 dark:bg-sky-400/20',
-  done: 'border-green-600/60 bg-green-500/15 text-muted-foreground dark:border-green-400/50 dark:bg-green-400/15',
-  overdue: 'border-red-600/70 bg-red-500/15 dark:border-red-400/70 dark:bg-red-400/15',
+  default: 'border-foreground bg-muted',
+  done: 'border-border-strong bg-background text-muted-foreground',
+  overdue:
+    'border-foreground bg-background bg-[image:repeating-linear-gradient(135deg,rgb(0_0_0/0.3)_0_1px,transparent_1px_6px)]',
 }
 // Open bars (start only) fade out to the right: they have no end yet.
 const openTones: Record<GanttBarTone, string> = {
-  default: 'from-sky-500/30 to-transparent dark:from-sky-400/30',
-  done: 'from-green-500/25 to-transparent dark:from-green-400/25',
-  overdue: 'from-red-500/25 to-transparent dark:from-red-400/25',
+  default: 'from-border-strong/70 to-transparent',
+  done: 'from-muted to-transparent',
+  overdue: 'from-foreground/35 to-transparent',
 }
+// Due date only: solid black, hollow grey when done, doubled by an outline when overdue.
 const diamondTones: Record<GanttBarTone, string> = {
-  default: 'bg-sky-600 dark:bg-sky-400',
-  done: 'bg-green-600 dark:bg-green-500',
-  overdue: 'bg-red-600 dark:bg-red-500',
+  default: 'bg-foreground',
+  done: 'border border-border-strong bg-background',
+  overdue: 'bg-foreground outline outline-1 outline-offset-2 outline-foreground',
 }
 
 // Below this width the title is written after the bar instead of inside it.
@@ -209,12 +212,15 @@ export function GanttBar({
         title={`${label}\n${describeDates(dates)}`}
         className={cn(
           'absolute top-1/2 flex h-6 -translate-y-1/2 items-center outline-none',
-          'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
           shape.kind === 'bar' &&
-            cn('rounded-md border px-1.5 text-xs', barTones[tone], isOpen && 'border-r-0'),
+            cn('rounded-sm border px-1.5 text-xs', barTones[tone], isOpen && 'border-r-0'),
           isOpen && cn('rounded-r-none bg-linear-to-r', openTones[tone]),
           shape.kind === 'diamond' && 'justify-center rounded-sm',
-          editable ? (drag ? 'z-10 cursor-grabbing shadow-md' : 'cursor-grab') : 'cursor-pointer',
+          editable
+            ? drag
+              ? 'z-10 cursor-grabbing shadow-float'
+              : 'cursor-grab'
+            : 'cursor-pointer',
         )}
         style={{ left: geometry.left, width: geometry.width }}
         onPointerDown={onPointerDown}
@@ -235,7 +241,7 @@ export function GanttBar({
         }}
       >
         {shape.kind === 'diamond' ? (
-          <span aria-hidden className={cn('size-3 rotate-45 rounded-[2px]', diamondTones[tone])} />
+          <span aria-hidden className={cn('size-2.5 rotate-45', diamondTones[tone])} />
         ) : (
           <span aria-hidden className="flex min-w-0 items-center gap-1">
             {geometry.cutStart ? <ChevronLeft className="size-3 shrink-0" /> : null}

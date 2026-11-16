@@ -120,15 +120,15 @@ export function GanttChart({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <fieldset className="flex rounded-md border p-0.5">
+        <fieldset className="flex rounded-md border bg-sunken p-0.5">
           <legend className="sr-only">Zoom</legend>
           {ganttZooms.map((z) => (
             <Button
               key={z}
               size="sm"
-              variant={zoom === z ? 'secondary' : 'ghost'}
+              variant="ghost"
               aria-pressed={zoom === z}
-              className="h-7"
+              className="h-7 rounded-sm text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:outline aria-pressed:outline-1 aria-pressed:outline-border"
               onClick={() => onZoomChange(z)}
             >
               {zoomLabels[z]}
@@ -143,7 +143,7 @@ export function GanttChart({
 
       <div
         ref={scrollerRef}
-        className="max-h-[70vh] overflow-auto rounded-md border bg-card [--gantt-label:9rem] sm:[--gantt-label:16rem]"
+        className="max-h-[70vh] overflow-auto rounded-lg border bg-card [--gantt-label:9rem] sm:[--gantt-label:16rem]"
       >
         <div
           className="grid"
@@ -199,9 +199,7 @@ export function GanttChart({
                   <span
                     className={cn(
                       'size-2 rotate-45',
-                      m.released
-                        ? 'bg-green-600 dark:bg-green-500'
-                        : 'bg-violet-600 dark:bg-violet-400',
+                      m.released ? 'bg-foreground' : 'border border-foreground bg-background',
                     )}
                   />
                   <span className="font-mono">{m.name}</span>
@@ -253,17 +251,15 @@ export function GanttChart({
                 key={m.id}
                 aria-hidden
                 className={cn(
-                  'absolute inset-y-0 border-l-2',
-                  m.released
-                    ? 'border-green-600/70 dark:border-green-500/70'
-                    : 'border-dashed border-violet-600/70 dark:border-violet-400/70',
+                  'absolute inset-y-0 border-l border-foreground/50',
+                  !m.released && 'border-dashed',
                 )}
                 style={{ left: xOf(scale, m.day) + dayWidth / 2 - 1 }}
               />
             ))}
             <span
               aria-hidden
-              className="absolute inset-y-0 w-0.5 bg-red-500"
+              className="absolute inset-y-0 z-[1] w-0.5 bg-foreground"
               style={{ left: todayX - 1 }}
             />
             {tasks.map((t, i) => {
@@ -323,26 +319,34 @@ function GanttLegend() {
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
       <li className="flex items-center gap-1.5">
-        <span
-          aria-hidden
-          className="h-2.5 w-5 rounded-sm border border-sky-600/60 bg-sky-500/20 dark:border-sky-400/60"
-        />
-        Start → due
+        <span aria-hidden className="h-2.5 w-5 rounded-sm border border-foreground bg-muted" />
+        Start to due
       </li>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="size-2.5 rotate-45 rounded-[2px] bg-sky-600 dark:bg-sky-400" />
+        <span aria-hidden className="size-2 rotate-45 bg-foreground" />
         Due date only
       </li>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="h-3 w-0.5 bg-red-500" />
+        <span
+          aria-hidden
+          className="h-2.5 w-5 rounded-sm border border-foreground bg-[image:repeating-linear-gradient(135deg,rgb(0_0_0/0.3)_0_1px,transparent_1px_6px)]"
+        />
+        Overdue
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden className="h-2.5 w-5 rounded-sm border border-border-strong" />
+        Done
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden className="h-3 w-0.5 bg-foreground" />
         Today
       </li>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="size-2 rotate-45 bg-violet-600 dark:bg-violet-400" />
+        <span aria-hidden className="size-2 rotate-45 border border-foreground bg-background" />
         Planned version
       </li>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="size-2 rotate-45 bg-green-600 dark:bg-green-500" />
+        <span aria-hidden className="size-2 rotate-45 bg-foreground" />
         Released version
       </li>
     </ul>
