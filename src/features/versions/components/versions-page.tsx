@@ -207,7 +207,7 @@ export function VersionsPage({
 function StatusBadge({ version }: { version: VersionRow }) {
   if (version.status === 'released') {
     return (
-      <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800 dark:bg-green-950 dark:text-green-300">
+      <span className="rounded-sm bg-foreground px-1.5 py-px text-xs text-background">
         Released
         {version.releasedAt ? (
           <>
@@ -219,7 +219,7 @@ function StatusBadge({ version }: { version: VersionRow }) {
     )
   }
   return (
-    <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
+    <span className="rounded-sm border px-1.5 py-px text-xs text-muted-foreground">
       Planned
       {version.targetDate ? ` · target ${formatMediumDay(version.targetDate)}` : null}
     </span>
