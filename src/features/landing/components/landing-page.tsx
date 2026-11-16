@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { Logo } from '#/components/logo'
 import { Button } from '#/components/ui/button'
 import { TryDemo } from '#/features/demo/components/try-demo'
 
@@ -17,7 +18,10 @@ export function LandingPage({
   return (
     <main className="flex min-h-screen flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4">
-        <span className="text-lg font-bold tracking-tight">Taskr</span>
+        <span className="flex items-center gap-2 text-lg font-bold tracking-tight">
+          <Logo className="size-6" />
+          Taskr
+        </span>
         <nav className="flex items-center gap-2">
           {signedIn ? (
             <Button asChild size="sm">

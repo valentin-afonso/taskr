@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { Logo } from '#/components/logo'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 
 // Centered card layout for sign-in, sign-up, onboarding and invitation pages.
@@ -17,7 +18,8 @@ export function AuthShell({
 }) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-muted/40 px-4 py-12">
-      <Link to="/" className="text-xl font-bold tracking-tight">
+      <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
+        <Logo className="size-7" />
         Taskr
       </Link>
       <Card className="w-full max-w-sm">

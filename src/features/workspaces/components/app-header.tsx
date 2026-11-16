@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { Logo } from '#/components/logo'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/features/auth/auth-client'
 import { EndDemoButton } from '#/features/demo/components/end-demo-button'
@@ -37,7 +38,8 @@ export function AppHeader({
   return (
     <header className="border-b bg-background">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
-        <Link to="/" className="font-bold tracking-tight">
+        <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
+          <Logo className="size-6" />
           Taskr
         </Link>
         {current ? (

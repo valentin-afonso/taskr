@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { Logo } from '#/components/logo'
 import type { PublicChangelog } from '#/features/changelog/changelog.functions'
 import { ChangelogVersions } from '#/features/changelog/components/changelog-versions'
 import { ProjectKeyBadge, VersionBadge } from '#/features/projects/components/project-key-badge'
@@ -35,7 +36,11 @@ export function PublicChangelogPage({ changelog }: { changelog: PublicChangelog 
 
         <footer className="border-t pt-6 text-sm text-muted-foreground">
           Made with{' '}
-          <Link to="/" className="font-medium underline underline-offset-2 hover:text-foreground">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1 align-middle font-medium underline underline-offset-2 hover:text-foreground"
+          >
+            <Logo className="size-4" />
             Taskr
           </Link>
         </footer>
