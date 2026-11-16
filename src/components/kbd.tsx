@@ -31,7 +31,7 @@ export function Kbd({
         // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list of keys, which may repeat (G then G).
         <Fragment key={i}>
           {i > 0 && sequence ? <span className="text-xs text-muted-foreground">then</span> : null}
-          <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border bg-muted px-1 font-sans text-[0.7rem] font-medium text-foreground">
+          <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-b-2 bg-background px-1 font-sans text-2xs font-medium text-foreground">
             {key === 'Mod' ? (apple ? '⌘' : 'Ctrl') : key}
           </kbd>
         </Fragment>

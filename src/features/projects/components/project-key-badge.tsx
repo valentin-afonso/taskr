@@ -10,7 +10,7 @@ export function ProjectKeyBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium',
+        'inline-flex items-center rounded-sm border px-1.5 py-px font-mono text-xs font-medium',
         className,
       )}
     >
@@ -22,7 +22,7 @@ export function ProjectKeyBadge({
 // The project's version (O-11 / D-50): latest release, if any.
 export function VersionBadge({ name }: { name: string }) {
   return (
-    <span className="inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-xs text-muted-foreground">
+    <span className="inline-flex items-center rounded-sm border px-1.5 py-px font-mono text-xs text-muted-foreground">
       v{name}
     </span>
   )
