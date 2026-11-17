@@ -9,7 +9,7 @@ import {
   tableFeatures,
   useTable,
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Lock } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
 
 import { ColorDot } from '#/components/color-dot'
@@ -20,7 +20,7 @@ import type { ProjectRef } from '#/features/projects/project.schemas'
 import { SubtaskProgress, TagChip, TaskTypeBadge } from '#/features/tasks/components/task-badges'
 import { type TaskOptions, type TaskRow, updateTask } from '#/features/tasks/task.functions'
 import { taskKeys } from '#/features/tasks/task.queries'
-import { formatTaskKey } from '#/features/tasks/task.rules'
+import { formatTaskKey, lockedTaskMessage } from '#/features/tasks/task.rules'
 import type { TaskSearch } from '#/features/tasks/task.schemas'
 import { useQueryAction } from '#/lib/use-query-action'
 import { cn } from '#/lib/utils'
@@ -85,6 +85,7 @@ export function TaskTable({
   const columns = useMemo(() => {
     const isLocked = (task: TaskRow) =>
       task.versionId !== null && lookups.version.get(task.versionId)?.status === 'released'
+    const anyLocked = tasks.some(isLocked)
     const change = (task: TaskRow, changes: { statusId?: string }) =>
       run(
         () => updateTask({ data: { ...projectRef, taskId: task.id, changes } }),
@@ -94,8 +95,18 @@ export function TaskTable({
     return helper.columns([
       helper.accessor('number', {
         header: 'Key',
+        // A locked task is spotted from the left edge: a lock before its key (2026-11-17).
         cell: (info) => (
-          <span className="font-mono text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+            {isLocked(info.row.original) ? (
+              <Lock
+                aria-label="Locked: its version is released"
+                className="size-3.5 text-foreground"
+              />
+            ) : anyLocked ? (
+              // Keeps the keys aligned when some rows have a lock.
+              <span aria-hidden className="size-3.5" />
+            ) : null}
             {formatTaskKey(projectKey, info.getValue())}
           </span>
         ),
@@ -139,13 +150,26 @@ export function TaskTable({
         sortFn: byIndex(lookups.statusOrder),
         cell: (info) => {
           const task = info.row.original
+          const status = lookups.status.get(task.statusId)
+          // A locked task shows its status as plain text, instead of a greyed-out select (2026-11-17).
+          if (isLocked(task)) {
+            return (
+              <span
+                title={lockedTaskMessage}
+                className="flex h-8 items-center gap-2 text-muted-foreground"
+              >
+                <ColorDot color={status?.color ?? 'gray'} />
+                {status?.name ?? 'Unknown column'}
+              </span>
+            )
+          }
           return (
             <span className="flex items-center gap-2">
-              <ColorDot color={lookups.status.get(task.statusId)?.color ?? 'gray'} />
+              <ColorDot color={status?.color ?? 'gray'} />
               <SelectField
                 aria-label={`Status of ${formatTaskKey(projectKey, task.number)}`}
                 value={task.statusId}
-                disabled={pending || isLocked(task)}
+                disabled={pending}
                 onValueChange={(value) => change(task, { statusId: value })}
                 size="sm"
                 options={options.statuses.map((s) => ({ value: s.id, label: s.name }))}
@@ -195,10 +219,12 @@ export function TaskTable({
         sortFn: byIndex(lookups.versionOrder),
         cell: (info) => {
           const id = info.getValue()
-          return id ? (
-            <span className="font-mono text-xs">{lookups.version.get(id)?.name ?? '?'}</span>
+          if (!id) return <span className="text-xs text-muted-foreground">Backlog</span>
+          const version = lookups.version.get(id)
+          return version?.status === 'released' ? (
+            <ReleasedVersionChip name={version.name} />
           ) : (
-            <span className="text-xs text-muted-foreground">Backlog</span>
+            <span className="font-mono text-xs">{version?.name ?? '?'}</span>
           )
         },
       }),
@@ -211,7 +237,7 @@ export function TaskTable({
         },
       }),
     ])
-  }, [lookups, options.statuses, pending, projectKey, projectRef, run, search])
+  }, [lookups, options.statuses, pending, projectKey, projectRef, run, search, tasks])
 
   const table = useTable({
     features,
@@ -223,7 +249,8 @@ export function TaskTable({
 
   const rows = table.getRowModel().rows
   const groups = useMemo(() => {
-    if (grouping === 'none') return [{ key: 'all', label: null, color: null, rows }]
+    if (grouping === 'none')
+      return [{ key: 'all', label: null, color: null, released: false, rows }]
     const field = grouping === 'status' ? 'statusId' : 'versionId'
     const order = grouping === 'status' ? lookups.statusOrder : lookups.versionOrder
     const buckets = new Map<string | null, typeof rows>()
@@ -242,6 +269,7 @@ export function TaskTable({
               ? (lookups.version.get(value)?.name ?? 'Unknown version')
               : 'Backlog',
         color: grouping === 'status' ? (lookups.status.get(value ?? '')?.color ?? null) : null,
+        released: grouping === 'version' && lookups.version.get(value ?? '')?.status === 'released',
         rows: groupRows,
       }))
   }, [grouping, lookups, rows])
@@ -310,6 +338,12 @@ export function TaskTable({
                         <span className="text-xs font-normal text-muted-foreground">
                           {group.rows.length}
                         </span>
+                        {group.released ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
+                            <Lock aria-hidden className="size-3 text-foreground" />
+                            Released, its tasks are locked
+                          </span>
+                        ) : null}
                       </span>
                     </th>
                   </tr>
@@ -337,6 +371,20 @@ export function TaskTable({
         </table>
       </div>
     </div>
+  )
+}
+
+// A released version, filled black like its badge on the versions page: the task is locked (D-45).
+function ReleasedVersionChip({ name }: { name: string }) {
+  return (
+    <span
+      title={lockedTaskMessage}
+      className="inline-flex items-center gap-1 rounded-sm bg-foreground py-px pr-1.5 pl-1 font-mono text-xs leading-4 text-background"
+    >
+      <Lock aria-hidden className="size-3" />
+      {name}
+      <span className="sr-only">, released</span>
+    </span>
   )
 }
 
