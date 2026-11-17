@@ -43,10 +43,12 @@ export const getTaskOptions = createServerFn({ method: 'GET' })
       statuses: statuses.map(({ id, name, color, category }) => ({ id, name, color, category })),
       versions: versions.map(({ id, name, status }) => ({ id, name, status })),
       tags: tags.map(({ id, name, color }) => ({ id, name, color })),
-      // Every workspace member, to name people in the history; only those with a role can be assigned.
-      people: members.map(({ userId, name, role }) => ({
+      // Every workspace member, to name people in the history; only those with a role can be assigned. The email is
+      // shown in the hover card of the assignee (list view).
+      people: members.map(({ userId, name, email, role }) => ({
         userId,
         name,
+        email,
         canBeAssigned: role !== null,
       })),
     }

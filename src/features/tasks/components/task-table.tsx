@@ -14,7 +14,8 @@ import { Fragment, useMemo, useState } from 'react'
 
 import { ColorDot } from '#/components/color-dot'
 import { FormError } from '#/components/form-error'
-import { NativeSelect } from '#/components/native-select'
+import { SelectField } from '#/components/select-field'
+import { UserHoverCard } from '#/components/user-hover-card'
 import type { ProjectRef } from '#/features/projects/project.schemas'
 import { SubtaskProgress, TagChip, TaskTypeBadge } from '#/features/tasks/components/task-badges'
 import { type TaskOptions, type TaskRow, updateTask } from '#/features/tasks/task.functions'
@@ -41,7 +42,8 @@ function byIndex(order: Map<string | null, number>) {
 }
 
 // List view (F-16, P-03 → D-52): TanStack Table sorts; grouping by status or version is done on the sorted rows so
-// that groups follow the order of the board columns and of the versions. Status and assignee are editable inline.
+// that groups follow the order of the board columns and of the versions. The status is editable inline; the assignee
+// is shown as an avatar with a hover card.
 export function TaskTable({
   projectRef,
   projectKey,
@@ -71,16 +73,14 @@ export function TaskTable({
       status: new Map(options.statuses.map((s) => [s.id, s])),
       version: new Map(options.versions.map((v) => [v.id, v])),
       tag: new Map(options.tags.map((t) => [t.id, t])),
-      person: new Map(options.people.map((p) => [p.userId, p.name])),
+      person: new Map(options.people.map((p) => [p.userId, p])),
     }
   }, [options])
-
-  const assignable = useMemo(() => options.people.filter((p) => p.canBeAssigned), [options])
 
   const columns = useMemo(() => {
     const isLocked = (task: TaskRow) =>
       task.versionId !== null && lookups.version.get(task.versionId)?.status === 'released'
-    const change = (task: TaskRow, changes: { statusId?: string; assigneeId?: string | null }) =>
+    const change = (task: TaskRow, changes: { statusId?: string }) =>
       run(
         () => updateTask({ data: { ...projectRef, taskId: task.id, changes } }),
         [taskKeys.all(projectRef)],
@@ -136,19 +136,14 @@ export function TaskTable({
           return (
             <span className="flex items-center gap-2">
               <ColorDot color={lookups.status.get(task.statusId)?.color ?? 'gray'} />
-              <NativeSelect
+              <SelectField
                 aria-label={`Status of ${formatTaskKey(projectKey, task.number)}`}
                 value={task.statusId}
                 disabled={pending || isLocked(task)}
-                onChange={(e) => change(task, { statusId: e.target.value })}
-                className="h-8"
-              >
-                {options.statuses.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </NativeSelect>
+                onValueChange={(value) => change(task, { statusId: value })}
+                size="sm"
+                options={options.statuses.map((s) => ({ value: s.id, label: s.name }))}
+              />
             </span>
           )
         },
@@ -158,26 +153,19 @@ export function TaskTable({
         header: 'Assignee',
         sortUndefined: 'last',
         sortFn: (a, b) =>
-          (lookups.person.get(a.original.assigneeId ?? '') ?? '￿').localeCompare(
-            lookups.person.get(b.original.assigneeId ?? '') ?? '￿',
+          (lookups.person.get(a.original.assigneeId ?? '')?.name ?? '￿').localeCompare(
+            lookups.person.get(b.original.assigneeId ?? '')?.name ?? '￿',
           ),
+        // Read only (2026-11-17): the avatar and a hover card; the assignee is changed in the task detail.
         cell: (info) => {
-          const task = info.row.original
-          return (
-            <NativeSelect
-              aria-label={`Assignee of ${formatTaskKey(projectKey, task.number)}`}
-              value={task.assigneeId ?? ''}
-              disabled={pending || isLocked(task)}
-              onChange={(e) => change(task, { assigneeId: e.target.value || null })}
-              className="h-8 max-w-40"
-            >
-              <option value="">Unassigned</option>
-              {assignable.map((p) => (
-                <option key={p.userId} value={p.userId}>
-                  {p.name}
-                </option>
-              ))}
-            </NativeSelect>
+          const person = lookups.person.get(info.getValue() ?? '')
+          return person ? (
+            <UserHoverCard name={person.name} email={person.email} />
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              <span aria-hidden>—</span>
+              <span className="sr-only">Unassigned</span>
+            </span>
           )
         },
       }),
@@ -200,7 +188,7 @@ export function TaskTable({
         cell: (info) => <span className="text-xs whitespace-nowrap">{info.getValue() ?? '—'}</span>,
       }),
     ])
-  }, [assignable, lookups, options.statuses, pending, projectKey, projectRef, run, search])
+  }, [lookups, options.statuses, pending, projectKey, projectRef, run, search])
 
   const table = useTable({
     features,
