@@ -47,6 +47,7 @@ export const shortcuts = [
   { id: 'list', keys: ['G', 'L'], sequence: true, label: 'Go to the list view (in a project)' },
   { id: 'board', keys: ['G', 'K'], sequence: true, label: 'Go to the board (in a project)' },
   { id: 'gantt', keys: ['G', 'G'], sequence: true, label: 'Go to the Gantt view (in a project)' },
+  { id: 'my-tasks', keys: ['G', 'M'], sequence: true, label: 'Go to my tasks (in a workspace)' },
   // Handled by the sidebar itself (SidebarProvider, 2026-11-17), listed here for the help.
   { id: 'sidebar', keys: ['Mod', 'B'], sequence: false, label: 'Show or hide the sidebar' },
   { id: 'help', keys: ['?'], sequence: false, label: 'Show keyboard shortcuts' },
@@ -58,7 +59,7 @@ export function shortcutOf(id: ShortcutId) {
 
 export type ShortcutId = (typeof shortcuts)[number]['id']
 
-// Time allowed between the two keys of a sequence (G then L, K or G).
+// Time allowed between the two keys of a sequence (G then L, K, G or M).
 export const sequenceTimeout = 1500
 
 // Second key of a "G …" sequence → task view.
@@ -83,6 +84,7 @@ export type ShortcutResult =
   | { type: 'create' }
   | { type: 'help' }
   | { type: 'view'; view: 'list' | 'kanban' | 'gantt' }
+  | { type: 'my-tasks' }
   | { type: 'pending' }
   | { type: 'none' }
 
@@ -97,6 +99,8 @@ export function resolveShortcut(input: KeyInput, pending: 'g' | null): ShortcutR
   if (input.ctrlKey || input.metaKey || input.altKey) return { type: 'none' }
   const key = input.key.toLowerCase()
   if (pending === 'g') {
+    // G M: my tasks (D-68).
+    if (key === 'm') return { type: 'my-tasks' }
     const view = viewSequences[key]
     return view ? { type: 'view', view } : { type: 'none' }
   }

@@ -5,6 +5,7 @@ import { queryOptions } from '@tanstack/react-query'
 import type { ProjectRef } from '#/features/projects/project.schemas'
 import { listComments } from '#/features/tasks/comment.functions'
 import type { BoardLimits } from '#/features/tasks/kanban.rules'
+import { getMyDueCount, listMyTasks } from '#/features/tasks/my-tasks.functions'
 import {
   getBoard,
   getGantt,
@@ -65,6 +66,26 @@ export const taskQuery = (ref: ProjectRef, number: number) =>
   queryOptions({
     queryKey: taskKeys.detail(ref, number),
     queryFn: () => getTask({ data: { ...refOf(ref), number } }),
+  })
+
+// My tasks (D-68): they span the projects of a workspace, so a task change anywhere may change them. Every
+// mutation invalidates them (MutationCache in src/router.tsx), wherever it happens.
+export const myTaskKeys = {
+  all: ['my-tasks'] as const,
+  list: (workspace: string) => [...myTaskKeys.all, workspace, 'list'] as const,
+  dueCount: (workspace: string) => [...myTaskKeys.all, workspace, 'due-count'] as const,
+}
+
+export const myTasksQuery = (workspace: string) =>
+  queryOptions({
+    queryKey: myTaskKeys.list(workspace),
+    queryFn: () => listMyTasks({ data: { workspace } }),
+  })
+
+export const myDueCountQuery = (workspace: string) =>
+  queryOptions({
+    queryKey: myTaskKeys.dueCount(workspace),
+    queryFn: () => getMyDueCount({ data: { workspace } }),
   })
 
 // D-18: refreshed every ~5 s while the task is open (the query only exists then) and when the tab gets focus

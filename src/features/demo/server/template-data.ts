@@ -26,7 +26,7 @@ import type {
 } from '#/server/db/schema'
 
 // Bump when the content below changes: `pnpm db:seed-template` rewrites the template only then (or with --force).
-export const DEMO_TEMPLATE_VERSION = 1
+export const DEMO_TEMPLATE_VERSION = 2
 
 export const DEMO_TEMPLATE_WORKSPACE_ID = 'demo-template'
 export const DEMO_VISITOR_ID = 'demo-visitor'
@@ -106,6 +106,9 @@ type ProjectSpec = {
   doneByRelease: number
   current: { done: number; review: number; inProgress: number; todo: number }
   backlog: number
+  // Tasks of the current version given to the visitor with a due date (day offset): My tasks (D-68) always shows
+  // something overdue, due today and in progress, whatever the anchor (the random ones vary with it).
+  visitorAgenda?: { end: 'in_progress' | 'todo'; due: number }[]
 }
 
 const projectSpecs: ProjectSpec[] = [
@@ -166,6 +169,11 @@ const projectSpecs: ProjectSpec[] = [
     doneByRelease: 22,
     current: { done: 9, review: 3, inProgress: 5, todo: 9 },
     backlog: 22,
+    visitorAgenda: [
+      { end: 'todo', due: -2 },
+      { end: 'todo', due: 0 },
+      { end: 'in_progress', due: 3 },
+    ],
   },
   {
     key: 'MOB',
@@ -591,6 +599,22 @@ export function buildDemoTemplate(anchor: Date): DemoTemplate {
         draft({ versionId: current.id, created, ...steps, end, theme: 'the next release' })
       }
     }
+    for (const { end, due } of spec.visitorAgenda ?? []) {
+      const created = workday(random.int(recent - 12, -4), recent - 12, -3)
+      const steps =
+        end === 'todo'
+          ? { started: null, reviewed: null, finished: null }
+          : lifecycle(created, -1, end)
+      draft({
+        versionId: current.id,
+        created,
+        ...steps,
+        end,
+        theme: 'the next release',
+        assignee: visitor,
+        due,
+      })
+    }
     // Later planned versions: tasks to do, often already scheduled.
     for (const v of planned.slice(1)) {
       for (let n = 0; n < v.todo; n++) {
@@ -659,7 +683,8 @@ export function buildDemoTemplate(anchor: Date): DemoTemplate {
     function writeTask(d: TaskDraft, number: number, createdMs: number, statusId: string) {
       const id = random.uuid()
       const assignee =
-        d.end === 'backlog' && !random.chance(0.3) ? null : random.weighted(spec.assignees)
+        d.assignee ??
+        (d.end === 'backlog' && !random.chance(0.3) ? null : random.weighted(spec.assignees))
       const creator = random.weighted(spec.assignees)
       const members = spec.assignees.map(([p]) => p)
       const events: (typeof taskEvent.$inferInsert)[] = []
@@ -746,7 +771,7 @@ export function buildDemoTemplate(anchor: Date): DemoTemplate {
       }
       // Handed over to someone else while in progress (the credit follows the assignee, D-08).
       let finalAssignee = assignee
-      if (assignee && d.started !== null && random.chance(0.2)) {
+      if (assignee && d.started !== null && !d.assignee && random.chance(0.2)) {
         const next = random.pick(members.filter((m) => m.id !== assignee.id))
         event(at(d.reviewed ?? d.started), 'assigned', maya.id, {
           field: 'assignee',
@@ -771,7 +796,11 @@ export function buildDemoTemplate(anchor: Date): DemoTemplate {
       // Planning dates (D-07): most started or scheduled tasks have them.
       let startDate: Day | null = null
       let dueDate: Day | null = null
-      if (d.finished === null && d.started !== null && random.chance(0.8)) {
+      if (d.due !== undefined) {
+        // The visitor's agenda: a fixed due date, started on its start day when the work began.
+        startDate = d.started === null ? null : dayOf(Math.min(d.started, d.due))
+        dueDate = dayOf(d.due)
+      } else if (d.finished === null && d.started !== null && random.chance(0.8)) {
         // Work in progress: about a third is overdue (stats, Gantt), the rest due soon.
         startDate = dayOf(d.started)
         const end = random.chance(0.35) ? random.int(-6, -1) : random.int(1, 12)
@@ -948,6 +977,9 @@ type TaskDraft = {
   theme: string
   // First planned day of a task of a later version (Gantt).
   plannedFrom?: number
+  // The visitor's agenda (spec.visitorAgenda): a fixed assignee and due day.
+  assignee?: Person
+  due?: number
 }
 
 function semver(name: string) {

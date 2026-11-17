@@ -97,7 +97,13 @@ export function createFixtures() {
     async task(
       projectId: string,
       statusId: string,
-      fields: { assigneeId?: string; versionId?: string; position?: string } = {},
+      fields: {
+        assigneeId?: string
+        versionId?: string
+        position?: string
+        dueDate?: string
+        deletedAt?: Date
+      } = {},
     ) {
       counter += 1
       const [row] = await db

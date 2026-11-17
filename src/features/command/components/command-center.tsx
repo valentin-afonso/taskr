@@ -108,6 +108,13 @@ export function CommandCenter({ context }: { context: CommandContext }) {
           })
           return
         }
+        case 'my-tasks':
+          if (!ctx.workspace) {
+            toast('Open a workspace to see your tasks.')
+            return
+          }
+          void go({ to: '/w/$workspace/my-tasks', params: { workspace: ctx.workspace.slug } })
+          return
         case 'view':
           if (!ctx.workspace || !ctx.project) {
             toast('Open a project to switch task views.')

@@ -5,6 +5,7 @@ import {
   DEMO_BOT_IDS,
   DEMO_VISITOR_ID,
 } from '#/features/demo/server/template-data'
+import { myTaskGroupOf } from '#/features/tasks/my-tasks.rules'
 
 const anchor = new Date('2026-11-15T10:30:00Z')
 const template = buildDemoTemplate(anchor)
@@ -93,6 +94,26 @@ describe('buildDemoTemplate', () => {
     expect(template.versions.filter((v) => v.status === 'planned').every((v) => v.targetDate)).toBe(
       true,
     )
+  })
+
+  it('gives the visitor tasks overdue, due today and in progress, whatever the anchor (D-68)', () => {
+    for (const day of ['2026-11-15', '2026-11-16', '2026-11-21', '2027-02-28']) {
+      const anchored = buildDemoTemplate(new Date(`${day}T10:30:00Z`))
+      const category = new Map(anchored.statuses.map((s) => [s.id, s.category]))
+      const groups = new Set(
+        anchored.tasks
+          .filter((t) => t.assigneeId === DEMO_VISITOR_ID && t.completedAt === null)
+          .map((t) =>
+            myTaskGroupOf(
+              { category: category.get(t.statusId) ?? 'todo', dueDate: t.dueDate ?? null },
+              day,
+            ),
+          ),
+      )
+      expect(groups).toContain('overdue')
+      expect(groups).toContain('today')
+      expect(groups).toContain('in_progress')
+    }
   })
 
   it('writes comments with a commented event at the same time', () => {

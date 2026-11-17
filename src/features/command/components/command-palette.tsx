@@ -8,6 +8,7 @@ import {
   Keyboard,
   LayoutDashboard,
   List,
+  ListTodo,
   type LucideIcon,
   Plus,
   ScrollText,
@@ -265,6 +266,16 @@ function PaletteBody({
           keywords: 'workspace home',
           icon: FolderKanban,
           run: go(() => navigate({ to: '/w/$workspace', params: { workspace: workspace.slug } })),
+        },
+        {
+          id: 'my-tasks',
+          label: 'My tasks',
+          keywords: 'assigned to me due today overdue todo',
+          icon: ListTodo,
+          shortcut: 'my-tasks',
+          run: go(() =>
+            navigate({ to: '/w/$workspace/my-tasks', params: { workspace: workspace.slug } }),
+          ),
         },
         {
           id: 'workspace-settings',

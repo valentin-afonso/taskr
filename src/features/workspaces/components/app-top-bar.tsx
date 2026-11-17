@@ -101,6 +101,14 @@ function AppBreadcrumb({
             </BreadcrumbLink>
           )}
         </BreadcrumbItem>
+        {here.onMyTasks ? (
+          <>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>My tasks</BreadcrumbPage>
+            </BreadcrumbItem>
+          </>
+        ) : null}
         {project ? (
           <>
             <BreadcrumbSeparator />

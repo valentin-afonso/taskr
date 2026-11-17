@@ -21,6 +21,7 @@ import { Route as AuthedWWorkspaceRouteImport } from './routes/_authed/w/$worksp
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ChangelogWorkspaceProjectRouteImport } from './routes/changelog.$workspace.$project'
 import { Route as AuthedWWorkspaceIndexRouteImport } from './routes/_authed/w/$workspace/index'
+import { Route as AuthedWWorkspaceMyTasksRouteImport } from './routes/_authed/w/$workspace/my-tasks'
 import { Route as AuthedWWorkspaceSettingsRouteImport } from './routes/_authed/w/$workspace/settings'
 import { Route as AuthedWWorkspacePProjectRouteImport } from './routes/_authed/w/$workspace/p/$project'
 import { Route as AuthedWWorkspacePProjectIndexRouteImport } from './routes/_authed/w/$workspace/p/$project/index'
@@ -90,6 +91,11 @@ const AuthedWWorkspaceIndexRoute = AuthedWWorkspaceIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedWWorkspaceRoute,
 } as any)
+const AuthedWWorkspaceMyTasksRoute = AuthedWWorkspaceMyTasksRouteImport.update({
+  id: '/my-tasks',
+  path: '/my-tasks',
+  getParentRoute: () => AuthedWWorkspaceRoute,
+} as any)
 const AuthedWWorkspaceSettingsRoute =
   AuthedWWorkspaceSettingsRouteImport.update({
     id: '/settings',
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/changelog/$workspace/$project': typeof ChangelogWorkspaceProjectRoute
   '/w/': typeof AuthedWIndexRoute
+  '/w/$workspace/my-tasks': typeof AuthedWWorkspaceMyTasksRoute
   '/w/$workspace/settings': typeof AuthedWWorkspaceSettingsRoute
   '/w/$workspace/': typeof AuthedWWorkspaceIndexRoute
   '/w/$workspace/p/$project': typeof AuthedWWorkspacePProjectRouteWithChildren
@@ -170,6 +177,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/changelog/$workspace/$project': typeof ChangelogWorkspaceProjectRoute
   '/w': typeof AuthedWIndexRoute
+  '/w/$workspace/my-tasks': typeof AuthedWWorkspaceMyTasksRoute
   '/w/$workspace/settings': typeof AuthedWWorkspaceSettingsRoute
   '/w/$workspace': typeof AuthedWWorkspaceIndexRoute
   '/w/$workspace/p/$project/changelog': typeof AuthedWWorkspacePProjectChangelogRoute
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/changelog/$workspace/$project': typeof ChangelogWorkspaceProjectRoute
   '/_authed/w/': typeof AuthedWIndexRoute
+  '/_authed/w/$workspace/my-tasks': typeof AuthedWWorkspaceMyTasksRoute
   '/_authed/w/$workspace/settings': typeof AuthedWWorkspaceSettingsRoute
   '/_authed/w/$workspace/': typeof AuthedWWorkspaceIndexRoute
   '/_authed/w/$workspace/p/$project': typeof AuthedWWorkspacePProjectRouteWithChildren
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/changelog/$workspace/$project'
     | '/w/'
+    | '/w/$workspace/my-tasks'
     | '/w/$workspace/settings'
     | '/w/$workspace/'
     | '/w/$workspace/p/$project'
@@ -235,6 +245,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/changelog/$workspace/$project'
     | '/w'
+    | '/w/$workspace/my-tasks'
     | '/w/$workspace/settings'
     | '/w/$workspace'
     | '/w/$workspace/p/$project/changelog'
@@ -256,6 +267,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/changelog/$workspace/$project'
     | '/_authed/w/'
+    | '/_authed/w/$workspace/my-tasks'
     | '/_authed/w/$workspace/settings'
     | '/_authed/w/$workspace/'
     | '/_authed/w/$workspace/p/$project'
@@ -363,6 +375,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWWorkspaceIndexRouteImport
       parentRoute: typeof AuthedWWorkspaceRoute
     }
+    '/_authed/w/$workspace/my-tasks': {
+      id: '/_authed/w/$workspace/my-tasks'
+      path: '/my-tasks'
+      fullPath: '/w/$workspace/my-tasks'
+      preLoaderRoute: typeof AuthedWWorkspaceMyTasksRouteImport
+      parentRoute: typeof AuthedWWorkspaceRoute
+    }
     '/_authed/w/$workspace/settings': {
       id: '/_authed/w/$workspace/settings'
       path: '/settings'
@@ -452,12 +471,14 @@ const AuthedWWorkspacePProjectRouteWithChildren =
   )
 
 interface AuthedWWorkspaceRouteChildren {
+  AuthedWWorkspaceMyTasksRoute: typeof AuthedWWorkspaceMyTasksRoute
   AuthedWWorkspaceSettingsRoute: typeof AuthedWWorkspaceSettingsRoute
   AuthedWWorkspaceIndexRoute: typeof AuthedWWorkspaceIndexRoute
   AuthedWWorkspacePProjectRoute: typeof AuthedWWorkspacePProjectRouteWithChildren
 }
 
 const AuthedWWorkspaceRouteChildren: AuthedWWorkspaceRouteChildren = {
+  AuthedWWorkspaceMyTasksRoute: AuthedWWorkspaceMyTasksRoute,
   AuthedWWorkspaceSettingsRoute: AuthedWWorkspaceSettingsRoute,
   AuthedWWorkspaceIndexRoute: AuthedWWorkspaceIndexRoute,
   AuthedWWorkspacePProjectRoute: AuthedWWorkspacePProjectRouteWithChildren,

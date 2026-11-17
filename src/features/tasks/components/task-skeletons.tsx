@@ -149,3 +149,34 @@ export function CommentsSkeleton() {
     </LoadingRegion>
   )
 }
+
+// My tasks (D-68): the title, then groups of bordered lists.
+export function MyTasksSkeleton() {
+  return (
+    <LoadingRegion label="Loading your tasks" className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-7 w-28" />
+        <Skeleton className="h-3.5 w-72 max-w-full" />
+      </div>
+      {[2, 4].map((rows) => (
+        <div key={rows} className="flex flex-col gap-2">
+          <Skeleton className="h-4 w-24" />
+          <div className="divide-y rounded-lg border">
+            {Array.from({ length: rows }, (_, i) => (
+              <div
+                // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders, never reordered.
+                key={i}
+                className="flex h-13 items-center gap-4 px-4"
+              >
+                <Skeleton className="h-3.5 w-14" />
+                <Skeleton className={i % 2 === 0 ? 'h-3.5 w-1/2' : 'h-3.5 w-1/3'} />
+                <Skeleton className="ml-auto hidden h-8 w-32 sm:block" />
+                <Skeleton className="hidden h-3.5 w-16 sm:block" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </LoadingRegion>
+  )
+}

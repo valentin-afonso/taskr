@@ -1,5 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
-import { LayoutGridIcon, SearchIcon, SettingsIcon } from 'lucide-react'
+import { LayoutGridIcon, ListTodoIcon, SearchIcon, SettingsIcon } from 'lucide-react'
 import { useEffect } from 'react'
 
 import { Kbd } from '#/components/kbd'
@@ -18,6 +19,7 @@ import {
 import { openCommandPalette } from '#/features/command/components/command-store'
 import { ProjectNav } from '#/features/projects/components/project-nav'
 import type { ProjectNavItem } from '#/features/projects/project.functions'
+import { myDueCountQuery } from '#/features/tasks/task.queries'
 import { useShellLocation } from '#/features/workspaces/components/use-shell-location'
 import { UserMenu } from '#/features/workspaces/components/user-menu'
 import {
@@ -92,6 +94,7 @@ export function AppSidebar({
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
+                  <MyTasksItem workspace={workspace.slug} active={here.onMyTasks} />
                   <SidebarMenuItem>
                     <SidebarMenuButton
                       asChild
@@ -123,5 +126,42 @@ export function AppSidebar({
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
+  )
+}
+
+// "My tasks" (D-68), with the number of open tasks due today or overdue: a count after the label, a dot on the icon
+// in the rail. The count is a query, refetched after every mutation (src/router.tsx).
+function MyTasksItem({ workspace, active }: { workspace: string; active: boolean }) {
+  const { data: due = 0 } = useQuery(myDueCountQuery(workspace))
+  const dueLabel = `${due} due today or overdue`
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        asChild
+        tooltip={due > 0 ? `My tasks · ${dueLabel}` : 'My tasks'}
+        isActive={active}
+        className="relative"
+      >
+        <Link to="/w/$workspace/my-tasks" params={{ workspace }} aria-keyshortcuts="G M">
+          <ListTodoIcon aria-hidden />
+          <span>My tasks</span>
+          {due > 0 ? (
+            <>
+              <span className="ml-auto rounded-full bg-foreground px-1.5 text-xs leading-5 font-medium text-background tabular-nums group-data-[collapsible=icon]:hidden">
+                {due}
+                <span className="sr-only">
+                  {' '}
+                  {due === 1 ? 'task' : 'tasks'} due today or overdue
+                </span>
+              </span>
+              <span
+                aria-hidden
+                className="absolute top-1.5 right-1.5 hidden size-1.5 rounded-full bg-foreground group-data-[collapsible=icon]:block"
+              />
+            </>
+          ) : null}
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   )
 }

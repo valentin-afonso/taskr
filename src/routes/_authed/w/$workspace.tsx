@@ -1,19 +1,22 @@
 import { createFileRoute, Link, notFound, Outlet } from '@tanstack/react-router'
 
 import { listProjectNav } from '#/features/projects/project.functions'
+import { myDueCountQuery } from '#/features/tasks/task.queries'
 import { AppShell } from '#/features/workspaces/components/app-shell'
 import { AppShellSkeleton } from '#/features/workspaces/components/app-shell-skeleton'
 import { getWorkspace, listMyWorkspaces } from '#/features/workspaces/workspace.functions'
 import { workspaceSlugSchema } from '#/features/workspaces/workspace.schemas'
 
 // `projects`: the sidebar navigation (2026-11-17). In this loader, the router.invalidate() of every action refreshes it.
+// The badge of "My tasks" (D-68) is a query: loaded here for the first render, refetched after every mutation.
 export const Route = createFileRoute('/_authed/w/$workspace')({
-  loader: async ({ params }) => {
+  loader: async ({ params, context }) => {
     if (!workspaceSlugSchema.safeParse(params.workspace).success) throw notFound()
     const [workspace, workspaces, projects] = await Promise.all([
       getWorkspace({ data: { slug: params.workspace } }),
       listMyWorkspaces(),
       listProjectNav({ data: { workspace: params.workspace } }),
+      context.queryClient.ensureQueryData(myDueCountQuery(params.workspace)),
     ])
     return { workspace, workspaces, projects }
   },

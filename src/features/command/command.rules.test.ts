@@ -91,6 +91,12 @@ describe('resolveShortcut (P-20 → D-64)', () => {
     expect(resolveShortcut(key('g'), 'g')).toEqual({ type: 'view', view: 'gantt' })
   })
 
+  it('reads G then M as my tasks (D-68)', () => {
+    expect(resolveShortcut(key('m'), 'g')).toEqual({ type: 'my-tasks' })
+    expect(resolveShortcut(key('M'), 'g')).toEqual({ type: 'my-tasks' })
+    expect(resolveShortcut(key('m'), null)).toEqual({ type: 'none' })
+  })
+
   it('drops a sequence on any other second key', () => {
     expect(resolveShortcut(key('c'), 'g')).toEqual({ type: 'none' })
     expect(resolveShortcut(key('x'), 'g')).toEqual({ type: 'none' })

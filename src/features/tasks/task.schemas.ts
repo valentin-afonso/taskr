@@ -2,6 +2,7 @@
 // Lengths are bounded (D-48): title 200, description 20 000, comment 5 000.
 import { z } from 'zod'
 
+import { projectKeySchema } from '#/features/projects/project.schemas'
 import { ganttZooms } from '#/features/tasks/gantt.rules'
 import { boardColumnLimit, boardColumnMaxLimit } from '#/features/tasks/kanban.rules'
 import { datesInOrder, datesOrderMessage, taskTypes } from '#/features/tasks/task.rules'
@@ -140,3 +141,10 @@ export function filtersOf(search: TaskSearch): TaskFilters {
   const { status, type, tag, assignee, version } = search
   return { status, type, tag, assignee, version }
 }
+
+// My tasks (D-68): /w/$ws/my-tasks?project=KEY. An invalid key is dropped, like the other filters.
+export const myTasksSearchSchema = z.object({
+  project: projectKeySchema.optional().catch(undefined),
+})
+
+export type MyTasksSearch = z.infer<typeof myTasksSearchSchema>

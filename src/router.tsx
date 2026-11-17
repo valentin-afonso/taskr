@@ -1,7 +1,8 @@
-import { QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryClient } from '@tanstack/react-query'
 import { createRouter as createTanStackRouter } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 
+import { myTaskKeys } from '#/features/tasks/task.queries'
 import { loadingDelayMs, loadingMinMs } from '#/lib/loading'
 
 import { routeTree } from './routeTree.gen'
@@ -9,7 +10,12 @@ import { routeTree } from './routeTree.gen'
 export function getRouter() {
   // One QueryClient per router, so per server request: a module-level client would share cached data between
   // users during SSR (P-03).
-  const queryClient = new QueryClient({
+  const queryClient: QueryClient = new QueryClient({
+    // My tasks and their sidebar badge (D-68) span every project of the workspace: any task change, in any view,
+    // may change them. Only the queries on screen refetch.
+    mutationCache: new MutationCache({
+      onSettled: () => queryClient.invalidateQueries({ queryKey: myTaskKeys.all }),
+    }),
     defaultOptions: {
       // Server data is refetched when it goes stale; a mutation invalidates what it changes.
       queries: { staleTime: 10_000 },
