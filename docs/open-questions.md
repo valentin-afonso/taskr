@@ -119,6 +119,7 @@
    [history/2026-11-15-phase-4.md](history/2026-11-15-phase-4.md). Tranchées le 2026-11-15 : P-12 (D-48),
    P-30 (D-44), P-31 (D-45), P-04 et P-06 en partie (D-50), P-03 et P-06 en partie (D-52), P-04 en entier (D-54), P-16 (D-56), P-05 et P-27 (D-60), P-09, P-14 et P-15 (D-62).
    Choix des phases 5 à 10 à valider : [history/2026-11-15-phase-5.md](history/2026-11-15-phase-5.md), [history/2026-11-15-phase-6.md](history/2026-11-15-phase-6.md), [history/2026-11-15-phase-7.md](history/2026-11-15-phase-7.md), [history/2026-11-15-phase-8.md](history/2026-11-15-phase-8.md), [history/2026-11-15-phase-9.md](history/2026-11-15-phase-9.md), [history/2026-11-16-phase-10.md](history/2026-11-16-phase-10.md).
+   **P-36** (2026-11-17, My tasks et top contributors) : deux écarts à confirmer, la fenêtre du top en jours du viewer (et non `now() - 30 jours`) et le badge qui compte les tasks dues quelle que soit leur colonne ; voir [history/2026-11-17-my-tasks-top-contributors.md](history/2026-11-17-my-tasks-top-contributors.md).
 3. **Questions de règles métier** encore ouvertes : aucune (O-10 tranchée, D-56 ; O-12 à O-15 tranchées, D-58 ; O-02 tranchée, D-62).
 4. **Questions de stratégie** O-18 à O-25 (O-17 tranchée pour l'instant, D-56).
 5. **Hypothèses** H-01 à H-23 (vérification factuelle, pas une décision).

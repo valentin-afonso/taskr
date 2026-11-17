@@ -378,13 +378,20 @@ Sidebar faite le 2026-11-17 (D-67, P-34) sans changer d'URL : `AppShell` est ren
 `_authed/w/$workspace` (avec `listProjectNav` dans son loader) et `_authed/u/$userId` (sans workspace : sélecteur,
 recherche et compte seulement) ; son état ouvert / replié est lu dans le cookie `sidebar_state` par le `beforeLoad` de
 `_authed`, donc rendu par le serveur.
+My tasks faite le 2026-11-17 (D-68) : `/w/$ws/my-tasks?project=KEY` (filtre appliqué dans le navigateur). La liste et
+le badge de la sidebar sont des queries TanStack (`myTaskKeys`) : le loader du workspace charge le badge pour le
+premier rendu, et un `MutationCache` (`src/router.tsx`) invalide les deux après **toute** mutation, car un
+changement de task dans n'importe quelle vue peut les modifier. Les actions en `useAction` (`router.invalidate()`)
+ne les rafraîchissent pas : elles touchent peu les tasks ouvertes du viewer, et les queries se rafraîchissent au
+retour sur l'onglet.
 ```
 /                         landing (Try demo, sign in / sign up)
 /sign-in  /sign-up  /onboarding  /invite/$id
 _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de workspace, ⌘K)
   /w/$ws                  projets du workspace
   /w/$ws/settings         membres, liens d'invitation
-  /w/$ws/p/$KEY           vue d'ensemble (progression, stats, grid)
+  /w/$ws/my-tasks         tasks ouvertes assignées au viewer (D-68, ?project=KEY)
+  /w/$ws/p/$KEY           vue d'ensemble (progression, stats, grid, top contributors D-69)
   /w/$ws/p/$KEY/tasks?view=kanban|list|gantt&status=&type=&tag=&assignee=&version=&task=42
   /w/$ws/p/$KEY/versions  /changelog  /settings (général, membres, tags, colonnes)
   /u/$userId              profil + grid             (D-58 ; fait en phase 7, visible avec un workspace commun)
@@ -637,10 +644,14 @@ src/
                               kanban.rules.ts (+ test),
                               components/kanban/ (kanban-board, kanban-column, kanban-card, use-move-task) ;
                               Gantt (phase 8) : gantt.rules.ts (+ test), server/gantt.ts (+ test d'intégration),
-                              components/gantt/ (gantt-view, gantt-chart, gantt-bar, use-schedule-task)
+                              components/gantt/ (gantt-view, gantt-chart, gantt-bar, use-schedule-task) ;
+                              My tasks (D-68) : my-tasks.{rules,functions}.ts (+ test), server/my-tasks.ts (+ test
+                              d'intégration), components/my-tasks-page (skeleton dans task-skeletons) ; queries
+                              myTasksQuery / myDueCountQuery dans task.queries.ts
     activity/                 grids de contribution (phase 7) : activity.{rules,functions}.ts (+ test),
-                              server/activity.ts (requêtes des grids et de la courbe des cards, + test
-                              d'intégration), components/ (contribution-grid, activity-sparkline)
+                              server/activity.ts (requêtes des grids, de la courbe des cards et du top
+                              contributors D-69, + tests d'intégration activity et top-contributors),
+                              components/ (contribution-grid, activity-sparkline, top-contributors-card)
     stats/                    statistiques du projet (phase 7) : stats.{rules,functions}.ts (+ test),
                               server/stats.ts (+ test d'intégration), components/project-stats
     profile/                  page profil et fuseau du viewer (phase 7) : profile.{rules,schemas,functions}.ts

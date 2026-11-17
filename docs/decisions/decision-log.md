@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-67)
+## Partie A — Décisions validées (D-01 à D-69)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -873,9 +873,59 @@
   - État ouvert / replié gardé dans un cookie lu par le serveur : pas de saut au chargement.
 - **Choix de détail** (PROPOSED) : P-34.
 
+### D-68 — « My tasks » : tasks ouvertes assignées, groupées par échéance, à l'échelle du workspace
+- **Statut** : VALIDATED (2026-11-17, session [my tasks et top contributors](../history/2026-11-17-my-tasks-top-contributors.md))
+- **Source** : demande du porteur (« Mes tâches en cours, où l'utilisateur peut voir ses tâches à faire (de la journée
+  ou autre, à voir) »), puis grilling : « oui à tout » aux deux tours de questions (recommandations acceptées), et
+  « oui, go » au récapitulatif.
+- **Contenu** :
+  - Page **`/w/$ws/my-tasks`** : les tasks de **tous les projets visibles du workspace courant** (R-68a — tous les
+    workspaces ; R-68b — un seul projet, déjà possible avec le filtre « assigné » de la liste : non retenus).
+  - « Mes » tasks : **`assignee_id` = moi**, non supprimées, hors colonnes done (R-68c — inclure les tasks créées par
+    moi sans assigné : non retenu, elles relèvent du triage).
+  - **Groupes calculés depuis l'échéance**, dans le fuseau du viewer (D-23), une task dans un seul groupe, dans cet
+    ordre : *Overdue* → *In progress* → *Today* → *Next 7 days* (demain à J+7, glissant) → *Later* → *No due date*.
+    Une task `in_progress` en retard reste dans *Overdue*. Seule la `due_date` place une task ; la `start_date` est
+    affichée seulement. R-68d — sélection manuelle « My day » (nouvelle table) ; R-68e — liste triée sans groupes ;
+    R-68f — semaine calendaire : non retenus.
+  - **Statut modifiable sur place** avec le sélecteur de la vue liste (colonnes du projet de chaque task) ; le titre
+    ouvre la task dans son projet (R-68g — page en lecture seule : non retenu). Une task passée en done **reste à sa
+    place, barrée**, jusqu'au prochain chargement, avec un toast, sans « Undo » (R-68h — retrait immédiat ; R-68i —
+    « Undo », qui écrirait `completed` puis une réouverture : non retenus).
+  - **Améliorations retenues** : badge dans la sidebar (*Overdue* + *Today*, sans les tasks seulement en cours),
+    entrée ⌘K « My tasks » et raccourci **`g m`**, filtre par projet dans l'URL (`?project=KEY`), section
+    *In progress*. R-68j — résumé sur l'accueil du workspace : non retenu pour l'instant (le badge suffit).
+  - **Démo** : le modèle donne au visiteur, quelle que soit l'ancre, au moins une task en retard, une due aujourd'hui
+    et une en cours.
+- **Choix de détail** (PROPOSED) : P-36.
+
+### D-69 — Top contributors dans la vue d'ensemble du projet
+- **Statut** : VALIDATED (2026-11-17, même session)
+- **Source** : demande du porteur (« dans l'overview d'un projet, la liste des utilisateurs qui ont réalisé le plus
+  d'activité sur ce projet. Un top 3 avec leur avatar, nom, et stat sur les tâches réalisées »), puis grilling
+  (« oui à tout », « oui, go »).
+- **Contenu** :
+  - Classement par **tasks menées à done et créditées** à la personne (`completed` + `credited_user_id`, la règle de
+    la grid user : D-08, BR-162, au plus une fois par task et par jour, BR-168) ; à égalité, par l'**activité**
+    (tasks touchées, mesure de la grid projet, D-58), puis par le nom (R-69a — activité brute d'abord : non retenu,
+    elle favorise qui déplace des cartes plutôt que qui termine).
+  - Fenêtre : **les 30 derniers jours** (R-69b — depuis la création du projet, qui se fige ; R-69c — sélecteur 30 jours
+    / tout : non retenus).
+  - Classées : les personnes qui ont **actuellement accès** au projet, membres du projet et owners / admins du
+    workspace (BR-003) ; un ex-membre garde ses crédits dans `task_event` mais n'apparaît pas (R-69d — tous ceux qui
+    ont un crédit : non retenu, leur profil peut ne plus être visible, BR-164).
+  - Carte sobre **« Top contributors »** dans la colonne de droite, au-dessus de « About » : rang, avatar, nom (lien
+    vers le profil), « N tasks done » et l'activité en secondaire ; ni podium ni médailles (D-66). Moins de 3 personnes
+    classées : celles qui existent ; aucune : un message.
+  - **Améliorations retenues** : une **sparkline** des complétions par contributeur, et la ligne **« You »** (rang du
+    viewer) sous le top quand il n'y est pas et a au moins une task terminée. R-69e — page « See all » (classement
+    complet, qui pousse à la compétition) ; R-69f — stats par type ou délai moyen (définition à trancher) : non
+    retenus.
+- **Choix de détail** (PROPOSED) : P-36.
+
 ---
 
-## Partie B — Propositions (P-01 à P-35) — statut PROPOSED
+## Partie B — Propositions (P-01 à P-36) — statut PROPOSED
 
 > Proposées par Claude (réponses initiales aux 4 questions du brief, puis rédaction du plan). Elles sont incluses
 > dans le plan approuvé globalement, mais **aucune n'a été validée individuellement**. Elles deviennent VALIDATED
@@ -926,6 +976,7 @@
 | P-33 | Restyle (D-66) : tokens (gris `#F2F2F2` / `#FAFAFA` / `#E5E5E5` / `#A3A3A3` / `#666`), radius 6 / 4 / 2 px selon la hiérarchie, une seule ombre pour les calques flottants, échelle 11 / 12 / 14 / 16 / 20 / 36 px, IBM Plex Mono pour les jetons de code, nom du projet en 36 px / 800 comme élément marquant, traitements du kanban, de la liste, du Gantt (hachures pour « overdue »), des stats et de la grille (rampe de gris) | Le porteur a fixé la direction, pas ces valeurs | Valeurs shadcn zinc par défaut | Une hiérarchie lisible sans couleur | Implémenté le 2026-11-16 ([session](../history/2026-11-16-restyle.md)) |
 | P-34 | Sidebar (D-67) : fond `#FAFAFA` et filet `#E5E5E5`, élément actif blanc avec filet (comme le segment actif du switch de vue), contour de focus à l'intérieur des éléments ; 15rem, 18rem en Sheet mobile, rail 48 px ; workspace par son nom en gras et son rôle (initiale dans un carré à filet dans le rail), personne en cercle ; clés des projets en mono (40 px dans le rail, nom en `sr-only`) ; versions en mono avec les losanges du Gantt (sortie pleine, prévue creuse), version en cours (`nextPlanned`) seule en noir et gras ; versions prévues + 3 dernières sorties + « All versions » ; une version ouvre `/tasks?version=` en gardant la vue ; en-tête de page non collant, fil d'Ariane avec « / », switch de vue en icônes seules sous 640 px ; bandeau démo dans la colonne de contenu ; « Create or join… » masqué pour un visiteur démo ; lien « Taskr » vers `/` retiré ; ⌘B / Ctrl+B dans l'aide « ? » ; cookie `sidebar_state` d'un an, `SameSite=Lax` | Le porteur a fixé le contenu et le composant, pas ces valeurs | Valeurs et gabarit shadcn par défaut (fond gris de l'actif, carré noir du workspace, icône par ligne) | Rester dans le système monochrome de D-66 ; l'élément marquant reste le nom du projet | Implémenté le 2026-11-17 ([session](../history/2026-11-17-sidebar.md)) |
 | P-35 | Chargements lents : rien avant **500 ms**, puis indicateur gardé au moins **400 ms** (router : `defaultPendingMs` / `defaultPendingMinMs` ; le reste : `useDelayedLoading`) ; barre de progression de 2 px en haut de la fenêtre pendant une navigation lente ; skeleton à la forme de chaque page (`pendingComponent`), sauf les tasks et le profil, dont la query string porte les filtres : le skeleton des tasks vient du layout du projet, seulement en arrivant d'un autre chemin ; skeletons différés pour la Sheet d'une task, les commentaires et l'aperçu de release ; chunk du Gantt attendu par le loader | Demande du porteur (2026-11-17) : du loading et des skeletons là où il le faut, seulement si le chargement est trop long, sans rebond | Délais par défaut du router (1 000 / 500 ms) ; skeleton immédiat ; `pendingComponent` sur les tasks (remplace les filtres et le focus à chaque filtre lent) ; suspension dans le `pendingComponent` (ne garde pas la page : état pending publié hors transition) | Sous ~500 ms l'attente se lit comme la réponse au clic ; la durée minimale évite un skeleton de quelques ms ; les filtres et le focus restent en place | Implémenté le 2026-11-17 ([session](../history/2026-11-17-loading.md)) ; §7.7 bis de l'architecture |
+| P-36 | My tasks (D-68) et top contributors (D-69), détails : **fenêtre du top = 30 jours calendaires dans le fuseau du viewer, aujourd'hui compris** (et non `now() - 30 jours`, recommandé en Q15) ; « activité » = tasks **distinctes** touchées sur la fenêtre ; rangs ordinaux (pas d'ex æquo) ; sparkline = complétions par jour ; **badge = tasks ouvertes dues aujourd'hui ou avant, quelle que soit la colonne** (une task en cours due aujourd'hui compte) ; 500 tasks au plus sur la page ; filtre par projet appliqué dans le navigateur, sélecteur affiché à partir de 2 projets ; date en retard en noir et gras (pas de rouge, D-66) ; titre → Sheet `?task=n` au-dessus de la liste ; badge et liste en TanStack Query, invalidés par **toute** mutation (`MutationCache`) ; modèle de démo v2 : 3 tasks fixes du visiteur dans ORB (todo due J-2, todo due J, en cours due J+3) | Le porteur a validé le fond (D-68, D-69), pas ces valeurs | `now() - 30 jours` (la somme de la sparkline ne correspondrait pas au total, et le reste de l'app compte en jours du viewer) ; badge sur les seuls groupes *Overdue* + *Today* (une task en cours due aujourd'hui serait due sans être comptée) ; rouge pour le retard | Total = somme de la courbe ; cohérence avec les grids (D-23) ; badge = « ce qui est dû » | Implémenté le 2026-11-17 ([session](../history/2026-11-17-my-tasks-top-contributors.md)) |
 
 ---
 
@@ -1055,3 +1106,19 @@
 | R-67c | Nouvelle page `/settings` (compte) | D-67 | Route en plus, hors de la demande |
 | R-67d | Changer de workspace depuis un projet : même sous-page si une clé identique existe | D-67 | Appel au choix, et ce serait un autre projet |
 | R-67e | Navigation par `listProjects` + `listVersions` par projet déplié | D-67 | N appels avec comptage, versions chargées au dépliage (saut possible) |
+| R-68a | My tasks de tous les workspaces à la fois | D-68 | Mélange d'équipes ; chargement et droits plus complexes |
+| R-68b | My tasks limitées à un projet | D-68 | Déjà possible avec le filtre « assigné » de la liste |
+| R-68c | Inclure les tasks créées par moi sans assigné | D-68 | Relèvent du triage du projet |
+| R-68d | Sélection manuelle « My day » | D-68 | Nouvelle table ; peut venir en complément plus tard |
+| R-68e | Liste triée par échéance, sans groupes | D-68 | Groupes par échéance choisis |
+| R-68f | « This week » en semaine calendaire | D-68 | Presque vide le dimanche ; 7 jours glissants choisis |
+| R-68g | Page en lecture seule | D-68 | Rien ne peut avancer depuis la page |
+| R-68h | Task passée en done retirée tout de suite | D-68 | La liste sauterait sous le curseur |
+| R-68i | « Undo » après un passage en done | D-68 | Écrirait `completed` puis une réouverture (bruit dans les grids) |
+| R-68j | Résumé « n overdue, n due today » sur l'accueil du workspace | D-68 | Autre page ; le badge de la sidebar couvre le besoin |
+| R-69a | Top classé par activité brute | D-69 | Favorise qui déplace des cartes plutôt que qui termine |
+| R-69b | Top depuis la création du projet | D-69 | Classement figé |
+| R-69c | Sélecteur 30 jours / tout | D-69 | Bruit sur une carte |
+| R-69d | Classer aussi les ex-membres crédités | D-69 | Profil peut-être invisible (BR-164), hors de l'équipe |
+| R-69e | Lien « See all » vers un classement complet | D-69 | Pousse à la compétition |
+| R-69f | Stats par type ou délai moyen par personne | D-69 | Définition du délai à trancher dans un tour dédié |

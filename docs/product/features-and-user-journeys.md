@@ -44,6 +44,8 @@
 | F-35 | Conversion d'une sandbox démo en compte réel | — | REJECTED pour la v1 | D-62 (O-02) |
 | F-36 | Notes de release libres par version (Markdown) | v1 | VALIDATED (fait en phase 6) | D-56 |
 | F-37 | Intégration GitHub (commits / PR) | ? | OPEN | O-25 |
+| F-38 | **My tasks** : tasks ouvertes assignées au viewer dans le workspace, groupées par échéance, statut modifiable sur place, badge dans la sidebar, `g m` | v1 | VALIDATED (fait le 2026-11-17) | D-68 |
+| F-39 | **Top contributors** dans la vue d'ensemble du projet : top 3 sur 30 jours (tasks terminées), sparkline, rang du viewer | v1 | VALIDATED (fait le 2026-11-17) | D-69 |
 
 ## 2. Parcours utilisateurs
 

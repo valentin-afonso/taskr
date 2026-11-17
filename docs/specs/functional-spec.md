@@ -145,6 +145,15 @@
 | BR-151 | Raccourcis : `c` nouvelle task (formulaire via `?new`), `/` recherche (⌘K), `g l` / `g k` / `g g` liste / board / Gantt en gardant les filtres, `?` aide. Lettres seules désactivées pendant la saisie dans un champ et quand une fenêtre, une Sheet ou un menu est ouvert ; ⌘K marche partout. Hors d'un projet, `c` et `g …` affichent un message. | VALIDATED | D-64 (P-20) |
 | BR-152 | Toute l'application vise **WCAG 2.2 AA** : lien d'évitement, focus visible (contour ≥ 3:1), texte ≥ 4,5:1, titre de page unique par page, changement de page annoncé, reflow sans défilement horizontal à 320 px (sauf board, Gantt, tableaux), toasts mis en pause au survol ou au focus, mouvements réduits si demandé. | VALIDATED | D-64 (O-21) |
 
+### 7.2 My tasks (2026-11-17)
+
+| ID | Règle | Statut | Réf. |
+|---|---|---|---|
+| BR-153 | Page **My tasks** `/w/$ws/my-tasks` : les tasks **assignées au viewer**, non supprimées et hors colonnes done, dans les projets **visibles** du workspace courant (BR-003, BR-004). Filtre par projet dans l'URL (`?project=KEY`). | VALIDATED | D-68 |
+| BR-154 | Groupes, dans le fuseau du viewer (D-23), une task dans le **premier** qui s'applique : *Overdue* (échéance passée) → *In progress* (colonne `in_progress`) → *Today* → *Next 7 days* (demain à J+7) → *Later* → *No due date*. Seule la `due_date` place une task. Dans un groupe : échéance la plus proche, puis clé du projet, puis numéro. | VALIDATED | D-68 |
+| BR-155 | Le statut se change sur place (colonnes du projet de la task, mêmes règles que `updateTask`) ; une task passée en done reste à sa place, barrée, jusqu'au prochain chargement. | VALIDATED | D-68 |
+| BR-156 | Badge de « My tasks » dans la sidebar : tasks ouvertes dues **aujourd'hui ou avant**, quelle que soit leur colonne ; rafraîchi après toute modification. Raccourci `g m` et entrée ⌘K « My tasks » (dans un workspace). | VALIDATED (badge, `g m`, ⌘K) / PROPOSED (compte quelle que soit la colonne, P-36) | D-68, P-36 |
+
 ## 8. Grids de contribution
 
 | ID | Règle | Statut | Réf. |
@@ -168,6 +177,8 @@
 | BR-181 | Chaque version a sa propre barre dans la liste des versions. Fait en phase 6 (page des versions : « n/m done »). | VALIDATED | D-28 |
 | BR-182 | Statistiques : répartition par statut et par type, tasks **en retard** (`due_date` passée et pas done), **vélocité** (tasks terminées par semaine sur 12 semaines). | VALIDATED | D-28 |
 | BR-183 | Calcul en SQL agrégé, une requête par bloc. Fait en phase 7 : les quatre blocs de BR-182 dans un seul `db.batch` (un aller-retour). | VALIDATED (texte de l'option D-28) | D-28, D-59 |
+| BR-184 | **Top contributors** (vue d'ensemble) : les 3 personnes qui ont mené le plus de tasks à done sur les **30 derniers jours** (crédit de la grid user, BR-162, au plus une fois par task et par jour, BR-168), à égalité par tasks touchées (BR-167), puis par nom. Seules les personnes qui ont **actuellement accès** au projet et au moins une task terminée sont classées. | VALIDATED (fenêtre en jours du viewer, aujourd'hui compris : PROPOSED P-36) | D-69, P-36 |
+| BR-185 | Sous le top, la ligne « You » donne le rang du viewer s'il n'est pas dans le top et a au moins une task terminée sur la période. Chaque ligne : rang, avatar, nom (lien vers le profil), tasks terminées, tasks touchées, courbe des complétions par jour. | VALIDATED | D-69 |
 
 ## 10. Démo
 

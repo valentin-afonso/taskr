@@ -168,7 +168,7 @@ Index : (project_id, created_at) ; (credited_user_id, created_at) `WHERE type = 
 |---|---|
 | `demo_template` | Une ligne au plus (`singleton boolean PK`, `CHECK (singleton)`) : `workspace_id` (→ organization, cascade), `visitor_id` (→ user : l'utilisateur « Demo visitor » du modèle, remplacé par le visiteur dans chaque copie), `version` (version du générateur), `anchored_at` (instant de référence des dates du modèle). |
 | `demo_sandbox` | Une ligne par sandbox : `workspace_id` PK (→ organization, cascade), `user_id` (→ user, cascade), `created_at`. Index sur `user_id` et `created_at`. |
-| Modèle | Workspace `demo-template` (« Orbit (demo) ») écrit par `pnpm db:seed-template` : 5 utilisateurs `is_bot` sans ligne `account` (4 bots partagés + le « visiteur »), 2 projets, 305 tasks, 2 731 événements, 590 commentaires. |
+| Modèle | Workspace `demo-template` (« Orbit (demo) ») écrit par `pnpm db:seed-template` : 5 utilisateurs `is_bot` sans ligne `account` (4 bots partagés + le « visiteur »), 2 projets, 305 tasks, 2 731 événements, 590 commentaires (v1). v2 (2026-11-17, D-68) : 3 tasks fixes du visiteur dans ORB (en retard, due le jour J, en cours) ; le tirage aléatoire qui suit change, donc les nombres sont à remesurer au prochain seed. |
 | `clone_demo_workspace(user_id, max)` | PL/pgSQL, `RETURNS TABLE (workspace_slug, project_key)`. Supprime les visiteurs les plus anciens au-delà de `max - 1` sandboxes, puis copie le modèle : ids `md5(nouveau workspace || ancien id)` mis au format UUID v4 (`demo_uuid` ; version et variante forcées depuis `0008_demo_uuid_v4`, car `z.uuid()` les exige), visiteur substitué (`demo_user`), `payload` des événements remappés (`demo_payload` : colonnes, versions, tags, assigné, dates), horodatages + `now() - anchored_at`, dates + le même nombre de jours UTC ; événements insérés dans l'ordre des ids. |
 | Trigger `user_delete_demo_sandboxes` | `BEFORE DELETE ON "user"` : supprime les projets puis les workspaces des sandboxes de l'utilisateur. Une sandbox vit donc aussi longtemps que son visiteur. |
 
@@ -233,6 +233,21 @@ INSERT INTO task (..., number) SELECT ..., seq.task_seq FROM seq RETURNING *;
 `INSERT INTO task (…, number) VALUES (…, (select task_seq from project where id = $p))` ; tags ; événements]. Le verrou
 de ligne pris par l'UPDATE sérialise les créations simultanées. H-19 : Drizzle 0.45 n'accepte pas un UPDATE dans
 `$with` au niveau des types ; les écritures dépendantes passent par le template `sql`.
+
+### 3.6 My tasks — VALIDATED (D-68), fait le 2026-11-17
+- Liste : `task` ⨝ `task_status` ⨝ `project` ⟕ `version`, `assignee_id = $me AND deleted_at IS NULL AND
+  category <> 'done' AND project_id IN (projets visibles du workspace)`, triée `due_date ASC NULLS LAST`, clé du
+  projet, numéro ; `LIMIT 501` (500 affichées). Puis les colonnes des projets de la liste (`task_status WHERE
+  project_id IN (…)`), dans l'ordre du board. Index utilisé : `task_assignee_id_idx`.
+- Badge : `count(*)` sur les mêmes conditions avec `due_date <= today` (jour du viewer, D-23).
+- Groupes calculés en TypeScript (`my-tasks.rules.ts`), pas en SQL.
+
+### 3.7 Top contributors — VALIDATED (D-69), fait le 2026-11-17
+Un `db.batch` de trois requêtes : les personnes qui ont accès au projet (`member` ⨝ `user` du workspace, rôle
+owner / admin ou `EXISTS project_member`) ; les complétions `count(DISTINCT task_id)` par `credited_user_id` et jour
+du viewer (`completed`, depuis le premier jour de la fenêtre) ; les tasks touchées `count(DISTINCT task_id)` par
+`actor_id` non nul. Fenêtre : 30 jours du viewer, aujourd'hui compris (P-36). Classement en TypeScript
+(`rankContributors`). Index utilisés : `task_event_project_id_created_at_idx`.
 
 ## 4. Volumétrie — HYPOTHESIS
 - Une task ≈ 1–2 Ko ; un événement ≈ 150 octets (H-05).
