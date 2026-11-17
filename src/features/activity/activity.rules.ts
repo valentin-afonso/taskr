@@ -78,3 +78,20 @@ export function buildActivityGrid(activity: Activity): ActivityGrid {
   }
   return { weeks, months }
 }
+
+// Activity trend of the project cards (2026-11-17): distinct tasks touched by a person (the measure of the project
+// grid, D-58) per rolling week, over the last 12 weeks. Rolling weeks end today in the viewer's calendar (D-23):
+// week 0 = the last 7 days, today included. Calendar weeks would end on a week that has barely started, so the line
+// would always drop at its end early in the week.
+export const trendWeeks = 12
+
+// First day of the oldest rolling week.
+export function trendStart(today: Day): Day {
+  return addDays(today, -(trendWeeks * 7 - 1))
+}
+
+// The query only returns weeks with activity: the missing ones are zeros. One count per week, oldest first.
+export function fillTrend(rows: { weeksAgo: number; count: number }[]): number[] {
+  const counts = new Map(rows.map((r) => [r.weeksAgo, r.count]))
+  return Array.from({ length: trendWeeks }, (_, i) => counts.get(trendWeeks - 1 - i) ?? 0)
+}

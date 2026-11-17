@@ -15,6 +15,7 @@ import {
   addProject,
   dropProject,
   findProjectDetails,
+  findProjectList,
   findProjectNav,
   findProjects,
 } from './projects'
@@ -135,6 +136,12 @@ describe('findProjects (BR-003, BR-004)', () => {
   it('shows a workspace member only the projects they belong to', async () => {
     const keys = (await findProjects(ws('member', 'member'))).map((p) => p.key)
     expect(keys).toEqual(['API'])
+  })
+
+  it('gives each listed project its 12-week activity trend (2026-11-17)', async () => {
+    const list = await findProjectList(ws('member', 'member'), 'Europe/Paris')
+    expect(list.map((p) => p.key)).toEqual(['API'])
+    expect(list[0].activity).toEqual(Array(12).fill(0))
   })
 })
 

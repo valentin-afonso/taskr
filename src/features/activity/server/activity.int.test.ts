@@ -1,14 +1,15 @@
 // Contribution grids on a real database: what counts (D-16, O-12 → D-58), per day in the viewer's time zone (D-23),
 // the user grid's credit (D-08, O-13 → D-58) and confidentiality (D-12).
 
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { activityWindow } from '#/features/activity/activity.rules'
 import type { ProjectContext } from '#/features/projects/server/project-access'
 import { addDays, todayIn } from '#/lib/days'
+import { db } from '#/server/db/client'
 import { createFixtures } from '#/server/db/fixtures'
 import { organization, project } from '#/server/db/schema'
-import { findProjectActivity, userActivityQuery } from './activity'
+import { findProjectActivity, projectsTrendQuery, userActivityQuery } from './activity'
 
 const f = createFixtures()
 const today = todayIn('UTC')
@@ -133,5 +134,37 @@ describe('user grid (BR-162 to BR-164)', () => {
     expect(await grid(people.dev)).toEqual({ [day(3)]: 1, [day(1)]: 3 })
     const scope = and(eq(organization.slug, wsSlug), eq(project.key, 'HID'))
     expect(await grid(people.dev, scope)).toEqual({ [day(1)]: 1 })
+  })
+})
+
+describe('activity trend of the project cards (2026-11-17)', () => {
+  const trend = async (timeZone: string) => {
+    const rows = await projectsTrendQuery(
+      db
+        .select({ id: project.id })
+        .from(project)
+        .where(inArray(project.id, [ctx.projectId, other])),
+      timeZone,
+      today,
+    )
+    return (projectId: string) =>
+      Object.fromEntries(
+        rows.filter((r) => r.projectId === projectId).map((r) => [r.weeksAgo, r.count]),
+      )
+  }
+
+  it('counts distinct tasks touched by people per rolling week and project', async () => {
+    const byWeek = await trend('UTC')
+    // Last 7 days: a and b (1 to 3 days ago). The week before: c (8 days ago). The system event 5 days ago and the
+    // event 400 days ago do not count.
+    expect(byWeek(ctx.projectId)).toEqual({ 0: 2, 1: 1 })
+    expect(byWeek(other)).toEqual({ 0: 1 })
+  })
+
+  it('puts days in the viewer time zone', async () => {
+    // 8 days ago at 23:30 UTC is 7 days ago in Paris: still the week before.
+    expect((await trend('Europe/Paris'))(ctx.projectId)).toEqual({ 0: 2, 1: 1 })
+    // 8 days ago at 23:30 UTC is 8 days ago in New York, and the events of 1 to 3 days ago at noon stay on their day.
+    expect((await trend('America/New_York'))(ctx.projectId)).toEqual({ 0: 2, 1: 1 })
   })
 })

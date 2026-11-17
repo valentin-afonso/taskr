@@ -3,7 +3,7 @@
 //
 // The time zone is a query parameter. Postgres does not see two parameters as the same expression, so the day
 // expression is grouped and sorted by position (`group by 1`), not repeated.
-import { and, eq, gte, inArray, isNotNull, type SQL, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNotNull, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 
 import {
@@ -11,6 +11,7 @@ import {
   type ActivityWindow,
   activityOf,
   activityWindow,
+  trendStart,
 } from '#/features/activity/activity.rules'
 import { type ProjectContext, viewerProjectIds } from '#/features/projects/server/project-access'
 import { type Day, todayIn } from '#/lib/days'
@@ -67,6 +68,28 @@ export function userActivityQuery(input: {
     )
     .groupBy(sql`1`)
     .orderBy(sql`1`)
+}
+
+// Activity trend of the project cards (2026-11-17): the measure of the project grid (D-58), per project and rolling
+// week ending `today` (weeksAgo 0 = the last 7 days). `projectIds` is a subquery of the projects the viewer can see.
+export function projectsTrendQuery(projectIds: SQLWrapper, timeZone: string, today: Day) {
+  // date - date is a number of days; integer division by 7 gives the rolling week.
+  const weeksAgo = sql<number>`((${today})::date - (${taskEvent.createdAt} at time zone ${timeZone})::date) / 7`
+  return db
+    .select({
+      projectId: taskEvent.projectId,
+      weeksAgo: weeksAgo.mapWith(Number),
+      count: distinctTasks,
+    })
+    .from(taskEvent)
+    .where(
+      and(
+        inArray(taskEvent.projectId, projectIds),
+        isNotNull(taskEvent.actorId),
+        gte(taskEvent.createdAt, startOfDayIn(trendStart(today), timeZone)),
+      ),
+    )
+    .groupBy(sql`1`, sql`2`)
 }
 
 export async function findProjectActivity(

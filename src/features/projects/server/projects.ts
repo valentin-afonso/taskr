@@ -2,6 +2,8 @@
 import { and, asc, desc, eq, exists, inArray, sql } from 'drizzle-orm'
 import { generateNKeysBetween } from 'fractional-indexing'
 
+import { fillTrend } from '#/features/activity/activity.rules'
+import { projectsTrendQuery } from '#/features/activity/server/activity'
 import {
   canCreateProject,
   canDeleteProject,
@@ -13,6 +15,7 @@ import { defaultStatuses } from '#/features/statuses/status.rules'
 import type { WorkspaceContext } from '#/features/workspaces/server/workspace-access'
 import { canManageWorkspace } from '#/features/workspaces/workspace.rules'
 import { fail } from '#/lib/action-result'
+import { todayIn } from '#/lib/days'
 import { db } from '#/server/db/client'
 import { isUniqueViolation } from '#/server/db/errors'
 import { project, projectMember, taskStatus, version } from '#/server/db/schema'
@@ -55,6 +58,25 @@ export function findProjects(ws: WorkspaceContext) {
     .from(project)
     .where(visibleProjectsOf(ws))
     .orderBy(asc(project.name))
+}
+
+// Project list page: the visible projects, each with its activity trend (2026-11-17) in the viewer's time zone
+// (D-23). One round trip.
+export async function findProjectList(ws: WorkspaceContext, timeZone: string) {
+  const today = todayIn(timeZone)
+  const [projects, trend] = await db.batch([
+    findProjects(ws),
+    projectsTrendQuery(
+      db.select({ id: project.id }).from(project).where(visibleProjectsOf(ws)),
+      timeZone,
+      today,
+    ),
+  ])
+  const byProject = new Map<string, { weeksAgo: number; count: number }[]>()
+  for (const { projectId, ...row } of trend) {
+    byProject.set(projectId, [...(byProject.get(projectId) ?? []), row])
+  }
+  return projects.map((p) => ({ ...p, activity: fillTrend(byProject.get(p.id) ?? []) }))
 }
 
 // Navigation of the app sidebar (2026-11-17): the projects the viewer can see (BR-003, BR-004), each with its

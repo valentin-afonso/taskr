@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
+import { ActivitySparkline } from '#/features/activity/components/activity-sparkline'
 import { CreateProjectForm } from '#/features/projects/components/create-project-form'
 import { ProjectKeyBadge, VersionBadge } from '#/features/projects/components/project-key-badge'
 import type { ProjectListItem } from '#/features/projects/project.functions'
@@ -52,7 +53,7 @@ export function ProjectListPage({
               <Link
                 to="/w/$workspace/p/$project"
                 params={{ workspace, project: p.key }}
-                className="flex h-full flex-col gap-2 rounded-lg border bg-card p-4 text-foreground no-underline transition-colors hover:border-foreground"
+                className="group flex h-full flex-col gap-2 rounded-lg border bg-card p-4 text-foreground no-underline transition-colors hover:border-foreground"
               >
                 <div className="flex items-center gap-2">
                   <ProjectKeyBadge projectKey={p.key} />
@@ -66,6 +67,7 @@ export function ProjectListPage({
                 {p.description ? (
                   <p className="line-clamp-2 text-sm text-muted-foreground">{p.description}</p>
                 ) : null}
+                <ActivitySparkline weeks={p.activity} className="mt-auto pt-3" />
               </Link>
             </li>
           ))}

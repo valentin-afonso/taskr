@@ -462,6 +462,29 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
   survol et ligne de détail sous la grid ; légende Less / More ; défilement horizontal calé sur la fin sur petit écran.
   Rampe d'une teinte (emerald), contrôlée (contraste ≥ 2:1 du premier niveau, luminosité monotone) en clair et sombre.
 
+### 7.6 bis Courbe d'activité des cards de projet
+- Depuis le 2026-11-17 (demande du porteur : « une line chart très simple, épurée et minimaliste qui représente
+  l'évolution de l'activité ») : chaque card de la liste des projets finit par une courbe sans axe ni légende.
+- Choix de Claude (PROPOSED, non validés) : même mesure que la grid du projet (tasks distinctes touchées par une
+  personne, D-58), par **semaine glissante** de 7 jours finissant aujourd'hui dans le fuseau du viewer (D-23), sur
+  **12 semaines** (comme la vélocité, BR-182). Pas des semaines calendaires : la dernière, à peine entamée, faisait
+  toujours plonger la courbe en début de semaine (constaté sur la démo).
+- Données : `listProjects` → `findProjectList` (`projects/server/projects.ts`), la liste et la requête
+  `projectsTrendQuery` (`activity/server/activity.ts`, groupée par projet et `weeksAgo`) en un seul `db.batch` ;
+  `fillTrend` (`activity.rules.ts`) complète les semaines vides. Index `task_event (project_id, created_at)`.
+- `ActivitySparkline` (`activity/components`) : polyline SVG étirée (`preserveAspectRatio="none"`, trait de 1,5 px
+  non déformé), gris `--chart-3` (≈ 4,3:1 sur blanc), noir au survol de la card, point noir sur la dernière semaine ;
+  ligne plate `--chart-4` sans point si aucune activité. Pour les lecteurs d'écran, `role="img"` et un `aria-label`
+  qui donne les 7 derniers jours et la moyenne hebdomadaire.
+- Étiquette au survol (demandes du porteur, 2026-11-17) : « Activity, last 12 weeks », une ligne (moins de texte),
+  au-dessus de la courbe **à l'endroit de la souris** (pas le tooltip Radix, ancré au centre du déclencheur) ; décalée
+  de la même part de sa largeur que sa position (`translateX(-x%)`), elle reste dans la courbe aux deux bouts. En
+  hauteur, elle est à 4 px au-dessus du point le plus haut de la ligne sur la largeur qu'elle couvre : au plus près
+  de la ligne, sans jamais la masquer.
+  Souris seulement : la card entière est le lien focusable.
+- Vérifié sur le build de prod (`vite preview`, démo) : rendu à 1280 et 390 px, pas de défilement horizontal, aucune
+  erreur dans la console. Non vérifié : axe, la prod.
+
 ### 7.7 Performance (PROPOSED, P-24)
 - SSR, découpage du code par route, `defaultPreload: 'intent'`, Gantt et aperçu Markdown en `lazy`. Gantt en `lazy` : fait en phase 8 (rendu aussi en SSR).
 
@@ -578,8 +601,8 @@ src/
                               Gantt (phase 8) : gantt.rules.ts (+ test), server/gantt.ts (+ test d'intégration),
                               components/gantt/ (gantt-view, gantt-chart, gantt-bar, use-schedule-task)
     activity/                 grids de contribution (phase 7) : activity.{rules,functions}.ts (+ test),
-                              server/activity.ts (requêtes des grids, + test d'intégration),
-                              components/contribution-grid
+                              server/activity.ts (requêtes des grids et de la courbe des cards, + test
+                              d'intégration), components/ (contribution-grid, activity-sparkline)
     stats/                    statistiques du projet (phase 7) : stats.{rules,functions}.ts (+ test),
                               server/stats.ts (+ test d'intégration), components/project-stats
     profile/                  page profil et fuseau du viewer (phase 7) : profile.{rules,schemas,functions}.ts

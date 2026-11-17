@@ -18,15 +18,18 @@ import {
   dropProject,
   editProject,
   findProjectDetails,
+  findProjectList,
   findProjectNav,
-  findProjects,
 } from '#/features/projects/server/projects'
 import { workspaceMiddleware } from '#/features/workspaces/workspace.middleware'
+import { timeZoneOrUtc } from '#/lib/days'
 
-// Projects of the workspace that the viewer can see (BR-003, BR-004).
+// Projects of the workspace that the viewer can see (BR-003, BR-004), with their activity trend (2026-11-17).
 export const listProjects = createServerFn({ method: 'GET' })
   .middleware([workspaceMiddleware])
-  .handler(({ context }) => findProjects(context.workspace))
+  .handler(({ context }) =>
+    findProjectList(context.workspace, timeZoneOrUtc(context.session.user.timezone)),
+  )
 
 export type ProjectListItem = Awaited<ReturnType<typeof listProjects>>[number]
 

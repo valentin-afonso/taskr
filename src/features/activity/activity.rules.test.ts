@@ -7,7 +7,10 @@ import {
   activityOf,
   activityWindow,
   buildActivityGrid,
+  fillTrend,
   gridWeeks,
+  trendStart,
+  trendWeeks,
 } from './activity.rules'
 
 describe('activityWindow (O-14: rolling year)', () => {
@@ -84,5 +87,23 @@ describe('buildActivityGrid', () => {
     expect(labels.at(-1)).toBe('Nov')
     const nov = grid.months.at(-1)
     expect(nov && grid.weeks[nov.week].some((c) => c?.day === '2026-11-01')).toBe(true)
+  })
+})
+
+describe('fillTrend (project cards, 2026-11-17)', () => {
+  it('covers 12 rolling weeks of 7 days, ending today', () => {
+    expect(trendStart('2026-11-18')).toBe('2026-08-27')
+    expect(addDays(trendStart('2026-11-18'), trendWeeks * 7 - 1)).toBe('2026-11-18')
+  })
+
+  it('gives one count per week, oldest first, zeros for the missing weeks', () => {
+    const trend = fillTrend([
+      { weeksAgo: trendWeeks - 1, count: 3 },
+      { weeksAgo: 0, count: 5 },
+    ])
+    expect(trend).toHaveLength(trendWeeks)
+    expect(trend[0]).toBe(3)
+    expect(trend[trendWeeks - 1]).toBe(5)
+    expect(trend.slice(1, -1).every((c) => c === 0)).toBe(true)
   })
 })
