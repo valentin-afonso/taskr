@@ -488,6 +488,42 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
 ### 7.7 Performance (PROPOSED, P-24)
 - SSR, découpage du code par route, `defaultPreload: 'intent'`, Gantt et aperçu Markdown en `lazy`. Gantt en `lazy` : fait en phase 8 (rendu aussi en SSR).
 
+### 7.7 bis Chargements lents : skeletons et barre de progression (2026-11-17, PROPOSED P-35)
+- Demande du porteur : du loading, du Suspense et des skeletons là où il le faut, **seulement si le chargement est
+  trop long**, sans « rebond » de quelques millisecondes entre un loader inutile et la page
+  ([session](../history/2026-11-17-loading.md)).
+- **Règle de temps unique** (`lib/loading.ts`) : rien avant **500 ms** (`loadingDelayMs`), puis l'indicateur reste au
+  moins **400 ms** (`loadingMinMs`). Appliquée au router (`defaultPendingMs` / `defaultPendingMinMs`,
+  `router.tsx`) et aux chargements internes par `useDelayedLoading` (`lib/use-delayed-loading.ts`). Un chargement
+  rapide passe directement de l'ancienne page à la nouvelle, comme avant.
+- **Barre de progression** (`components/navigation-progress.tsx`, dans `__root`) : 2 px en haut de la fenêtre pendant
+  une navigation lente (`status === 'pending'` du router) ; couvre ce que les skeletons ne couvrent pas : le
+  `beforeLoad` de `/_authed` (un aller-retour serveur à chaque navigation), les filtres et la vue des tasks, le
+  profil, le rafraîchissement après une action (`router.invalidate()`). Les préchargements au survol ne l'affichent
+  pas. Mouvement réduit : barre fixe.
+- **Skeletons de page** (`pendingComponent` de la route, à la forme de la page) : layout du workspace
+  (`AppShellSkeleton`, shell entier : autre workspace), accueil du workspace, layout du projet (en-tête + page),
+  vue d'ensemble, versions, changelog, paramètres du projet, page d'une task. Le router ne les montre que si le
+  chargement de la page est lent ; un rafraîchissement après une action (même match) ne les montre pas.
+- **Page des tasks** : pas de `pendingComponent`. Le router l'afficherait aussi quand seule la query string change
+  (filtre, vue, Sheet, `loaderDeps`), et le skeleton remplacerait la barre de filtres et ferait perdre le focus.
+  Constats : la suspension (`use()`) dans le `pendingComponent` ne garde pas la page (le router publie l'état pending
+  par un store synchrone, hors transition React, et le fallback remonte au layout du projet) ; et le délai du router
+  part du début de la navigation, `beforeLoad` compris. Le layout du projet (`ProjectOutlet`) affiche donc lui-même
+  le skeleton des tasks, à la forme de la vue de l'URL, **seulement en arrivant d'un autre chemin**, avec la même
+  règle de temps. Dans la page, un changement lent garde la page affichée (et le focus), avec la barre.
+- **Chargements internes** (skeleton après 500 ms, gardé 400 ms) : détail de la task dans la Sheet, commentaires,
+  aperçu des tasks non terminées dans le dialogue de release. Le board sans données (repli qui ne devrait pas
+  s'afficher, le loader le remplit) montre `KanbanSkeleton`.
+- **Gantt** : le loader de `/tasks` attend aussi le chunk (`preloadGanttView`), et une fois chargé `GanttView` est rendu
+  sans `React.lazy` (qui suspendait une fois de plus et montrait « Loading… » une image) ; le repli du Suspense est
+  `GanttSkeleton`.
+- Accessibilité : chaque skeleton est dans un `LoadingRegion` (`role="status"`, `aria-busy`, libellé `sr-only`
+  « Loading the … ») ; blocs gris sans texte (`bg-muted`, `animate-pulse`, arrêté par la règle de mouvement réduit).
+- Non couverts volontairement (barre seulement) : landing, connexion, inscription, invitation, onboarding,
+  changelog public (pages SSR, peu de navigation client), profil (son filtre change la query string, même problème que
+  les tasks), paramètres du workspace (pas de loader).
+
 ### 7.8 Divers
 - UI en anglais, textes centralisés (VALIDATED D-26).
 - Largeur des pages (2026-11-17, demande du porteur : tasks en pleine largeur, plus aérées) : 72rem au plus, sauf la
@@ -562,8 +598,8 @@ src/
       auth-client.ts          client Better Auth (navigateur) + errorMessage
       redirect.ts             safeRedirect (+ test)
     workspaces/               workspaces, membres, invitations, onboarding
-      components/             layout de l'app (D-67) : app-shell, app-sidebar, app-top-bar, user-menu,
-                              use-shell-location, workspace-switcher ; onboarding-page, create-workspace-form,
+      components/             layout de l'app (D-67) : app-shell, app-shell-skeleton, app-sidebar, app-top-bar,
+                              user-menu, use-shell-location, workspace-switcher ; onboarding-page, create-workspace-form,
                               join-workspace-form, invitation-page,
                               workspace-settings-page, members-card, invitations-card, copy-link
       workspace.schemas.ts    schémas Zod partagés (nom, slug) (+ test)
@@ -574,7 +610,8 @@ src/
     projects/                 projets, droits, membres du projet (phases 2-3)
       components/             project-list-page, create-project-form, project-header, project-overview-page,
                               project-settings-page, project-general-card, project-members-card,
-                              delete-project-card, project-key-badge, project-nav (projets de la sidebar)
+                              delete-project-card, project-key-badge, project-nav (projets de la sidebar),
+                              project-outlet (page sous l'en-tête, skeleton des tasks), project-skeletons
       project.rules.ts        can(), effectiveProjectRole, canDelete, assertCan, canCreateProject,
                               canDeleteProject, suggestProjectKey (+ tests)
       project.schemas.ts      projectKeySchema, newProjectKeySchema, projectRefSchema, create / update / membres
@@ -588,15 +625,16 @@ src/
     versions/                 versions (phase 3 ; release en phase 6) : version.{rules,schemas,functions}.ts,
                               server/versions.ts (+ release.int.test.ts), components/ (versions-page,
                               release-dialog, version-sheet, version-notes-form, version-rename-form,
-                              version-progress, version-target-date-form)
+                              version-progress, version-target-date-form, versions-skeleton)
     changelog/                changelog privé et public (phase 6) : changelog.{rules,schemas,functions}.ts,
                               server/changelog.ts, components/ (changelog-page, changelog-versions,
-                              public-changelog-page, public-changelog-card)
+                              public-changelog-page, public-changelog-card, changelog-skeleton)
     tasks/                    tasks (phase 4) : task.{rules,schemas,functions,queries}.ts, subtask.functions.ts,
                               comment.functions.ts, server/{tasks,subtasks,comments,task-guards}.ts,
                               components/ (tasks-page, task-table, task-filters, create-task-form, task-detail,
                               task-properties, task-description, subtask-list, comment-thread, task-history,
-                              task-page, task-badges, task-view-switch) ; kanban (phase 5) : kanban.rules.ts (+ test),
+                              task-page, task-badges, task-view-switch, task-skeletons) ; kanban (phase 5) :
+                              kanban.rules.ts (+ test),
                               components/kanban/ (kanban-board, kanban-column, kanban-card, use-move-task) ;
                               Gantt (phase 8) : gantt.rules.ts (+ test), server/gantt.ts (+ test d'intégration),
                               components/gantt/ (gantt-view, gantt-chart, gantt-bar, use-schedule-task)
@@ -628,10 +666,12 @@ src/
     form-error.tsx, color-dot.tsx, color-picker.tsx, select-field.tsx (select Radix stylé, remplace
     native-select.tsx le 2026-11-17), markdown.tsx, markdown-editor.tsx,
     toast.tsx, date-time.tsx, user-avatar.tsx, user-hover-card.tsx, kbd.tsx,
-    route-announcer.tsx (+ lien d'évitement)    composants génériques, sans métier
+    route-announcer.tsx (+ lien d'évitement), navigation-progress.tsx, loading.tsx (LoadingRegion,
+    TextSkeleton, CardSkeleton, PageSkeleton)    composants génériques, sans métier
   lib/                        utilitaires isomorphes sans métier : cn, colors, action-result, use-action,
                               use-query-action, use-debounced-value, days (jours YYYY-MM-DD, fuseaux),
-                              use-mobile (hook shadcn ; alias `hooks` de components.json), sidebar-cookie
+                              use-mobile (hook shadcn ; alias `hooks` de components.json), sidebar-cookie,
+                              loading (délais des indicateurs de chargement), use-delayed-loading
   router.tsx  styles.css  routeTree.gen.ts
   server.ts                   entrée du Worker : fetch de Start + scheduled (cron)
 drizzle/                      migrations versionnées
