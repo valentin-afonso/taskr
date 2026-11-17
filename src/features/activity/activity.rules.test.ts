@@ -9,6 +9,7 @@ import {
   buildActivityGrid,
   fillTrend,
   gridWeeks,
+  rankContributors,
   trendStart,
   trendWeeks,
 } from './activity.rules'
@@ -105,5 +106,69 @@ describe('fillTrend (project cards, 2026-11-17)', () => {
     expect(trend[0]).toBe(3)
     expect(trend[trendWeeks - 1]).toBe(5)
     expect(trend.slice(1, -1).every((c) => c === 0)).toBe(true)
+  })
+})
+
+describe('rankContributors (D-69)', () => {
+  const today = '2026-11-17'
+  const people = ['ada', 'bob', 'cyd', 'dan', 'eve'].map((name) => ({ userId: name, name }))
+  const done = (userId: string, day: string, count = 1) => ({ userId, day, count })
+
+  it('ranks by tasks done, then tasks touched, then name, and keeps the top 3', () => {
+    const result = rankContributors({
+      people,
+      completions: [
+        done('bob', today, 2),
+        done('ada', '2026-11-10'),
+        done('ada', '2026-11-12'),
+        done('cyd', today),
+        done('dan', today),
+        done('eve', today),
+      ],
+      touched: [
+        { userId: 'cyd', count: 5 },
+        { userId: 'dan', count: 5 },
+        { userId: 'eve', count: 1 },
+      ],
+      today,
+      viewerId: 'bob',
+    })
+    expect(result.top.map((c) => [c.userId, c.rank, c.done])).toEqual([
+      ['ada', 1, 2],
+      ['bob', 2, 2],
+      ['cyd', 3, 1],
+    ])
+    // Bob is in the top: no "You" line.
+    expect(result.you).toBeNull()
+  })
+
+  it('gives the viewer their own line when below the top', () => {
+    const result = rankContributors({
+      people,
+      completions: ['ada', 'bob', 'cyd', 'dan'].map((u) => done(u, today)),
+      touched: [],
+      today,
+      viewerId: 'dan',
+    })
+    expect(result.you).toMatchObject({ userId: 'dan', rank: 4, done: 1 })
+  })
+
+  it('ignores people without a completion, those without access and days outside the window', () => {
+    const result = rankContributors({
+      people: [{ userId: 'ada', name: 'ada' }],
+      completions: [done('ada', '2026-10-18'), done('ada', '2026-10-19'), done('gone', today, 9)],
+      touched: [{ userId: 'gone', count: 9 }],
+      today,
+      viewerId: 'ada',
+    })
+    // 2026-10-19 is the first day of the 30 (today included); 2026-10-18 is outside.
+    expect(result.top).toHaveLength(1)
+    expect(result.top[0].days).toHaveLength(30)
+    expect(result.top[0].days[0]).toBe(1)
+    expect(result.top[0].done).toBe(1)
+
+    expect(
+      rankContributors({ people, completions: [], touched: [], today, viewerId: 'ada' }),
+    ).toEqual({ top: [], you: null })
   })
 })

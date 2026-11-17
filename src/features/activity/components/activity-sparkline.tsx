@@ -10,8 +10,19 @@ const height = 24
 // Activity trend of a project card (2026-11-17): one point per rolling week, oldest first, no axis. The line is grey
 // and turns black when the card (a `group`) is hovered; the dot marks the last 7 days. On hover, a label says what
 // the line counts, above the line where the mouse is. For screen readers it is an image whose label gives the figures
-// (the card, a link, is the focusable part).
-export function ActivitySparkline({ weeks, className }: { weeks: number[]; className?: string }) {
+// (the card, a link, is the focusable part). Also the completions per day of a top contributor (D-69): `label` and
+// `hoverLabel` then say what the points are.
+export function ActivitySparkline({
+  weeks,
+  label,
+  hoverLabel = `Activity, last ${trendWeeks} weeks`,
+  className,
+}: {
+  weeks: number[]
+  label?: string
+  hoverLabel?: string
+  className?: string
+}) {
   // Where the mouse is along the line (x, from 0 = left to 1 = right) and the height of the label's bottom edge
   // (top, from 0 = top to 1 = bottom of the chart); null when the mouse is not over the line.
   const [hover, setHover] = useState<{ x: number; top: number } | null>(null)
@@ -55,9 +66,10 @@ export function ActivitySparkline({ weeks, className }: { weeks: number[]; class
     <div
       role="img"
       aria-label={
-        max === 0
+        label ??
+        (max === 0
           ? `No activity over the last ${trendWeeks} weeks.`
-          : `Activity: ${thisWeek} ${thisWeek === 1 ? 'task' : 'tasks'} touched in the last 7 days, ${average.toFixed(1)} per week on average over the last ${trendWeeks} weeks.`
+          : `Activity: ${thisWeek} ${thisWeek === 1 ? 'task' : 'tasks'} touched in the last 7 days, ${average.toFixed(1)} per week on average over the last ${trendWeeks} weeks.`)
       }
       className={cn('relative h-8 p-0.75', className)}
       onMouseMove={track}
@@ -102,7 +114,7 @@ export function ActivitySparkline({ weeks, className }: { weeks: number[]; class
               transform: `translate(-${hover.x * 100}%, calc(-100% - 4px))`,
             }}
           >
-            Activity, last {trendWeeks} weeks
+            {hoverLabel}
           </span>
         ) : null}
       </div>

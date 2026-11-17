@@ -53,7 +53,8 @@ export function ProjectListSkeleton() {
   )
 }
 
-// Overview: current version, activity grid and statistics on the left; about, versions and team on the right.
+// Overview: current version, activity grid and statistics on the left; top contributors, about, versions and team on
+// the right.
 export function ProjectOverviewSkeleton() {
   return (
     <LoadingRegion
@@ -73,6 +74,7 @@ export function ProjectOverviewSkeleton() {
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-6">
+        <CardSkeleton lines={3} />
         <CardSkeleton lines={2} />
         <CardSkeleton lines={4} />
         <CardSkeleton lines={3} />

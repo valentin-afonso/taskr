@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 
-import { findProjectActivity } from '#/features/activity/server/activity'
+import { findProjectActivity, findTopContributors } from '#/features/activity/server/activity'
 import { projectMiddleware } from '#/features/projects/project.middleware'
 import { timeZoneOrUtc } from '#/lib/days'
 
@@ -9,4 +9,11 @@ export const getProjectActivity = createServerFn({ method: 'GET' })
   .middleware([projectMiddleware])
   .handler(({ context }) =>
     findProjectActivity(context.project, timeZoneOrUtc(context.session.user.timezone)),
+  )
+
+// Top contributors of the project overview (D-69): last 30 days, in the viewer's time zone (D-23).
+export const getTopContributors = createServerFn({ method: 'GET' })
+  .middleware([projectMiddleware])
+  .handler(({ context }) =>
+    findTopContributors(context.project, timeZoneOrUtc(context.session.user.timezone)),
   )

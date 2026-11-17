@@ -2,8 +2,9 @@ import { Link } from '@tanstack/react-router'
 
 import { Markdown } from '#/components/markdown'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
-import type { Activity } from '#/features/activity/activity.rules'
+import type { Activity, TopContributors } from '#/features/activity/activity.rules'
 import { ContributionGrid } from '#/features/activity/components/contribution-grid'
+import { TopContributorsCard } from '#/features/activity/components/top-contributors-card'
 import type { ProjectMemberRow, ProjectSummary } from '#/features/projects/project.functions'
 import type { ProjectRef } from '#/features/projects/project.schemas'
 import {
@@ -21,7 +22,8 @@ import { sortVersionsDesc } from '#/features/versions/version.rules'
 // The overview lists every planned version and this many of the latest releases (the versions page has them all).
 const releasedShown = 3
 
-// Project overview (F-23, J-08): progress of the current version, contribution grid, statistics (D-28, D-16).
+// Project overview (F-23, J-08): progress of the current version, contribution grid, statistics (D-28, D-16), top
+// contributors (D-69).
 export function ProjectOverviewPage({
   projectRef,
   project,
@@ -29,6 +31,7 @@ export function ProjectOverviewPage({
   members,
   stats,
   activity,
+  contributors,
 }: {
   projectRef: ProjectRef
   project: ProjectSummary
@@ -36,6 +39,7 @@ export function ProjectOverviewPage({
   members: ProjectMemberRow[]
   stats: ProjectStats
   activity: Activity
+  contributors: TopContributors
 }) {
   const team = members.filter((m) => m.role !== null)
   const sorted = sortVersionsDesc(versions)
@@ -76,6 +80,8 @@ export function ProjectOverviewPage({
       </div>
 
       <div className="flex min-w-0 flex-col gap-6">
+        <TopContributorsCard contributors={contributors} />
+
         <Card>
           <CardHeader>
             <CardTitle>About</CardTitle>

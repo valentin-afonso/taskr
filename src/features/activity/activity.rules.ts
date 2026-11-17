@@ -1,6 +1,6 @@
 // Contribution grids (D-16, D-08, D-12, D-23): pure functions shared by the server (window of the query) and the
 // client (layout of the grid). Days are calendar days in the viewer's time zone (YYYY-MM-DD, see #/lib/days).
-import { addDays, type Day, formatMonth, mondayOf } from '#/lib/days'
+import { addDays, type Day, daysBetween, formatMonth, mondayOf } from '#/lib/days'
 
 // O-14 → D-58: one rolling year, as 53 week columns (P-19). The first column is the Monday 52 weeks before this
 // week's Monday, the last one is this week, cut at today: 365 to 371 days.
@@ -94,4 +94,69 @@ export function trendStart(today: Day): Day {
 export function fillTrend(rows: { weeksAgo: number; count: number }[]): number[] {
   const counts = new Map(rows.map((r) => [r.weeksAgo, r.count]))
   return Array.from({ length: trendWeeks }, (_, i) => counts.get(trendWeeks - 1 - i) ?? 0)
+}
+
+// Top contributors of the project overview (D-69): the people who completed the most tasks over the last 30 days
+// (credit of the user grid, D-08, BR-168), today included, in the viewer's calendar (D-23).
+export const contributorDays = 30
+export const topContributorCount = 3
+
+// First day of the window.
+export function contributorStart(today: Day): Day {
+  return addDays(today, -(contributorDays - 1))
+}
+
+export type Contributor = {
+  userId: string
+  name: string
+  rank: number
+  // Tasks completed (at most once per task and day, BR-168) and distinct tasks touched (the measure of the project
+  // grid, D-58) over the window.
+  done: number
+  touched: number
+  // Completions per day, oldest first: the sparkline.
+  days: number[]
+}
+
+export type TopContributors = { top: Contributor[]; you: Contributor | null }
+
+// Ranks the people who can see the project (D-69: current access only) by tasks completed, then tasks touched, then
+// name. Only those with at least one completion are ranked. `you`: the viewer, when ranked below the top.
+export function rankContributors(input: {
+  people: { userId: string; name: string }[]
+  completions: { userId: string; day: Day; count: number }[]
+  touched: { userId: string; count: number }[]
+  today: Day
+  viewerId: string
+}): TopContributors {
+  const start = contributorStart(input.today)
+  const days = new Map<string, number[]>()
+  for (const c of input.completions) {
+    const index = daysBetween(start, c.day)
+    if (index < 0 || index >= contributorDays) continue
+    const series = days.get(c.userId) ?? Array.from({ length: contributorDays }, () => 0)
+    series[index] += c.count
+    days.set(c.userId, series)
+  }
+  const touched = new Map(input.touched.map((t) => [t.userId, t.count]))
+
+  const ranked = input.people
+    .map((p) => {
+      const series = days.get(p.userId) ?? []
+      return {
+        ...p,
+        done: series.reduce((sum, n) => sum + n, 0),
+        touched: touched.get(p.userId) ?? 0,
+        days: series,
+      }
+    })
+    .filter((p) => p.done > 0)
+    .sort((a, b) => b.done - a.done || b.touched - a.touched || a.name.localeCompare(b.name))
+    .map((p, i) => ({ ...p, rank: i + 1 }))
+
+  const you = ranked.find((p) => p.userId === input.viewerId)
+  return {
+    top: ranked.slice(0, topContributorCount),
+    you: you && you.rank > topContributorCount ? you : null,
+  }
 }

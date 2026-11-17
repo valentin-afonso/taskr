@@ -3,7 +3,18 @@
 //
 // The time zone is a query parameter. Postgres does not see two parameters as the same expression, so the day
 // expression is grouped and sorted by position (`group by 1`), not repeated.
-import { and, eq, gte, inArray, isNotNull, type SQL, type SQLWrapper, sql } from 'drizzle-orm'
+import {
+  and,
+  eq,
+  exists,
+  gte,
+  inArray,
+  isNotNull,
+  or,
+  type SQL,
+  type SQLWrapper,
+  sql,
+} from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 
 import {
@@ -11,12 +22,20 @@ import {
   type ActivityWindow,
   activityOf,
   activityWindow,
+  contributorStart,
+  rankContributors,
+  type TopContributors,
   trendStart,
 } from '#/features/activity/activity.rules'
-import { type ProjectContext, viewerProjectIds } from '#/features/projects/server/project-access'
+import {
+  type ProjectAccess,
+  type ProjectContext,
+  viewerProjectIds,
+} from '#/features/projects/server/project-access'
+import { workspaceManagerRoles } from '#/features/workspaces/workspace.rules'
 import { type Day, todayIn } from '#/lib/days'
 import { db } from '#/server/db/client'
-import { taskEvent } from '#/server/db/schema'
+import { member, projectMember, taskEvent, user } from '#/server/db/schema'
 
 // Calendar day (YYYY-MM-DD) of a timestamp in a time zone.
 export const dayIn = (column: AnyPgColumn, timeZone: string) =>
@@ -98,4 +117,76 @@ export async function findProjectActivity(
 ): Promise<Activity> {
   const window = activityWindow(todayIn(timeZone))
   return activityOf(window, await projectActivityQuery(ctx.projectId, timeZone, window))
+}
+
+// Top contributors of the project overview (D-69), in one round trip: the people who can see the project now (the
+// SQL twin of effectiveProjectRole: workspace owners / admins, BR-003, and project members), their completions per
+// day and the distinct tasks they touched over the window. Ranked by rankContributors.
+export async function findTopContributors(
+  access: ProjectAccess,
+  timeZone: string,
+): Promise<TopContributors> {
+  const today = todayIn(timeZone)
+  const since = startOfDayIn(contributorStart(today), timeZone)
+  const [people, completions, touched] = await db.batch([
+    db
+      .select({ userId: user.id, name: user.name })
+      .from(member)
+      .innerJoin(user, eq(user.id, member.userId))
+      .where(
+        and(
+          eq(member.organizationId, access.workspaceId),
+          or(
+            inArray(member.role, [...workspaceManagerRoles]),
+            exists(
+              db
+                .select({ one: sql`1` })
+                .from(projectMember)
+                .where(
+                  and(
+                    eq(projectMember.projectId, access.projectId),
+                    eq(projectMember.memberId, member.id),
+                  ),
+                ),
+            ),
+          ),
+        ),
+      ),
+    // Same credit and count as the user grid (D-08, BR-168): at most once per task and day.
+    db
+      .select({
+        userId: taskEvent.creditedUserId,
+        day: dayIn(taskEvent.createdAt, timeZone),
+        count: distinctTasks,
+      })
+      .from(taskEvent)
+      .where(
+        and(
+          eq(taskEvent.projectId, access.projectId),
+          eq(taskEvent.type, 'completed'),
+          isNotNull(taskEvent.creditedUserId),
+          gte(taskEvent.createdAt, since),
+        ),
+      )
+      .groupBy(sql`1`, sql`2`),
+    // Every event written by the person (D-58: system events, without an actor, are not anyone's activity).
+    db
+      .select({ userId: taskEvent.actorId, count: distinctTasks })
+      .from(taskEvent)
+      .where(
+        and(
+          eq(taskEvent.projectId, access.projectId),
+          isNotNull(taskEvent.actorId),
+          gte(taskEvent.createdAt, since),
+        ),
+      )
+      .groupBy(sql`1`),
+  ])
+  return rankContributors({
+    people,
+    completions: completions.flatMap((c) => (c.userId ? [{ ...c, userId: c.userId }] : [])),
+    touched: touched.flatMap((t) => (t.userId ? [{ ...t, userId: t.userId }] : [])),
+    today,
+    viewerId: access.userId,
+  })
 }
