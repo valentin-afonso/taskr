@@ -10,10 +10,12 @@ import { Button } from '#/components/ui/button'
 import { can, type ProjectRole } from '#/features/projects/project.rules'
 import type { ProjectRef } from '#/features/projects/project.schemas'
 import { type CommentRow, createComment, deleteComment } from '#/features/tasks/comment.functions'
+import { CommentsSkeleton } from '#/features/tasks/components/task-skeletons'
 import { commentsQuery, taskKeys } from '#/features/tasks/task.queries'
 import { maxCommentsPerTask } from '#/features/tasks/task.rules'
 import { commentBodySchema } from '#/features/tasks/task.schemas'
 import { isFailure } from '#/lib/action-result'
+import { useDelayedLoading } from '#/lib/use-delayed-loading'
 import { genericError, useQueryAction } from '#/lib/use-query-action'
 
 // An expected failure (limit reached, task deleted): its message is shown as is.
@@ -37,6 +39,8 @@ export function CommentThread({
   const queryClient = useQueryClient()
   const query = commentsQuery(projectRef, taskId)
   const { data: comments, isPending, isError } = useQuery(query)
+  // The comments load once the task is shown: nothing for a fast load, a skeleton for a slow one (2026-11-17).
+  const slow = useDelayedLoading(isPending)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
   const remove = useQueryAction()
@@ -92,9 +96,9 @@ export function CommentThread({
 
   return (
     <div className="flex flex-col gap-4">
-      {isPending ? <p className="text-sm text-muted-foreground">Loading comments…</p> : null}
+      {slow ? <CommentsSkeleton /> : null}
       {isError ? <p className="text-sm text-destructive">Comments could not be loaded.</p> : null}
-      {shown.length > 0 ? (
+      {slow ? null : shown.length > 0 ? (
         <ol className="flex flex-col gap-3">
           {shown.map((c) => (
             <li key={c.id} className={`rounded-md border p-3 ${c.sending ? 'opacity-60' : ''}`}>

@@ -17,6 +17,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { LoadingRegion } from '#/components/loading'
 import type { ProjectRef } from '#/features/projects/project.schemas'
 import {
   type BoardLookups,
@@ -26,6 +27,7 @@ import {
 } from '#/features/tasks/components/kanban/kanban-card'
 import { KanbanColumn } from '#/features/tasks/components/kanban/kanban-column'
 import { useMoveTask } from '#/features/tasks/components/kanban/use-move-task'
+import { KanbanSkeleton } from '#/features/tasks/components/task-skeletons'
 import {
   type BoardLimits,
   boardColumnLimit,
@@ -204,11 +206,16 @@ export function KanbanBoard({
 
   const activeTask = activeId ? taskById.get(activeId) : undefined
 
+  // No board yet: the loader of /tasks fills it first, so this is a fallback that should not show (2026-11-17).
   if (!board) {
-    return (
+    return isError ? (
       <p className="text-sm text-muted-foreground">
-        {isError ? 'The board could not be loaded. Reload the page.' : 'Loading…'}
+        The board could not be loaded. Reload the page.
       </p>
+    ) : (
+      <LoadingRegion label="Loading the board">
+        <KanbanSkeleton />
+      </LoadingRegion>
     )
   }
 

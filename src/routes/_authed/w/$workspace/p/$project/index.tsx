@@ -2,6 +2,7 @@ import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 
 import { getProjectActivity } from '#/features/activity/activity.functions'
 import { ProjectOverviewPage } from '#/features/projects/components/project-overview-page'
+import { ProjectOverviewSkeleton } from '#/features/projects/components/project-skeletons'
 import { listProjectMembers } from '#/features/projects/project.functions'
 import { getProjectStats } from '#/features/stats/stats.functions'
 import { listVersions } from '#/features/versions/version.functions'
@@ -19,6 +20,7 @@ export const Route = createFileRoute('/_authed/w/$workspace/p/$project/')({
     ])
     return { versions, members, stats, activity }
   },
+  pendingComponent: ProjectOverviewSkeleton,
   component: ProjectOverviewRoute,
 })
 

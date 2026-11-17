@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 
+import { LoadingRegion } from '#/components/loading'
 import { SelectField } from '#/components/select-field'
 import { Button } from '#/components/ui/button'
 import {
@@ -18,17 +19,27 @@ import { CreateTaskForm } from '#/features/tasks/components/create-task-form'
 import { KanbanBoard } from '#/features/tasks/components/kanban/kanban-board'
 import { TaskDetail } from '#/features/tasks/components/task-detail'
 import { TaskFiltersBar } from '#/features/tasks/components/task-filters'
+import { GanttSkeleton, TaskDetailSkeleton } from '#/features/tasks/components/task-skeletons'
 import { type TaskGrouping, TaskTable } from '#/features/tasks/components/task-table'
 import { defaultGanttZoom } from '#/features/tasks/gantt.rules'
 import type { TaskOptions } from '#/features/tasks/task.functions'
 import { taskListQuery, taskOptionsQuery, taskQuery } from '#/features/tasks/task.queries'
 import { formatTaskKey } from '#/features/tasks/task.rules'
 import { filtersOf, type TaskSearch, type TaskView } from '#/features/tasks/task.schemas'
+import { useDelayedLoading } from '#/lib/use-delayed-loading'
 
-// Loaded on demand (P-24): the list and the board do not download the Gantt.
-const GanttView = lazy(() =>
-  import('#/features/tasks/components/gantt/gantt-view').then((m) => ({ default: m.GanttView })),
-)
+// Loaded on demand (P-24): the list and the board do not download the Gantt. The loader of /tasks preloads it for
+// the Gantt view, and once loaded it renders at once: React.lazy alone would suspend once more and show its
+// fallback for a frame (2026-11-17).
+let loadedGanttView:
+  | typeof import('#/features/tasks/components/gantt/gantt-view').GanttView
+  | undefined
+export const preloadGanttView = () =>
+  import('#/features/tasks/components/gantt/gantt-view').then((m) => {
+    loadedGanttView = m.GanttView
+    return m
+  })
+const LazyGanttView = lazy(() => preloadGanttView().then((m) => ({ default: m.GanttView })))
 
 // Tasks of the project (J-05): list, kanban and Gantt views sharing the filters of the URL (P-06 → D-52, BR-143),
 // creation, and the detail in a Sheet (?task=42, D-47).
@@ -54,6 +65,7 @@ export function TasksPage({
   const [grouping, setGrouping] = useState<TaskGrouping>('none')
   const view: TaskView = search.view ?? 'list'
   const canCreate = can(myRole, 'task.create')
+  const GanttView = loadedGanttView ?? LazyGanttView
   // ?new (the "C" shortcut or ⌘K, D-64) opens the form too; closing the form removes it from the URL.
   const form = canCreate ? (creating ?? (search.new ? {} : null)) : null
   // Back to the task open below the form, if any (the Sheet closes otherwise).
@@ -114,9 +126,8 @@ export function TasksPage({
           onCreateIn={canCreate ? (statusId) => setCreating({ statusId }) : undefined}
         />
       ) : view === 'gantt' ? (
-        <Suspense
-          fallback={<p className="py-10 text-center text-sm text-muted-foreground">Loading…</p>}
-        >
+        // The fallback only shows after a slow load: the loader waits for the chunk and the data first.
+        <Suspense fallback={<GanttSkeleton />}>
           <GanttView
             projectRef={projectRef}
             projectKey={projectKey}
@@ -245,6 +256,8 @@ function TaskSheetBody({
   onDeleted: () => void
 }) {
   const { data: task, isPending, isError } = useQuery(taskQuery(projectRef, number))
+  // Opening a task the list has not preloaded: the Sheet stays empty below its header for a fast load.
+  const slow = useDelayedLoading(isPending)
   const key = formatTaskKey(projectKey, number)
 
   return (
@@ -261,13 +274,17 @@ function TaskSheetBody({
         </Link>
       </SheetHeader>
       <div className="px-4 pb-8">
-        {isPending ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
+        {slow ? (
+          <LoadingRegion label="Loading the task">
+            <TaskDetailSkeleton />
+          </LoadingRegion>
+        ) : null}
         {isError ? (
           <p className="text-sm text-muted-foreground">
             This task does not exist, or it was deleted.
           </p>
         ) : null}
-        {task ? (
+        {task && !slow ? (
           <TaskDetail
             projectRef={projectRef}
             projectKey={projectKey}

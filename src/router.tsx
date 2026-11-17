@@ -2,6 +2,8 @@ import { QueryClient } from '@tanstack/react-query'
 import { createRouter as createTanStackRouter } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 
+import { loadingDelayMs, loadingMinMs } from '#/lib/loading'
+
 import { routeTree } from './routeTree.gen'
 
 export function getRouter() {
@@ -21,6 +23,11 @@ export function getRouter() {
     defaultPreload: 'intent',
     // Query owns freshness: the router's own preload cache must not short-circuit it.
     defaultPreloadStaleTime: 0,
+    // The skeleton of a page (its route's pendingComponent) only replaces the previous page when the load is slow,
+    // then stays long enough not to flash (2026-11-17). A fast load keeps the previous page until the new one is
+    // ready. The routes without a pendingComponent show only NavigationProgress.
+    defaultPendingMs: loadingDelayMs,
+    defaultPendingMinMs: loadingMinMs,
   })
 
   // Dehydrates the queries loaded during SSR and hydrates them on the client; wraps the app in QueryClientProvider.

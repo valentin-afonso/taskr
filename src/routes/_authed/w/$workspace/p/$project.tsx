@@ -1,6 +1,8 @@
-import { createFileRoute, Link, notFound, Outlet } from '@tanstack/react-router'
+import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 
 import { ProjectHeader } from '#/features/projects/components/project-header'
+import { ProjectOutlet } from '#/features/projects/components/project-outlet'
+import { ProjectLayoutSkeleton } from '#/features/projects/components/project-skeletons'
 import { getProject } from '#/features/projects/project.functions'
 import { projectKeySchema } from '#/features/projects/project.schemas'
 
@@ -16,6 +18,7 @@ export const Route = createFileRoute('/_authed/w/$workspace/p/$project')({
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? `${loaderData.project.name} · Taskr` : 'Taskr' }],
   }),
+  pendingComponent: ProjectLayoutSkeleton,
   component: ProjectLayout,
   notFoundComponent: ProjectNotFound,
 })
@@ -26,7 +29,7 @@ function ProjectLayout() {
   return (
     <div className="flex flex-col gap-8">
       <ProjectHeader workspace={workspace} project={project} />
-      <Outlet />
+      <ProjectOutlet tasksPath={`/w/${workspace}/p/${project.key}/tasks`} />
     </div>
   )
 }

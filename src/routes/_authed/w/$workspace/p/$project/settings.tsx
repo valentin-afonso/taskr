@@ -1,6 +1,7 @@
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 
 import { ProjectSettingsPage } from '#/features/projects/components/project-settings-page'
+import { ProjectSettingsSkeleton } from '#/features/projects/components/project-skeletons'
 import { listProjectMembers } from '#/features/projects/project.functions'
 import { listStatuses } from '#/features/statuses/status.functions'
 import { listTags } from '#/features/tags/tag.functions'
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/_authed/w/$workspace/p/$project/settings'
     return { members, statuses, tags }
   },
   head: ({ params }) => ({ meta: [{ title: `Project settings · ${params.project} · Taskr` }] }),
+  pendingComponent: ProjectSettingsSkeleton,
   component: ProjectSettingsRoute,
 })
 

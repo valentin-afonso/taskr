@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound, Outlet } from '@tanstack/react-router'
 
 import { listProjectNav } from '#/features/projects/project.functions'
 import { AppShell } from '#/features/workspaces/components/app-shell'
+import { AppShellSkeleton } from '#/features/workspaces/components/app-shell-skeleton'
 import { getWorkspace, listMyWorkspaces } from '#/features/workspaces/workspace.functions'
 import { workspaceSlugSchema } from '#/features/workspaces/workspace.schemas'
 
@@ -19,6 +20,8 @@ export const Route = createFileRoute('/_authed/w/$workspace')({
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? `${loaderData.workspace.name} · Taskr` : 'Taskr' }],
   }),
+  // Another workspace, loading slowly: the whole shell changes (sidebar, header, page).
+  pendingComponent: AppShellSkeleton,
   component: WorkspaceLayout,
   notFoundComponent: WorkspaceNotFound,
 })

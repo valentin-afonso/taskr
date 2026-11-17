@@ -1,6 +1,6 @@
 import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 
-import { TasksPage } from '#/features/tasks/components/tasks-page'
+import { preloadGanttView, TasksPage } from '#/features/tasks/components/tasks-page'
 import {
   boardQuery,
   ganttQuery,
@@ -31,11 +31,16 @@ export const Route = createFileRoute('/_authed/w/$workspace/p/$project/tasks/')(
       deps.view === 'kanban'
         ? context.queryClient.ensureQueryData(boardQuery(ref, deps.filters))
         : deps.view === 'gantt'
-          ? context.queryClient.ensureQueryData(ganttQuery(ref, deps.filters))
+          ? Promise.all([
+              context.queryClient.ensureQueryData(ganttQuery(ref, deps.filters)),
+              // The chunk too: the Gantt then renders without its Suspense fallback (tasks-page.tsx).
+              preloadGanttView(),
+            ])
           : context.queryClient.ensureQueryData(taskListQuery(ref, deps.filters)),
     ])
   },
   head: ({ params }) => ({ meta: [{ title: `Tasks · ${params.project} · Taskr` }] }),
+  // No pendingComponent: its skeleton comes from the project layout (ProjectOutlet).
   component: TasksRoute,
 })
 

@@ -18,6 +18,7 @@ import {
 import { Label } from '#/components/ui/label'
 import type { ProjectRef } from '#/features/projects/project.schemas'
 import { TaskTypeBadge } from '#/features/tasks/components/task-badges'
+import { ReleasePreviewSkeleton } from '#/features/versions/components/versions-skeleton'
 import {
   getReleasePreview,
   releaseVersion,
@@ -27,6 +28,7 @@ import { defaultReleaseTarget, releaseTargets } from '#/features/versions/versio
 import { versionNotesMaxLength } from '#/features/versions/version.schemas'
 import { isFailure } from '#/lib/action-result'
 import { useAction } from '#/lib/use-action'
+import { useDelayedLoading } from '#/lib/use-delayed-loading'
 
 const backlog = 'backlog'
 
@@ -84,6 +86,8 @@ function ReleaseForm({
     staleTime: 0,
     gcTime: 0,
   })
+  // Nothing while a fast preview loads, a skeleton for a slow one (2026-11-17).
+  const slowPreview = useDelayedLoading(preview.isPending)
   const loaded = preview.data && !isFailure(preview.data) ? preview.data : null
   const targetName =
     moveTo === backlog ? 'the backlog' : (targets.find((t) => t.id === moveTo)?.name ?? '')
@@ -125,8 +129,10 @@ function ReleaseForm({
         <h3 id={`${selectId}-unfinished`} className="text-sm font-medium">
           Unfinished tasks
         </h3>
-        {preview.isPending ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+        {preview.isPending || slowPreview ? (
+          slowPreview ? (
+            <ReleasePreviewSkeleton />
+          ) : null
         ) : preview.isError || !loaded ? (
           <FormError
             message={

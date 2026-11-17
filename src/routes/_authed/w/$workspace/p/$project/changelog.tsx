@@ -2,6 +2,7 @@ import { createFileRoute, getRouteApi } from '@tanstack/react-router'
 
 import { getChangelog } from '#/features/changelog/changelog.functions'
 import { ChangelogPage } from '#/features/changelog/components/changelog-page'
+import { ChangelogSkeleton } from '#/features/changelog/components/changelog-skeleton'
 
 const projectRoute = getRouteApi('/_authed/w/$workspace/p/$project')
 
@@ -13,6 +14,7 @@ export const Route = createFileRoute('/_authed/w/$workspace/p/$project/changelog
     }),
   }),
   head: ({ params }) => ({ meta: [{ title: `Changelog · ${params.project} · Taskr` }] }),
+  pendingComponent: ChangelogSkeleton,
   component: ChangelogRoute,
 })
 

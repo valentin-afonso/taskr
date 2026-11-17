@@ -1,6 +1,6 @@
 import { createFileRoute, getRouteApi, Link, notFound } from '@tanstack/react-router'
-
 import { TaskPage } from '#/features/tasks/components/task-page'
+import { TaskPageSkeleton } from '#/features/tasks/components/task-skeletons'
 import { taskOptionsQuery, taskQuery } from '#/features/tasks/task.queries'
 import { formatTaskKey } from '#/features/tasks/task.rules'
 import { taskNumberSchema } from '#/features/tasks/task.schemas'
@@ -29,6 +29,7 @@ export const Route = createFileRoute('/_authed/w/$workspace/p/$project/tasks/$nu
       },
     ],
   }),
+  pendingComponent: TaskPageSkeleton,
   component: TaskRoute,
   notFoundComponent: TaskNotFound,
 })

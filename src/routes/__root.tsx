@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, HeadContent, Link, Scripts } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
+import { NavigationProgress } from '#/components/navigation-progress'
 import { RouteAnnouncer, SkipLink } from '#/components/route-announcer'
 import { Toaster } from '#/components/toast'
 
@@ -59,6 +60,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <SkipLink />
+        <NavigationProgress />
         {children}
         <RouteAnnouncer />
         <Toaster />
