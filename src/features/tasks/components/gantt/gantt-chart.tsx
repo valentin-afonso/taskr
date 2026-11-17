@@ -18,7 +18,7 @@ import { formatTaskKey, isTaskLocked } from '#/features/tasks/task.rules'
 import { type Day, formatMediumDay } from '#/lib/days'
 import { cn } from '#/lib/utils'
 
-const rowHeight = 36
+const rowHeight = 40
 const headerRow = 24
 const milestoneRow = 22
 const headerHeight = headerRow * 2 + milestoneRow
@@ -118,8 +118,8 @@ export function GanttChart({
   const todayX = xOf(scale, today) + dayWidth / 2
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
         <fieldset className="flex rounded-md border bg-sunken p-0.5">
           <legend className="sr-only">Zoom</legend>
           {ganttZooms.map((z) => (
@@ -138,20 +138,22 @@ export function GanttChart({
         <Button size="sm" variant="outline" className="h-8" onClick={() => scrollToToday('smooth')}>
           Today
         </Button>
-        <GanttLegend />
+        <GanttLegend className="sm:ml-auto" />
       </div>
 
       <div
         ref={scrollerRef}
-        className="max-h-[70vh] overflow-auto rounded-lg border bg-card [--gantt-label:9rem] sm:[--gantt-label:16rem]"
+        className="max-h-[70vh] overflow-auto rounded-lg border bg-card [--gantt-label:9rem] sm:[--gantt-label:16rem] xl:[--gantt-label:22rem]"
       >
+        {/* `w-max`: the grid is as wide as its columns, so that the sticky task column can follow the whole scroll
+            (a sticky element stays inside its parent). */}
         <div
-          className="grid"
+          className="grid w-max"
           style={{ gridTemplateColumns: `var(--gantt-label) ${scale.width}px` }}
         >
           <div
             ref={labelColumnRef}
-            className="sticky top-0 left-0 z-30 flex items-end border-r border-b bg-card px-3 pb-1.5 text-xs font-medium text-muted-foreground"
+            className="sticky top-0 left-0 z-30 flex items-end border-r border-b bg-card px-4 pb-1.5 text-xs font-medium text-muted-foreground"
             style={{ height: headerHeight }}
           >
             Task
@@ -212,7 +214,7 @@ export function GanttChart({
             {tasks.map((t) => (
               <li
                 key={t.id}
-                className="flex items-center border-b px-3 text-sm"
+                className="flex items-center border-b px-4 text-sm"
                 style={{ height: rowHeight }}
               >
                 <button
@@ -315,9 +317,14 @@ export function GanttChart({
   )
 }
 
-function GanttLegend() {
+function GanttLegend({ className }: { className?: string }) {
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+    <ul
+      className={cn(
+        'flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground',
+        className,
+      )}
+    >
       <li className="flex items-center gap-1.5">
         <span aria-hidden className="h-2.5 w-5 rounded-sm border border-foreground bg-muted" />
         Start to due

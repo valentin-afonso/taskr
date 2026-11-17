@@ -27,6 +27,10 @@ import { cn } from '#/lib/utils'
 
 export type TaskGrouping = 'none' | 'status' | 'version'
 
+// The sub-tasks get their own column only in a table at least 72rem wide (container query); in a narrower one, the
+// progress follows the tags in the title cell.
+const columnClasses: Record<string, string> = { subtasks: 'hidden @6xl:table-cell' }
+
 const features = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
@@ -43,7 +47,8 @@ function byIndex(order: Map<string | null, number>) {
 
 // List view (F-16, P-03 → D-52): TanStack Table sorts; grouping by status or version is done on the sorted rows so
 // that groups follow the order of the board columns and of the versions. The status is editable inline; the assignee
-// is shown as an avatar with a hover card.
+// is shown as an avatar with a hover card. One line per task (2026-11-17): the tags follow the title, the sub-tasks
+// have their own column.
 export function TaskTable({
   projectRef,
   projectKey,
@@ -101,7 +106,7 @@ export function TaskTable({
         cell: (info) => {
           const task = info.row.original
           return (
-            <div className="flex min-w-48 flex-col gap-1">
+            <div className="flex min-w-64 flex-wrap items-center gap-x-3 gap-y-1.5">
               <Link
                 to="/w/$workspace/p/$project/tasks"
                 params={projectRef}
@@ -110,14 +115,15 @@ export function TaskTable({
               >
                 {task.title}
               </Link>
-              {task.tagIds.length > 0 || task.subtaskCount > 0 ? (
-                <div className="flex flex-wrap items-center gap-1">
-                  {task.tagIds.map((id) => {
-                    const tag = lookups.tag.get(id)
-                    return tag ? <TagChip key={id} tag={tag} /> : null
-                  })}
+              {task.tagIds.map((id) => {
+                const tag = lookups.tag.get(id)
+                return tag ? <TagChip key={id} tag={tag} /> : null
+              })}
+              {/* In a narrow table, the progress stays here instead of its own column. */}
+              {task.subtaskCount > 0 ? (
+                <span className="@6xl:hidden">
                   <SubtaskProgress done={task.subtaskDone} total={task.subtaskCount} />
-                </div>
+                </span>
               ) : null}
             </div>
           )
@@ -148,6 +154,23 @@ export function TaskTable({
           )
         },
       }),
+      // Share of the sub-tasks done; the tasks without any come last.
+      helper.accessor(
+        (task) => (task.subtaskCount > 0 ? task.subtaskDone / task.subtaskCount : undefined),
+        {
+          id: 'subtasks',
+          header: 'Sub-tasks',
+          sortUndefined: 'last',
+          cell: (info) => {
+            const task = info.row.original
+            return task.subtaskCount > 0 ? (
+              <SubtaskProgress done={task.subtaskDone} total={task.subtaskCount} />
+            ) : (
+              <None label="No sub-tasks" />
+            )
+          },
+        },
+      ),
       helper.accessor('assigneeId', {
         id: 'assignee',
         header: 'Assignee',
@@ -162,10 +185,7 @@ export function TaskTable({
           return person ? (
             <UserHoverCard name={person.name} email={person.email} />
           ) : (
-            <span className="text-xs text-muted-foreground">
-              <span aria-hidden>—</span>
-              <span className="sr-only">Unassigned</span>
-            </span>
+            <None label="Unassigned" />
           )
         },
       }),
@@ -185,7 +205,10 @@ export function TaskTable({
       helper.accessor('dueDate', {
         header: 'Due',
         sortUndefined: 'last',
-        cell: (info) => <span className="text-xs whitespace-nowrap">{info.getValue() ?? '—'}</span>,
+        cell: (info) => {
+          const due = info.getValue()
+          return due ? <span className="text-xs">{due}</span> : <None label="No due date" />
+        },
       }),
     ])
   }, [lookups, options.statuses, pending, projectKey, projectRef, run, search])
@@ -228,7 +251,8 @@ export function TaskTable({
   return (
     <div className="flex flex-col gap-2">
       <FormError message={error} />
-      <div className="overflow-x-auto rounded-lg border">
+      {/* `relative`: the sr-only texts of the cells (absolute) stay in the scroller instead of widening the page. */}
+      <div className="@container relative overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-muted-foreground">
             {table.getHeaderGroups().map((group) => (
@@ -244,7 +268,10 @@ export function TaskTable({
                       aria-sort={
                         sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'
                       }
-                      className="px-3 py-2 font-medium whitespace-nowrap"
+                      className={cn(
+                        'px-4 py-2.5 font-medium whitespace-nowrap',
+                        columnClasses[header.column.id],
+                      )}
                     >
                       {header.isPlaceholder ? null : (
                         <button
@@ -276,7 +303,7 @@ export function TaskTable({
               <Fragment key={group.key}>
                 {group.label !== null ? (
                   <tr className="border-t bg-sunken">
-                    <th colSpan={columnCount} scope="rowgroup" className="px-3 py-2 text-left">
+                    <th colSpan={columnCount} scope="rowgroup" className="px-4 py-2.5 text-left">
                       <span className="inline-flex items-center gap-2 font-semibold">
                         {group.color ? <ColorDot color={group.color} /> : null}
                         {group.label}
@@ -288,9 +315,17 @@ export function TaskTable({
                   </tr>
                 ) : null}
                 {group.rows.map((row) => (
-                  <tr key={row.id} className="border-t align-top transition-colors hover:bg-sunken">
+                  <tr key={row.id} className="border-t transition-colors hover:bg-sunken">
                     {row.getAllCells().map((cell) => (
-                      <td key={cell.id} className="px-3 py-2">
+                      <td
+                        key={cell.id}
+                        className={cn(
+                          'px-4 py-3',
+                          // The title takes the room left; the other columns fit their content.
+                          cell.column.id === 'title' ? 'w-full' : 'whitespace-nowrap',
+                          columnClasses[cell.column.id],
+                        )}
+                      >
                         <table.FlexRender cell={cell} />
                       </td>
                     ))}
@@ -302,5 +337,15 @@ export function TaskTable({
         </table>
       </div>
     </div>
+  )
+}
+
+// An empty cell: a dash, with its meaning for screen readers.
+function None({ label }: { label: string }) {
+  return (
+    <span className="text-xs text-muted-foreground">
+      <span aria-hidden>—</span>
+      <span className="sr-only">{label}</span>
+    </span>
   )
 }

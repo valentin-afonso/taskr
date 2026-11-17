@@ -72,8 +72,8 @@ export function TasksPage({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <TaskFiltersBar
           options={options}
           filters={filtersOf(search)}
@@ -203,7 +203,7 @@ function TaskListView({
   const filtered = Object.values(filtersOf(search)).some((v) => v !== undefined)
 
   return (
-    <>
+    <div className="flex flex-col gap-3">
       {list.tasks.length > 0 ? (
         <TaskTable
           projectRef={projectRef}
@@ -223,7 +223,7 @@ function TaskListView({
           Showing the {list.tasks.length} newest tasks. Use the filters to find older ones.
         </p>
       ) : null}
-    </>
+    </div>
   )
 }
 

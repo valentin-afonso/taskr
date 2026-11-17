@@ -225,8 +225,10 @@ export function KanbanBoard({
       onDragEnd={onDragEnd}
       onDragCancel={onDragCancel}
     >
-      <div className="-mx-4 overflow-x-auto px-4 pb-4">
-        <div className="flex items-start gap-3">
+      {/* Scrolls under the page gutters (--page-gutter, AppShell). `relative`: the sr-only texts of the cards
+          (absolute) are placed and clipped in it, instead of widening the page. */}
+      <div className="relative -mx-(--page-gutter) overflow-x-auto px-(--page-gutter) pb-4">
+        <div className="flex items-start gap-4">
           {statuses.map((status) => {
             const column = columns.find((c) => c.statusId === status.id)
             const ids = items[status.id] ?? []

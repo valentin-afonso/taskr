@@ -70,7 +70,7 @@ export function TaskCard({
   return (
     <article
       className={cn(
-        'flex flex-col gap-2 rounded-md border bg-card p-3 text-sm text-card-foreground transition-colors hover:border-border-strong',
+        'flex flex-col gap-2.5 rounded-md border bg-card p-3.5 text-sm text-card-foreground transition-colors hover:border-border-strong',
         className,
       )}
     >

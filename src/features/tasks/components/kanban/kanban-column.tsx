@@ -8,7 +8,8 @@ import { Button } from '#/components/ui/button'
 import type { TaskOptions } from '#/features/tasks/task.functions'
 import { cn } from '#/lib/utils'
 
-// A column of the board: a drop zone (also when it is empty) holding the sortable cards, in board order.
+// A column of the board: a drop zone (also when it is empty) holding the sortable cards, in board order. The columns
+// share the width of the page (18rem to 26rem each); beyond that, the board scrolls.
 export function KanbanColumn({
   status,
   taskIds,
@@ -33,9 +34,9 @@ export function KanbanColumn({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex w-72 shrink-0 flex-col rounded-lg bg-sunken"
+      className="flex max-w-104 min-w-72 flex-1 basis-0 flex-col rounded-lg bg-sunken"
     >
-      <header className="flex items-center gap-2 px-3 pt-2 pb-1">
+      <header className="flex items-center gap-2 px-3.5 pt-3 pb-1.5">
         <ColorDot color={status.color} />
         <h2 id={headingId} className="truncate text-sm font-semibold">
           {status.name}
@@ -61,7 +62,7 @@ export function KanbanColumn({
           ref={setNodeRef}
           aria-labelledby={headingId}
           className={cn(
-            'm-1 flex min-h-24 flex-1 flex-col gap-2 rounded-md border border-transparent p-1 transition-colors',
+            'm-1.5 flex min-h-24 flex-1 flex-col gap-2.5 rounded-md border border-transparent p-1 transition-colors',
             isOver && 'border-dashed border-foreground bg-muted',
           )}
         >

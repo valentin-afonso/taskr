@@ -105,7 +105,7 @@ function UnscheduledTasks({
         {unscheduled.tasks.map((t) => {
           const assignee = t.assigneeId ? people.get(t.assigneeId) : undefined
           return (
-            <li key={t.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+            <li key={t.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
               <button
                 type="button"
                 className="flex min-w-0 flex-1 items-center gap-2 text-left hover:underline"

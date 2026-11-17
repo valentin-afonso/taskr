@@ -410,11 +410,17 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
     pour qu'une réponse ancienne n'annule pas un déplacement plus récent.
   - Un filtre de statut n'affiche que sa colonne. Avec d'autres filtres, la carte est placée entre ses voisins
     **visibles**.
+- Pleine largeur depuis le 2026-11-17 (demande du porteur, voir 7.8) : les colonnes se partagent la largeur (18 à
+  26rem chacune) et le board défile sous les marges de la page (`--page-gutter`). La zone de défilement est
+  `relative` : sans cela, les textes `sr-only` (en absolu) des cartes hors champ élargissaient la page.
 
 ### 7.4 Liste (PROPOSED, P-03)
 - TanStack Table : tri, groupement par statut ou version, édition inline du statut. L'assigné est en lecture seule
   depuis le 2026-11-17 (demande du porteur) : avatar à initiales et hover card (nom, email) ; il se change dans le
   détail de la task.
+- Une ligne par task depuis le 2026-11-17 (demande du porteur, voir 7.8) : tags à la suite du titre, colonne du titre
+  qui prend la place restante, autres colonnes à la taille de leur contenu. Colonne « Sub-tasks » (triable) seulement
+  si la table fait au moins 72rem (container query `@6xl`) ; plus étroite, la progression suit les tags.
 
 ### 7.5 Gantt (fait maison, VALIDATED D-60 ; fait en phase 8, D-61)
 - Pourquoi pas une lib : H-22 n'est qu'en partie vraie (frappe-gantt et SVAR React Gantt sont MIT). Le choix tient à
@@ -434,6 +440,10 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
   déplacer, bords = début / échéance. Au toucher, pas de glisser (un balayage fait défiler) : on ouvre la task.
   Clavier : flèches / Maj + flèches, enregistré 800 ms après la dernière touche (ou à la perte du focus), annonce
   `aria-live`, focus rendu à la barre si sa ligne change de place après rechargement.
+- 2026-11-17 (pleine largeur, voir 7.8) : lignes de 40 px, colonne des tasks de 22rem à partir de `xl`. Correctif : la
+  grille est `w-max` ; elle n'avait que la largeur de la zone de défilement, donc la colonne `sticky` (qui reste dans
+  son parent) partait avec la frise au-delà d'environ 1 000 px de défilement, ce qui arrivait à l'ouverture sur
+  aujourd'hui avec un an de données.
 
 ### 7.6 Grid de contribution (P-19 ; fenêtre VALIDATED D-58 ; fait en phase 7)
 - Grille SVG 53 × 7, 5 niveaux d'intensité (quantiles), tooltip, `aria-label` par case, navigable au clavier.
@@ -448,6 +458,9 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
 
 ### 7.8 Divers
 - UI en anglais, textes centralisés (VALIDATED D-26).
+- Largeur des pages (2026-11-17, demande du porteur : tasks en pleine largeur, plus aérées) : 72rem au plus, sauf la
+  page des tasks (liste, board, Gantt), en pleine largeur avec des marges de 16 / 24 / 32 px (`--page-gutter` sur
+  `<main>`, `AppShell`). Valeurs d'espacement (lignes, cartes, colonnes) choisies par Claude.
 - Thème clair / sombre (PROPOSED P-29).
 - Raccourcis : `c` (nouvelle task), `/` (recherche), `g k` / `g l` / `g g` (vues) (PROPOSED P-20). **VALIDATED D-64**,
   avec `?` (aide) ; fait en phase 10 (BR-151).
