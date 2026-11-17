@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
 import { DateTime } from '#/components/date-time'
@@ -8,17 +9,20 @@ import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
+import { Switch } from '#/components/ui/switch'
+import { Tooltip, TooltipContent, TooltipTrigger } from '#/components/ui/tooltip'
 import { can, type ProjectRole } from '#/features/projects/project.rules'
 import type { ProjectRef } from '#/features/projects/project.schemas'
 import { ReleaseDialog } from '#/features/versions/components/release-dialog'
 import { VersionNotesForm } from '#/features/versions/components/version-notes-form'
 import { VersionProgress } from '#/features/versions/components/version-progress'
+import { VersionRenameForm } from '#/features/versions/components/version-rename-form'
+import { VersionSheet } from '#/features/versions/components/version-sheet'
 import { VersionTargetDateForm } from '#/features/versions/components/version-target-date-form'
 import {
   createVersion,
   deleteVersion,
   unreleaseVersion,
-  updateVersion,
   type VersionRow,
 } from '#/features/versions/version.functions'
 import { suggestNextVersion } from '#/features/versions/version.rules'
@@ -26,10 +30,13 @@ import { semverSchema } from '#/features/versions/version.schemas'
 import { formatMediumDay } from '#/lib/days'
 import { useAction } from '#/lib/use-action'
 
-type Mode = { id: string; kind: 'edit' | 'delete' | 'notes' | 'target' | 'unrelease' } | null
+// Confirmation asked below a version before deleting or unreleasing it.
+type Confirm = { id: string; kind: 'delete' | 'unrelease' } | null
+type SheetKind = 'notes' | 'target' | 'rename'
 
 // Versions of the project, highest first (D-14). Admins create, renumber, annotate and delete planned versions
-// (D-44, D-56, BR-051), release them (D-21) and unrelease them (BR-044). A released version is locked.
+// (D-44, D-56, BR-051), release them (D-21) and unrelease them (BR-044) with a switch. A released version is locked.
+// The notes, target date and rename forms open in a Sheet (2026-11-17).
 export function VersionsPage({
   projectRef,
   myRole,
@@ -41,10 +48,25 @@ export function VersionsPage({
 }) {
   const canManage = can(myRole, 'version.manage')
   const { run, pending, error } = useAction()
-  const [mode, setMode] = useState<Mode>(null)
+  const [confirm, setConfirm] = useState<Confirm>(null)
   const [releasing, setReleasing] = useState<VersionRow | null>(null)
-  const isMode = (v: VersionRow, kind: NonNullable<Mode>['kind']) =>
-    mode?.id === v.id && mode.kind === kind
+  // The Sheet keeps its version and form while it slides out; `open` alone closes it.
+  const [sheet, setSheet] = useState<{ version: VersionRow; kind: SheetKind } | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const isConfirm = (v: VersionRow, kind: NonNullable<Confirm>['kind']) =>
+    confirm?.id === v.id && confirm.kind === kind
+  const openSheet = (version: VersionRow, kind: SheetKind) => {
+    setConfirm(null)
+    setSheet({ version, kind })
+    setSheetOpen(true)
+  }
+  const closeSheet = () => setSheetOpen(false)
+
+  async function onConfirm(v: VersionRow) {
+    const data = { ...projectRef, versionId: v.id }
+    await run(() => (isConfirm(v, 'delete') ? deleteVersion({ data }) : unreleaseVersion({ data })))
+    setConfirm(null)
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -68,120 +90,120 @@ export function VersionsPage({
         <CardContent className="flex flex-col gap-4">
           {versions.length > 0 ? (
             <ul className="divide-y">
-              {versions.map((v) => (
-                <li key={v.id} className="py-3">
-                  {isMode(v, 'edit') ? (
-                    <EditVersionForm
-                      projectRef={projectRef}
-                      version={v}
-                      onDone={() => setMode(null)}
-                    />
-                  ) : (
+              {versions.map((v) => {
+                const released = v.status === 'released'
+                const switchId = `released-${v.id}`
+                return (
+                  <li key={v.id} className="py-3">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="font-mono font-medium">{v.name}</span>
                       <StatusBadge version={v} />
                       <VersionProgress done={v.doneCount} total={v.taskCount} />
                       {canManage ? (
-                        <div className="ml-auto flex flex-wrap gap-1">
-                          {isMode(v, 'delete') || isMode(v, 'unrelease') ? (
+                        <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+                          {released ? null : (
                             <>
-                              <Button
-                                variant={isMode(v, 'delete') ? 'destructive' : 'default'}
-                                size="sm"
-                                disabled={pending}
-                                onClick={async () => {
-                                  const data = { ...projectRef, versionId: v.id }
-                                  await run(() =>
-                                    isMode(v, 'delete')
-                                      ? deleteVersion({ data })
-                                      : unreleaseVersion({ data }),
-                                  )
-                                  setMode(null)
-                                }}
-                              >
-                                {isMode(v, 'delete') ? 'Delete' : 'Unrelease'}
-                              </Button>
-                              <Button variant="ghost" size="sm" onClick={() => setMode(null)}>
-                                Cancel
-                              </Button>
-                            </>
-                          ) : v.status === 'planned' ? (
-                            <>
-                              <Button size="sm" onClick={() => setReleasing(v)}>
-                                Release
-                              </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => setMode({ id: v.id, kind: 'notes' })}
+                                onClick={() => openSheet(v, 'notes')}
                               >
                                 Notes
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => setMode({ id: v.id, kind: 'target' })}
+                                onClick={() => openSheet(v, 'target')}
                               >
                                 Target date
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => setMode({ id: v.id, kind: 'edit' })}
+                                onClick={() => openSheet(v, 'rename')}
                               >
                                 Rename
                               </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setMode({ id: v.id, kind: 'delete' })}
-                              >
-                                Delete
-                              </Button>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    aria-label={`Delete ${v.name}`}
+                                    className="text-muted-foreground hover:text-destructive"
+                                    onClick={() => setConfirm({ id: v.id, kind: 'delete' })}
+                                  >
+                                    <Trash2 aria-hidden />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Delete version</TooltipContent>
+                              </Tooltip>
                             </>
-                          ) : (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setMode({ id: v.id, kind: 'unrelease' })}
-                            >
-                              Unrelease
-                            </Button>
                           )}
+                          {/* Switches line up on the right edge, whatever the actions before them. */}
+                          <div className="ml-2 flex h-8 items-center gap-2 border-l pl-3">
+                            <Switch
+                              id={switchId}
+                              // Shows the change asked while it waits for the release window or the confirmation.
+                              checked={
+                                released ? !isConfirm(v, 'unrelease') : releasing?.id === v.id
+                              }
+                              disabled={pending}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setConfirm(null)
+                                  setReleasing(v)
+                                } else {
+                                  setConfirm({ id: v.id, kind: 'unrelease' })
+                                }
+                              }}
+                            />
+                            <Label htmlFor={switchId} className="font-normal">
+                              Released<span className="sr-only"> {v.name}</span>
+                            </Label>
+                          </div>
                         </div>
                       ) : null}
                     </div>
-                  )}
-                  {isMode(v, 'delete') && v.taskCount > 0 ? (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      Its {v.taskCount} task{v.taskCount === 1 ? '' : 's'} will go back to the
-                      backlog.
-                    </p>
-                  ) : null}
-                  {isMode(v, 'unrelease') ? (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      The version becomes planned again: its tasks and notes can change, and it
-                      leaves the public changelog until it is released again.
-                    </p>
-                  ) : null}
-                  {isMode(v, 'target') ? (
-                    <VersionTargetDateForm
-                      projectRef={projectRef}
-                      version={v}
-                      onDone={() => setMode(null)}
-                    />
-                  ) : null}
-                  {isMode(v, 'notes') ? (
-                    <VersionNotesForm
-                      projectRef={projectRef}
-                      version={v}
-                      onDone={() => setMode(null)}
-                    />
-                  ) : v.notes ? (
-                    <Markdown className="mt-2 text-muted-foreground">{v.notes}</Markdown>
-                  ) : null}
-                </li>
-              ))}
+                    {isConfirm(v, 'delete') || isConfirm(v, 'unrelease') ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md border bg-sunken px-3 py-2">
+                        <p className="min-w-0 flex-1 text-sm">
+                          {isConfirm(v, 'delete') ? (
+                            <>
+                              Delete <span className="font-mono">{v.name}</span>?
+                              {v.taskCount > 0
+                                ? ` Its ${v.taskCount} task${v.taskCount === 1 ? '' : 's'} will go back to the backlog.`
+                                : null}
+                            </>
+                          ) : (
+                            <>
+                              Unrelease <span className="font-mono">{v.name}</span>? It becomes
+                              planned again: its tasks and notes can change, and it leaves the
+                              public changelog until it is released again.
+                            </>
+                          )}
+                        </p>
+                        <div className="flex gap-1">
+                          <Button variant="ghost" size="sm" onClick={() => setConfirm(null)}>
+                            Cancel
+                          </Button>
+                          <Button
+                            variant={isConfirm(v, 'delete') ? 'destructive' : 'default'}
+                            size="sm"
+                            disabled={pending}
+                            onClick={() => void onConfirm(v)}
+                          >
+                            {isConfirm(v, 'delete') ? 'Delete' : 'Unrelease'}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
+                    {v.notes ? (
+                      <Markdown className="mt-2 text-muted-foreground">{v.notes}</Markdown>
+                    ) : null}
+                  </li>
+                )
+              })}
             </ul>
           ) : (
             <p className="text-sm text-muted-foreground">No versions yet.</p>
@@ -200,8 +222,54 @@ export function VersionsPage({
           }}
         />
       ) : null}
+      {sheet ? (
+        <VersionSheet
+          open={sheetOpen}
+          onOpenChange={(open) => {
+            if (!open) closeSheet()
+          }}
+          {...sheetText(sheet.version, sheet.kind)}
+        >
+          {sheet.kind === 'notes' ? (
+            <VersionNotesForm projectRef={projectRef} version={sheet.version} onDone={closeSheet} />
+          ) : sheet.kind === 'target' ? (
+            <VersionTargetDateForm
+              projectRef={projectRef}
+              version={sheet.version}
+              onDone={closeSheet}
+            />
+          ) : (
+            <VersionRenameForm
+              projectRef={projectRef}
+              version={sheet.version}
+              onDone={closeSheet}
+            />
+          )}
+        </VersionSheet>
+      ) : null}
     </div>
   )
+}
+
+function sheetText(version: VersionRow, kind: SheetKind) {
+  const name = <span className="font-mono">{version.name}</span>
+  switch (kind) {
+    case 'notes':
+      return {
+        title: <>Release notes of {name}</>,
+        description: 'Shown at the top of this version in the changelog. Markdown is supported.',
+      }
+    case 'target':
+      return {
+        title: <>Target date of {name}</>,
+        description: 'Shown as a milestone in the Gantt view.',
+      }
+    case 'rename':
+      return {
+        title: <>Rename {name}</>,
+        description: 'Semantic versioning: MAJOR.MINOR.PATCH, for example 1.2.0.',
+      }
+  }
 }
 
 function StatusBadge({ version }: { version: VersionRow }) {
@@ -279,56 +347,5 @@ function AddVersionForm({
         </form>
       </CardContent>
     </Card>
-  )
-}
-
-function EditVersionForm({
-  projectRef,
-  version,
-  onDone,
-}: {
-  projectRef: ProjectRef
-  version: VersionRow
-  onDone: () => void
-}) {
-  const { run, pending, error, setError } = useAction()
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const value = String(new FormData(event.currentTarget).get('version') ?? '')
-    const parsed = semverSchema.safeParse(value)
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Use MAJOR.MINOR.PATCH.')
-      return
-    }
-    const result = await run(() =>
-      updateVersion({ data: { ...projectRef, versionId: version.id, version: value } }),
-    )
-    if (result) onDone()
-  }
-
-  return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <Label htmlFor={`version-${version.id}`} className="sr-only">
-          Version
-        </Label>
-        <Input
-          id={`version-${version.id}`}
-          name="version"
-          defaultValue={version.name}
-          maxLength={32}
-          required
-          className="w-40 font-mono"
-        />
-        <Button type="submit" size="sm" disabled={pending}>
-          Save
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onDone}>
-          Cancel
-        </Button>
-      </div>
-      <FormError message={error} />
-    </form>
   )
 }

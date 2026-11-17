@@ -5,10 +5,12 @@ import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import type { ProjectRef } from '#/features/projects/project.schemas'
+import { VersionSheetFooter } from '#/features/versions/components/version-sheet'
 import { updateVersionTargetDate, type VersionRow } from '#/features/versions/version.functions'
 import { useAction } from '#/lib/use-action'
 
-// Target date of a planned version (P-27 → D-60): where its milestone stands in the Gantt.
+// Target date of a planned version (P-27 → D-60): where its milestone stands in the Gantt. In the Sheet of the
+// versions page.
 export function VersionTargetDateForm({
   projectRef,
   version,
@@ -35,39 +37,38 @@ export function VersionTargetDateForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-2">
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={id}>Target date of {version.name}</Label>
-          <Input
-            id={id}
-            type="date"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            className="w-44"
-            autoFocus
-          />
-        </div>
-        <Button type="submit" size="sm" disabled={pending}>
-          {pending ? 'Saving…' : 'Save'}
-        </Button>
+    <form onSubmit={onSubmit} className="flex flex-1 flex-col gap-3 px-4">
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={id}>Target date</Label>
+        <Input
+          id={id}
+          type="date"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="w-44"
+          autoFocus
+        />
+      </div>
+      <FormError message={error} />
+      <VersionSheetFooter>
         {version.targetDate ? (
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            className="mr-auto"
             disabled={pending}
             onClick={() => void save(null)}
           >
-            Remove
+            Remove date
           </Button>
         ) : null}
-        <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+        <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-      </div>
-      <p className="text-xs text-muted-foreground">Shown as a milestone in the Gantt view.</p>
-      <FormError message={error} />
+        <Button type="submit" disabled={pending}>
+          {pending ? 'Saving…' : 'Save date'}
+        </Button>
+      </VersionSheetFooter>
     </form>
   )
 }
