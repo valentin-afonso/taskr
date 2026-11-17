@@ -418,9 +418,18 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
 - TanStack Table : tri, groupement par statut ou version, édition inline du statut. L'assigné est en lecture seule
   depuis le 2026-11-17 (demande du porteur) : avatar à initiales et hover card (nom, email) ; il se change dans le
   détail de la task.
+- Task verrouillée (version released, D-45) depuis le 2026-11-17 (demande du porteur) : cadenas devant la clé, statut
+  en texte (plus de select grisé), version en puce noire avec cadenas (comme le badge « Released » de la page des
+  versions) ; en groupement par version, l'en-tête d'une version released l'indique.
 - Une ligne par task depuis le 2026-11-17 (demande du porteur, voir 7.8) : tags à la suite du titre, colonne du titre
   qui prend la place restante, autres colonnes à la taille de leur contenu. Colonne « Sub-tasks » (triable) seulement
   si la table fait au moins 72rem (container query `@6xl`) ; plus étroite, la progression suit les tags.
+
+### 7.4 bis Page des versions
+- Depuis le 2026-11-17 (demande du porteur) : un switch « Released » par version remplace les boutons « Release » et
+  « Unrelease » (activer ouvre la fenêtre de release, désactiver demande une confirmation sous la ligne) ; les
+  formulaires « Notes », « Target date » et « Rename » s'ouvrent dans un Sheet ; la suppression est une icône
+  (corbeille, tooltip), toujours confirmée sous la ligne.
 
 ### 7.5 Gantt (fait maison, VALIDATED D-60 ; fait en phase 8, D-61)
 - Pourquoi pas une lib : H-22 n'est qu'en partie vraie (frappe-gantt et SVAR React Gantt sont MIT). Le choix tient à
@@ -555,7 +564,8 @@ src/
     tags/                     tags du projet (phase 3) : tag.{schemas,functions}.ts, server/tags.ts, components/tags-card
     versions/                 versions (phase 3 ; release en phase 6) : version.{rules,schemas,functions}.ts,
                               server/versions.ts (+ release.int.test.ts), components/ (versions-page,
-                              release-dialog, version-notes-form, version-progress, version-target-date-form)
+                              release-dialog, version-sheet, version-notes-form, version-rename-form,
+                              version-progress, version-target-date-form)
     changelog/                changelog privé et public (phase 6) : changelog.{rules,schemas,functions}.ts,
                               server/changelog.ts, components/ (changelog-page, changelog-versions,
                               public-changelog-page, public-changelog-card)
