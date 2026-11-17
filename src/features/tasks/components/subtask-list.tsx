@@ -61,12 +61,14 @@ export function SubtaskList({
                 checked={s.done}
                 disabled={disabled || pending}
                 aria-label={`Done: ${s.title}`}
-                onChange={(e) =>
-                  run(
-                    () => updateSubtask(data({ subtaskId: s.id, done: e.target.checked })),
+                onChange={(e) => {
+                  // Read now: the call runs later, once React has put the controlled box back to `s.done`.
+                  const checked = e.target.checked
+                  void run(
+                    () => updateSubtask(data({ subtaskId: s.id, done: checked })),
                     invalidate,
                   )
-                }
+                }}
                 className="size-4 accent-foreground"
               />
               {editing === s.id ? (
