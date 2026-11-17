@@ -1,5 +1,5 @@
 import { ColorDot } from '#/components/color-dot'
-import { NativeSelect } from '#/components/native-select'
+import { SelectField } from '#/components/select-field'
 import { Input } from '#/components/ui/input'
 import type { TaskDetail, TaskOptions } from '#/features/tasks/task.functions'
 import { type TaskChanges, taskTypeLabels, taskTypes } from '#/features/tasks/task.rules'
@@ -49,63 +49,53 @@ export function TaskProperties({
   return (
     <div className="flex flex-col gap-4">
       <Property label="Status" htmlFor={id('status')}>
-        <NativeSelect
+        <SelectField
           id={id('status')}
           value={task.statusId}
           disabled={disabled}
-          onChange={(e) => onChange({ statusId: e.target.value })}
-        >
-          {options.statuses.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </NativeSelect>
+          onValueChange={(value) => onChange({ statusId: value })}
+          className="w-full"
+          options={options.statuses.map((s) => ({ value: s.id, label: s.name }))}
+        />
       </Property>
       <Property label="Type" htmlFor={id('type')}>
-        <NativeSelect
+        <SelectField
           id={id('type')}
           value={task.type}
           disabled={disabled}
-          onChange={(e) => onChange({ type: e.target.value as TaskDetail['type'] })}
-        >
-          {taskTypes.map((t) => (
-            <option key={t} value={t}>
-              {t} · {taskTypeLabels[t]}
-            </option>
-          ))}
-        </NativeSelect>
+          onValueChange={(value) => onChange({ type: value as TaskDetail['type'] })}
+          className="w-full"
+          options={taskTypes.map((t) => ({ value: t, label: `${t} · ${taskTypeLabels[t]}` }))}
+        />
       </Property>
       <Property label="Assignee" htmlFor={id('assignee')}>
-        <NativeSelect
+        <SelectField
           id={id('assignee')}
           value={task.assigneeId ?? ''}
           disabled={disabled}
-          onChange={(e) => onChange({ assigneeId: e.target.value || null })}
-        >
-          <option value="">Unassigned</option>
-          {assignable.map((p) => (
-            <option key={p.userId} value={p.userId}>
-              {p.name}
-            </option>
-          ))}
-        </NativeSelect>
+          onValueChange={(value) => onChange({ assigneeId: value || null })}
+          className="w-full"
+          options={[
+            { value: '', label: 'Unassigned' },
+            ...assignable.map((p) => ({ value: p.userId, label: p.name })),
+          ]}
+        />
       </Property>
       <Property label="Version" htmlFor={id('version')}>
-        <NativeSelect
+        <SelectField
           id={id('version')}
           value={task.versionId ?? ''}
           disabled={disabled}
-          onChange={(e) => onChange({ versionId: e.target.value || null })}
-        >
-          <option value="">Backlog (no version)</option>
-          {versions.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.name}
-              {v.status === 'released' ? ' (released)' : ''}
-            </option>
-          ))}
-        </NativeSelect>
+          onValueChange={(value) => onChange({ versionId: value || null })}
+          className="w-full"
+          options={[
+            { value: '', label: 'Backlog (no version)' },
+            ...versions.map((v) => ({
+              value: v.id,
+              label: `${v.name}${v.status === 'released' ? ' (released)' : ''}`,
+            })),
+          ]}
+        />
       </Property>
       <div className="grid grid-cols-2 gap-2">
         <Property label="Start" htmlFor={id('start')}>

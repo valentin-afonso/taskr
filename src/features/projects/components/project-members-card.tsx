@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react'
 
 import { FormError } from '#/components/form-error'
-import { NativeSelect } from '#/components/native-select'
+import { SelectField } from '#/components/select-field'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 import { Label } from '#/components/ui/label'
@@ -15,6 +15,10 @@ import type { ProjectRef } from '#/features/projects/project.schemas'
 import { useAction } from '#/lib/use-action'
 
 const projectRoles: ProjectRole[] = ['member', 'admin']
+const roleOptions = projectRoles.map((role) => ({
+  value: role,
+  label: role === 'admin' ? 'Admin' : 'Member',
+}))
 
 // D-09, D-41: workspace owners / admins are admins of every project; other workspace members get a project role.
 // Removing someone unassigns their tasks in the project (D-42).
@@ -65,28 +69,23 @@ export function ProjectMembersCard({
                 </span>
               ) : (
                 <div className="flex items-center gap-2">
-                  <NativeSelect
+                  <SelectField
                     aria-label={`Role of ${m.name}`}
                     value={m.role ?? 'member'}
                     disabled={pending}
-                    onChange={(e) =>
+                    onValueChange={(value) =>
                       run(() =>
                         setProjectMember({
                           data: {
                             ...projectRef,
                             memberId: m.memberId,
-                            role: e.target.value === 'admin' ? 'admin' : 'member',
+                            role: value === 'admin' ? 'admin' : 'member',
                           },
                         }),
                       )
                     }
-                  >
-                    {projectRoles.map((role) => (
-                      <option key={role} value={role}>
-                        {role === 'admin' ? 'Admin' : 'Member'}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                    options={roleOptions}
+                  />
                   {confirmRemove === m.memberId ? (
                     <>
                       <Button
@@ -126,26 +125,27 @@ export function ProjectMembersCard({
           <form onSubmit={onAdd} className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="flex flex-1 flex-col gap-2">
               <Label htmlFor="add-member">Add a workspace member</Label>
-              <NativeSelect id="add-member" name="memberId" required defaultValue="">
-                <option value="" disabled>
-                  Choose someone…
-                </option>
-                {candidates.map((m) => (
-                  <option key={m.memberId} value={m.memberId}>
-                    {m.name} ({m.email})
-                  </option>
-                ))}
-              </NativeSelect>
+              <SelectField
+                id="add-member"
+                name="memberId"
+                required
+                defaultValue=""
+                placeholder="Choose someone…"
+                className="w-full"
+                options={candidates.map((m) => ({
+                  value: m.memberId,
+                  label: `${m.name} (${m.email})`,
+                }))}
+              />
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="add-member-role">Role</Label>
-              <NativeSelect id="add-member-role" name="role" defaultValue="member">
-                {projectRoles.map((role) => (
-                  <option key={role} value={role}>
-                    {role === 'admin' ? 'Admin' : 'Member'}
-                  </option>
-                ))}
-              </NativeSelect>
+              <SelectField
+                id="add-member-role"
+                name="role"
+                defaultValue="member"
+                options={roleOptions}
+              />
             </div>
             <Button type="submit" disabled={pending}>
               Add

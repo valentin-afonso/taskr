@@ -1,4 +1,4 @@
-import { NativeSelect } from '#/components/native-select'
+import { SelectField } from '#/components/select-field'
 import { Button } from '#/components/ui/button'
 import type { TaskOptions } from '#/features/tasks/task.functions'
 import { taskTypes } from '#/features/tasks/task.rules'
@@ -21,70 +21,55 @@ export function TaskFiltersBar({
   return (
     <fieldset className="flex flex-wrap items-center gap-2">
       <legend className="sr-only">Filters</legend>
-      <NativeSelect
+      <SelectField
         aria-label="Status"
         value={filters.status ?? ''}
-        onChange={(e) => set('status', e.target.value)}
-      >
-        <option value="">All statuses</option>
-        {options.statuses.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
-        ))}
-      </NativeSelect>
-      <NativeSelect
+        onValueChange={(value) => set('status', value)}
+        options={[
+          { value: '', label: 'All statuses' },
+          ...options.statuses.map((s) => ({ value: s.id, label: s.name })),
+        ]}
+      />
+      <SelectField
         aria-label="Type"
         value={filters.type ?? ''}
-        onChange={(e) => set('type', e.target.value)}
-      >
-        <option value="">All types</option>
-        {taskTypes.map((t) => (
-          <option key={t} value={t}>
-            {t}
-          </option>
-        ))}
-      </NativeSelect>
-      <NativeSelect
+        onValueChange={(value) => set('type', value)}
+        options={[
+          { value: '', label: 'All types' },
+          ...taskTypes.map((t) => ({ value: t, label: t })),
+        ]}
+      />
+      <SelectField
         aria-label="Tag"
         value={filters.tag ?? ''}
-        onChange={(e) => set('tag', e.target.value)}
-      >
-        <option value="">All tags</option>
-        {options.tags.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
-          </option>
-        ))}
-      </NativeSelect>
-      <NativeSelect
+        onValueChange={(value) => set('tag', value)}
+        options={[
+          { value: '', label: 'All tags' },
+          ...options.tags.map((t) => ({ value: t.id, label: t.name })),
+        ]}
+      />
+      <SelectField
         aria-label="Assignee"
         value={filters.assignee ?? ''}
-        onChange={(e) => set('assignee', e.target.value)}
-      >
-        <option value="">Anyone</option>
-        <option value="none">Unassigned</option>
-        {options.people
-          .filter((p) => p.canBeAssigned)
-          .map((p) => (
-            <option key={p.userId} value={p.userId}>
-              {p.name}
-            </option>
-          ))}
-      </NativeSelect>
-      <NativeSelect
+        onValueChange={(value) => set('assignee', value)}
+        options={[
+          { value: '', label: 'Anyone' },
+          { value: 'none', label: 'Unassigned' },
+          ...options.people
+            .filter((p) => p.canBeAssigned)
+            .map((p) => ({ value: p.userId, label: p.name })),
+        ]}
+      />
+      <SelectField
         aria-label="Version"
         value={filters.version ?? ''}
-        onChange={(e) => set('version', e.target.value)}
-      >
-        <option value="">All versions</option>
-        <option value="backlog">Backlog</option>
-        {options.versions.map((v) => (
-          <option key={v.id} value={v.id}>
-            {v.name}
-          </option>
-        ))}
-      </NativeSelect>
+        onValueChange={(value) => set('version', value)}
+        options={[
+          { value: '', label: 'All versions' },
+          { value: 'backlog', label: 'Backlog' },
+          ...options.versions.map((v) => ({ value: v.id, label: v.name })),
+        ]}
+      />
       {active ? (
         <Button variant="ghost" size="sm" onClick={() => onChange({})}>
           Clear filters

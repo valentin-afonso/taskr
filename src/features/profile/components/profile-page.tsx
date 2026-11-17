@@ -1,4 +1,4 @@
-import { NativeSelect } from '#/components/native-select'
+import { SelectField } from '#/components/select-field'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 import { Label } from '#/components/ui/label'
 import { UserAvatar } from '#/components/user-avatar'
@@ -41,23 +41,21 @@ export function ProfilePage({
             <Label htmlFor="profile-scope" className="text-sm text-muted-foreground">
               Show
             </Label>
-            <NativeSelect
+            <SelectField
               id="profile-scope"
               value={knownFilter ? filterValue(filter) : ''}
-              onChange={(event) => onFilterChange(filterFromValue(event.target.value))}
-            >
-              <option value="">All projects</option>
-              {workspaces.map((w) => (
-                <optgroup key={w.slug} label={w.name}>
-                  <option value={w.slug}>All of {w.name}</option>
-                  {w.projects.map((p) => (
-                    <option key={p.key} value={`${w.slug}/${p.key}`}>
-                      {p.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </NativeSelect>
+              onValueChange={(value) => onFilterChange(filterFromValue(value))}
+              options={[
+                { value: '', label: 'All projects' },
+                ...workspaces.map((w) => ({
+                  label: w.name,
+                  options: [
+                    { value: w.slug, label: `All of ${w.name}` },
+                    ...w.projects.map((p) => ({ value: `${w.slug}/${p.key}`, label: p.name })),
+                  ],
+                })),
+              ]}
+            />
           </div>
         </CardHeader>
         <CardContent>

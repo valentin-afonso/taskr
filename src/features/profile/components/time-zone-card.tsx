@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react'
 
 import { FormError } from '#/components/form-error'
-import { NativeSelect } from '#/components/native-select'
+import { SelectField } from '#/components/select-field'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 import { Label } from '#/components/ui/label'
@@ -54,20 +54,15 @@ export function TimeZoneCard({ timeZone }: { timeZone: string | null }) {
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="time-zone">Time zone</Label>
-              <NativeSelect
+              <SelectField
                 id="time-zone"
                 value={value}
-                onChange={(event) => {
-                  setValue(event.target.value)
+                onValueChange={(zone) => {
+                  setValue(zone)
                   setSaved(false)
                 }}
-              >
-                {zones.map((zone) => (
-                  <option key={zone} value={zone}>
-                    {zone.replaceAll('_', ' ')}
-                  </option>
-                ))}
-              </NativeSelect>
+                options={zones.map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') }))}
+              />
             </div>
             <Button type="submit" disabled={pending || value === current}>
               Save

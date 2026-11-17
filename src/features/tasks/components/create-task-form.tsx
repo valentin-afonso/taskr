@@ -2,7 +2,7 @@ import { type FormEvent, useState } from 'react'
 
 import { FormError } from '#/components/form-error'
 import { MarkdownEditor } from '#/components/markdown-editor'
-import { NativeSelect } from '#/components/native-select'
+import { SelectField } from '#/components/select-field'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
@@ -66,49 +66,49 @@ export function CreateTaskForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="new-task-type">Type</Label>
-          <NativeSelect id="new-task-type" name="type" defaultValue="feat">
-            {taskTypes.map((t) => (
-              <option key={t} value={t}>
-                {t} · {taskTypeLabels[t]}
-              </option>
-            ))}
-          </NativeSelect>
+          <SelectField
+            id="new-task-type"
+            name="type"
+            defaultValue="feat"
+            className="w-full"
+            options={taskTypes.map((t) => ({ value: t, label: `${t} · ${taskTypeLabels[t]}` }))}
+          />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="new-task-status">Status</Label>
-          <NativeSelect
+          <SelectField
             id="new-task-status"
             name="statusId"
             defaultValue={defaultStatusId ?? options.statuses[0]?.id}
-          >
-            {options.statuses.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </NativeSelect>
+            className="w-full"
+            options={options.statuses.map((s) => ({ value: s.id, label: s.name }))}
+          />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="new-task-version">Version</Label>
-          <NativeSelect id="new-task-version" name="versionId" defaultValue="">
-            <option value="">Backlog (no version)</option>
-            {plannedVersions.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </NativeSelect>
+          <SelectField
+            id="new-task-version"
+            name="versionId"
+            defaultValue=""
+            className="w-full"
+            options={[
+              { value: '', label: 'Backlog (no version)' },
+              ...plannedVersions.map((v) => ({ value: v.id, label: v.name })),
+            ]}
+          />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="new-task-assignee">Assignee</Label>
-          <NativeSelect id="new-task-assignee" name="assigneeId" defaultValue="">
-            <option value="">Unassigned</option>
-            {assignable.map((p) => (
-              <option key={p.userId} value={p.userId}>
-                {p.name}
-              </option>
-            ))}
-          </NativeSelect>
+          <SelectField
+            id="new-task-assignee"
+            name="assigneeId"
+            defaultValue=""
+            className="w-full"
+            options={[
+              { value: '', label: 'Unassigned' },
+              ...assignable.map((p) => ({ value: p.userId, label: p.name })),
+            ]}
+          />
         </div>
       </div>
       <MarkdownEditor

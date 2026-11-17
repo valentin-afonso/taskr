@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 
-import { NativeSelect } from '#/components/native-select'
+import { SelectField } from '#/components/select-field'
 import { Button } from '#/components/ui/button'
 import {
   Sheet,
@@ -84,15 +84,16 @@ export function TasksPage({
         {/* The view switch is in the page header (TaskViewSwitch, 2026-11-17). */}
         <div className="flex flex-wrap items-center gap-2">
           {view === 'list' ? (
-            <NativeSelect
+            <SelectField
               aria-label="Group by"
               value={grouping}
-              onChange={(e) => setGrouping(e.target.value as TaskGrouping)}
-            >
-              <option value="none">No grouping</option>
-              <option value="status">Group by status</option>
-              <option value="version">Group by version</option>
-            </NativeSelect>
+              onValueChange={(value) => setGrouping(value as TaskGrouping)}
+              options={[
+                { value: 'none', label: 'No grouping' },
+                { value: 'status', label: 'Group by status' },
+                { value: 'version', label: 'Group by version' },
+              ]}
+            />
           ) : null}
           {canCreate ? (
             <Button onClick={() => setCreating({})}>

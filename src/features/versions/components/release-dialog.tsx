@@ -4,7 +4,7 @@ import { type FormEvent, useId, useState } from 'react'
 import { ColorDot } from '#/components/color-dot'
 import { FormError } from '#/components/form-error'
 import { MarkdownEditor } from '#/components/markdown-editor'
-import { NativeSelect } from '#/components/native-select'
+import { SelectField } from '#/components/select-field'
 import { toast } from '#/components/toast'
 import { Button } from '#/components/ui/button'
 import {
@@ -163,18 +163,15 @@ function ReleaseForm({
               <Label htmlFor={selectId}>
                 Move these {loaded.total} task{loaded.total === 1 ? '' : 's'} to
               </Label>
-              <NativeSelect
+              <SelectField
                 id={selectId}
                 value={moveTo}
-                onChange={(e) => setMoveTo(e.target.value)}
-              >
-                {targets.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-                <option value={backlog}>Backlog (no version)</option>
-              </NativeSelect>
+                onValueChange={setMoveTo}
+                options={[
+                  ...targets.map((t) => ({ value: t.id, label: t.name })),
+                  { value: backlog, label: 'Backlog (no version)' },
+                ]}
+              />
             </div>
           </>
         )}

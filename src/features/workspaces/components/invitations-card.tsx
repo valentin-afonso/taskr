@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { z } from 'zod'
 
 import { FormError } from '#/components/form-error'
+import { SelectField } from '#/components/select-field'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
@@ -89,18 +90,15 @@ export function InvitationsCard({
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="invite-role">Role</Label>
-            <select
+            <SelectField
               id="invite-role"
               name="role"
               defaultValue="member"
-              className="h-9 rounded-md border bg-background px-2 text-sm"
-            >
-              {invitableRoles.map((role) => (
-                <option key={role} value={role} className="capitalize">
-                  {role}
-                </option>
-              ))}
-            </select>
+              options={invitableRoles.map((role) => ({
+                value: role,
+                label: <span className="capitalize">{role}</span>,
+              }))}
+            />
           </div>
           <Button type="submit" disabled={pending}>
             {pending ? 'Creating…' : 'Create link'}

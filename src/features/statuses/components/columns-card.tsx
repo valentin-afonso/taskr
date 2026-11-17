@@ -4,7 +4,7 @@ import { type FormEvent, useState } from 'react'
 import { ColorDot } from '#/components/color-dot'
 import { ColorPicker } from '#/components/color-picker'
 import { FormError } from '#/components/form-error'
-import { NativeSelect } from '#/components/native-select'
+import { SelectField } from '#/components/select-field'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
@@ -128,13 +128,12 @@ export function ColumnsCard({
 
 function CategorySelect({ id, defaultValue }: { id: string; defaultValue: StatusCategory }) {
   return (
-    <NativeSelect id={id} name="category" defaultValue={defaultValue}>
-      {statusCategories.map((c) => (
-        <option key={c} value={c}>
-          {categoryLabels[c]}
-        </option>
-      ))}
-    </NativeSelect>
+    <SelectField
+      id={id}
+      name="category"
+      defaultValue={defaultValue}
+      options={statusCategories.map((c) => ({ value: c, label: categoryLabels[c] }))}
+    />
   )
 }
 
@@ -282,18 +281,13 @@ function DeleteColumn({
           <Label htmlFor={`column-target-${status.id}`}>
             {hasTasks ? 'Move its tasks to' : 'Move its tasks (if any) to'}
           </Label>
-          <NativeSelect
+          <SelectField
             id={`column-target-${status.id}`}
             value={targetId}
-            onChange={(e) => setTargetId(e.target.value)}
+            onValueChange={setTargetId}
             className="max-w-64"
-          >
-            {targets.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </NativeSelect>
+            options={targets.map((t) => ({ value: t.id, label: t.name }))}
+          />
         </div>
       ) : (
         <p className="text-sm">Delete the column “{status.name}”?</p>
