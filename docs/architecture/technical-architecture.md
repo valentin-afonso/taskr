@@ -412,7 +412,9 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
     **visibles**.
 
 ### 7.4 Liste (PROPOSED, P-03)
-- TanStack Table : tri, groupement par statut ou version, édition inline du statut et de l'assigné.
+- TanStack Table : tri, groupement par statut ou version, édition inline du statut. L'assigné est en lecture seule
+  depuis le 2026-11-17 (demande du porteur) : avatar à initiales et hover card (nom, email) ; il se change dans le
+  détail de la task.
 
 ### 7.5 Gantt (fait maison, VALIDATED D-60 ; fait en phase 8, D-61)
 - Pourquoi pas une lib : H-22 n'est qu'en partie vraie (frappe-gantt et SVAR React Gantt sont MIT). Le choix tient à
@@ -577,8 +579,9 @@ src/
   components/
     ui/                       shadcn (généré : `pnpm dlx shadcn@latest add <comp>` ; vérifier l'import de `cn`, la CLI
                               le résout en paquet npm `cn`)
-    form-error.tsx, color-dot.tsx, color-picker.tsx, native-select.tsx, markdown.tsx, markdown-editor.tsx,
-    toast.tsx, date-time.tsx, user-avatar.tsx, kbd.tsx,
+    form-error.tsx, color-dot.tsx, color-picker.tsx, select-field.tsx (select Radix stylé, remplace
+    native-select.tsx le 2026-11-17), markdown.tsx, markdown-editor.tsx,
+    toast.tsx, date-time.tsx, user-avatar.tsx, user-hover-card.tsx, kbd.tsx,
     route-announcer.tsx (+ lien d'évitement)    composants génériques, sans métier
   lib/                        utilitaires isomorphes sans métier : cn, colors, action-result, use-action,
                               use-query-action, use-debounced-value, days (jours YYYY-MM-DD, fuseaux),
