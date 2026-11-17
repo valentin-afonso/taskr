@@ -1,5 +1,6 @@
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { type FocusEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '#/components/ui/hover-card'
 import {
   type Activity,
   type ActivityLevel,
@@ -49,7 +50,8 @@ export function ContributionGrid({
   const grid = useMemo(() => buildActivityGrid(activity), [activity])
   const last = useMemo(() => lastPosition(grid.weeks), [grid])
   const [focus, setFocus] = useState<Position>(last)
-  const [shown, setShown] = useState<GridCell | null>(null)
+  // The hovered or focused day, shown in the hover card.
+  const [shown, setShown] = useState<{ cell: GridCell; at: Position } | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const svg = useRef<SVGSVGElement>(null)
 
@@ -62,14 +64,15 @@ export function ContributionGrid({
     if (el) el.scrollLeft = el.scrollWidth
   }, [])
 
-  const describe = (c: GridCell) =>
-    `${c.count === 0 ? 'No' : c.count} ${c.count === 1 ? unit[0] : unit[1]} on ${formatDay(c.day)}`
+  const amount = (c: GridCell) =>
+    `${c.count === 0 ? 'No' : c.count} ${c.count === 1 ? unit[0] : unit[1]}`
+  const describe = (c: GridCell) => `${amount(c)} on ${formatDay(c.day)}`
 
   function move(to: Position) {
     const target = grid.weeks[to.week]?.[to.day]
     if (!target) return
     setFocus(to)
-    setShown(target)
+    setShown({ cell: target, at: to })
     svg.current
       ?.querySelector<SVGRectElement>(`[data-week="${to.week}"][data-day="${to.day}"]`)
       ?.focus()
@@ -90,81 +93,119 @@ export function ContributionGrid({
     move(to)
   }
 
+  // Focus left the grid: hide the card (moving from cell to cell keeps it).
+  function onBlur(event: FocusEvent<SVGSVGElement>) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setShown(null)
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <div ref={scroller} className="overflow-x-auto">
-        {/* biome-ignore lint/a11y/useSemanticElements: an SVG grid has no table elements to use instead. */}
-        <svg
-          ref={svg}
-          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ARIA grid pattern, its cells are focusable and navigable with the arrow keys.
-          role="grid"
-          aria-label={label}
-          width={width}
-          height={height}
-          viewBox={`0 0 ${width} ${height}`}
-          className="block"
-          onKeyDown={onKeyDown}
-          onMouseLeave={() => setShown(null)}
-        >
-          <g aria-hidden className="fill-muted-foreground text-2xs">
-            {grid.months.map((m) => (
-              <text key={m.week} x={left + m.week * step} y={10}>
-                {m.label}
-              </text>
-            ))}
-            {weekdayLabels.map((name, d) =>
-              name ? (
-                <text key={name} x={0} y={top + d * step + cell - 2}>
-                  {name}
+        <div className="relative w-fit">
+          {/* One hover card for the whole grid (2026-11-17), anchored on an invisible box moved over the hovered or
+              focused day. It repeats the day for sighted users; screen readers read the label of the cell. */}
+          <HoverCard
+            open={shown !== null}
+            onOpenChange={(open) => {
+              if (!open) setShown(null)
+            }}
+          >
+            <HoverCardTrigger asChild>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute"
+                style={{
+                  left: left + (shown?.at.week ?? 0) * step,
+                  top: top + (shown?.at.day ?? 0) * step,
+                  width: cell,
+                  height: cell,
+                }}
+              />
+            </HoverCardTrigger>
+            <HoverCardContent
+              side="top"
+              sideOffset={6}
+              // The anchor moves from day to day: follow it on every frame while the card is open.
+              updatePositionStrategy="always"
+              aria-hidden
+              className="pointer-events-none flex w-auto flex-col px-2.5 py-1.5 text-xs"
+            >
+              {shown ? (
+                <>
+                  <span className="font-medium">{amount(shown.cell)}</span>
+                  <span className="text-muted-foreground">{formatDay(shown.cell.day)}</span>
+                </>
+              ) : null}
+            </HoverCardContent>
+          </HoverCard>
+          {/* biome-ignore lint/a11y/useSemanticElements: an SVG grid has no table elements to use instead. */}
+          <svg
+            ref={svg}
+            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ARIA grid pattern, its cells are focusable and navigable with the arrow keys.
+            role="grid"
+            aria-label={label}
+            width={width}
+            height={height}
+            viewBox={`0 0 ${width} ${height}`}
+            className="block"
+            onKeyDown={onKeyDown}
+            onBlur={onBlur}
+            onMouseLeave={() => setShown(null)}
+          >
+            <g aria-hidden className="fill-muted-foreground text-2xs">
+              {grid.months.map((m) => (
+                <text key={m.week} x={left + m.week * step} y={10}>
+                  {m.label}
                 </text>
-              ) : null,
-            )}
-          </g>
-          {weekdays.map((weekday, d) => (
-            // One ARIA row per weekday, one cell per week.
-            // biome-ignore lint/a11y/useSemanticElements: an SVG grid has no table elements to use instead.
-            <g key={weekday} role="row">
-              {grid.weeks.map((week, w) => {
-                const c = week[d]
-                if (!c) return null
-                const focused = focus.week === w && focus.day === d
-                return (
-                  // biome-ignore lint/a11y/useSemanticElements: see the row above.
-                  <rect
-                    key={c.day}
-                    role="gridcell"
-                    tabIndex={focused ? 0 : -1}
-                    aria-label={describe(c)}
-                    data-week={w}
-                    data-day={d}
-                    x={left + w * step}
-                    y={top + d * step}
-                    width={cell}
-                    height={cell}
-                    rx={1}
-                    className={cn(
-                      levelClasses[c.level],
-                      'outline-none focus-visible:stroke-background focus-visible:stroke-2 focus-visible:outline-2 focus-visible:outline-foreground',
-                    )}
-                    onMouseEnter={() => setShown(c)}
-                    onFocus={() => {
-                      setFocus({ week: w, day: d })
-                      setShown(c)
-                    }}
-                  >
-                    <title>{describe(c)}</title>
-                  </rect>
-                )
-              })}
+              ))}
+              {weekdayLabels.map((name, d) =>
+                name ? (
+                  <text key={name} x={0} y={top + d * step + cell - 2}>
+                    {name}
+                  </text>
+                ) : null,
+              )}
             </g>
-          ))}
-        </svg>
+            {weekdays.map((weekday, d) => (
+              // One ARIA row per weekday, one cell per week.
+              // biome-ignore lint/a11y/useSemanticElements: an SVG grid has no table elements to use instead.
+              <g key={weekday} role="row">
+                {grid.weeks.map((week, w) => {
+                  const c = week[d]
+                  if (!c) return null
+                  const focused = focus.week === w && focus.day === d
+                  return (
+                    // biome-ignore lint/a11y/useSemanticElements: see the row above.
+                    <rect
+                      key={c.day}
+                      role="gridcell"
+                      tabIndex={focused ? 0 : -1}
+                      aria-label={describe(c)}
+                      data-week={w}
+                      data-day={d}
+                      x={left + w * step}
+                      y={top + d * step}
+                      width={cell}
+                      height={cell}
+                      rx={1}
+                      className={cn(
+                        levelClasses[c.level],
+                        'outline-none focus-visible:stroke-background focus-visible:stroke-2 focus-visible:outline-2 focus-visible:outline-foreground',
+                      )}
+                      onMouseEnter={() => setShown({ cell: c, at: { week: w, day: d } })}
+                      onFocus={() => {
+                        setFocus({ week: w, day: d })
+                        setShown({ cell: c, at: { week: w, day: d } })
+                      }}
+                    />
+                  )
+                })}
+              </g>
+            ))}
+          </svg>
+        </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        {/* Repeats the hovered or focused day for sighted users; screen readers read the cell's own label. */}
-        <span aria-hidden className="min-h-4">
-          {shown ? describe(shown) : ''}
-        </span>
+      <div className="flex items-center justify-end text-xs text-muted-foreground">
         <span aria-hidden className="flex items-center gap-1">
           Less
           {([0, 1, 2, 3, 4] as const).map((level) => (
