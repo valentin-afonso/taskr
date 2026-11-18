@@ -613,6 +613,13 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
   carte sans sélection ni menu contextuel au toucher ; onglets du projet en bande défilante (`data-slot=tab-strip`,
   ligne en ombre interne), l'onglet actif centré.
 - **Vérification** (2026-11-18) : voir la [session](../history/2026-11-18-mobile.md).
+- **Landing sur téléphone** (VALIDATED D-74 ; moyens PROPOSED P-41 ; fait le 2026-11-18) : seulement `max-sm:`,
+  `pointer-coarse:` ou la branche portrait de `hero-grid.tsx`, pour ne rien changer au bureau. Titre fluide
+  (`12.5vw`), actions du hero à parts égales en 44 px (`actionClassName` de `TryDemo`), zones de tap élargies par
+  `::after` au toucher, footer sur une ligne, visuels des features sans case fixe. Shader : uniform `u_header`
+  (pas d'activité derrière l'en-tête en portrait, neutre sur écran large), foyer mesuré entre l'en-tête et le texte,
+  « écran large » sur la largeur de `<main>` (zones sûres comprises). Liens en bouton sans sélection ni aperçu au
+  toucher (`styles.css`). Vérification : voir la [session](../history/2026-11-18-landing-mobile.md).
 
 ## 8. Organisation du code (D-40)
 
