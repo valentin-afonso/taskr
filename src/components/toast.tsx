@@ -82,7 +82,8 @@ export function Toaster() {
       onPointerLeave={resumeToasts}
       onFocus={pauseToasts}
       onBlur={resumeToasts}
-      className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4"
+      // Above the tab bar of the app shell and the home indicator (2026-11-18); both are 0 on a desktop.
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(--spacing(4)_+_var(--tab-bar-height)_+_var(--safe-bottom))] z-[60] flex flex-col items-center gap-2 px-4"
     >
       {items.map((t) => (
         <div

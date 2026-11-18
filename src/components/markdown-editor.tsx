@@ -61,7 +61,8 @@ export function MarkdownEditor({
           placeholder={placeholder}
           rows={rows}
           autoFocus={autoFocus}
-          className="font-mono text-sm"
+          // 16 px on phones: iOS zooms into a smaller field when it gets the focus (2026-11-18).
+          className="font-mono text-base md:text-sm"
         />
       ) : (
         <div className="min-h-24 rounded-md border px-3 py-2">

@@ -20,7 +20,9 @@ export function AuthShell({
     <main
       id="main"
       tabIndex={-1}
-      className="flex min-h-screen flex-col items-center justify-center gap-8 bg-sunken px-4 py-12"
+      // svh: the smallest viewport of a phone (browser bar shown), so that nothing is cut; the padding covers the safe
+      // areas of an installed app (2026-11-18).
+      className="flex min-h-svh flex-col items-center justify-center gap-8 bg-sunken px-[max(--spacing(4),var(--safe-left),var(--safe-right))] pt-[calc(--spacing(12)_+_var(--safe-top))] pb-[calc(--spacing(12)_+_var(--safe-bottom))]"
     >
       <Link
         to="/"

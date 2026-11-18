@@ -16,7 +16,12 @@ export function LandingPage({
 }) {
   const openLabel = inDemo ? 'Back to the demo' : 'Open Taskr'
   return (
-    <main id="main" tabIndex={-1} className="flex min-h-screen flex-col">
+    // svh: the first screen fits with the browser bar shown; the content stays clear of the notch (2026-11-18).
+    <main
+      id="main"
+      tabIndex={-1}
+      className="flex min-h-svh flex-col pt-(--safe-top) pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left)"
+    >
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4">
         <span className="flex items-center gap-2 text-base font-extrabold tracking-tight">
           <Logo className="size-6" />

@@ -12,7 +12,8 @@ export function PublicChangelogPage({ changelog }: { changelog: PublicChangelog 
   const latest = released[0]?.version.name
 
   return (
-    <div className="min-h-screen bg-background">
+    // Safe areas of a phone (2026-11-18): the page goes edge to edge, its content stays clear of the notch.
+    <div className="min-h-svh bg-background pt-(--safe-top) pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left)">
       <main
         id="main"
         tabIndex={-1}

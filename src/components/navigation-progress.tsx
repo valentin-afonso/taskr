@@ -14,7 +14,8 @@ export function NavigationProgress() {
       data-slot="navigation-progress"
       role="progressbar"
       aria-label="Loading the page"
-      className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden bg-muted"
+      // Below the status bar of an installed app (top safe area, 0 in a browser tab).
+      className="pointer-events-none fixed inset-x-0 top-(--safe-top) z-[60] h-0.5 overflow-hidden bg-muted"
     >
       {/* Reduced motion: no sliding, a still bar across the window. */}
       <div className="h-full w-2/5 animate-navigation-progress bg-foreground motion-reduce:w-full motion-reduce:animate-none" />
