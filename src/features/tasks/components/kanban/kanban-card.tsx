@@ -156,7 +156,13 @@ export function SortableTaskCard({
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...(movable ? pointerListeners : {})}
-      className={cn('list-none', movable && 'cursor-grab touch-manipulation')}
+      // On a touch screen a card moves after a short press (TouchSensor): that press must not select its text or open
+      // the callout of its link (2026-11-18).
+      className={cn(
+        'list-none',
+        movable &&
+          'cursor-grab touch-manipulation pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]',
+      )}
     >
       <TaskCard
         task={task}

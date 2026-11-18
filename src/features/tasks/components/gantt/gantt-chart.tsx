@@ -143,7 +143,7 @@ export function GanttChart({
 
       <div
         ref={scrollerRef}
-        className="max-h-[70vh] overflow-auto rounded-lg border bg-card [--gantt-label:9rem] sm:[--gantt-label:16rem] xl:[--gantt-label:22rem]"
+        className="max-h-[70svh] overflow-auto rounded-lg border bg-card [--gantt-label:9rem] sm:[--gantt-label:16rem] xl:[--gantt-label:22rem]"
       >
         {/* `w-max`: the grid is as wide as its columns, so that the sticky task column can follow the whole scroll
             (a sticky element stays inside its parent). */}

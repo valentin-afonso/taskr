@@ -46,6 +46,7 @@ import type { TaskOptions, TaskRow } from '#/features/tasks/task.functions'
 import { boardQuery } from '#/features/tasks/task.queries'
 import { formatTaskKey, isTaskLocked } from '#/features/tasks/task.rules'
 import { filtersOf, type TaskSearch } from '#/features/tasks/task.schemas'
+import { cn } from '#/lib/utils'
 
 const screenReaderInstructions = {
   draggable:
@@ -233,8 +234,15 @@ export function KanbanBoard({
       onDragCancel={onDragCancel}
     >
       {/* Scrolls under the page gutters (--page-gutter, AppShell). `relative`: the sr-only texts of the cards
-          (absolute) are placed and clipped in it, instead of widening the page. */}
-      <div className="relative -mx-(--page-gutter) overflow-x-auto px-(--page-gutter) pb-4">
+          (absolute) are placed and clipped in it, instead of widening the page. On phones a swipe stops on a column
+          (snap, 2026-11-18), except during a drag, where the auto-scroll of dnd-kit must move freely. */}
+      <div
+        className={cn(
+          'relative -mx-(--page-gutter) overflow-x-auto px-(--page-gutter) pb-4',
+          activeId === null &&
+            'max-md:snap-x max-md:snap-mandatory max-md:scroll-px-(--page-gutter)',
+        )}
+      >
         <div className="flex items-start gap-4">
           {statuses.map((status) => {
             const column = columns.find((c) => c.statusId === status.id)

@@ -34,7 +34,8 @@ export function KanbanColumn({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex max-w-104 min-w-72 flex-1 basis-0 flex-col rounded-lg bg-sunken"
+      // Phones (2026-11-18): the board swipes column by column (snap, KanbanBoard), the next one peeking at the edge.
+      className="flex max-w-104 min-w-72 flex-1 basis-0 flex-col rounded-lg bg-sunken max-md:min-w-[min(18rem,100vw_-_4rem)] max-md:snap-start"
     >
       <header className="flex items-center gap-2 px-3.5 pt-3 pb-1.5">
         <ColorDot color={status.color} />
