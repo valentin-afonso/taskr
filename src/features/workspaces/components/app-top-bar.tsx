@@ -63,7 +63,7 @@ function AppBreadcrumb({
   projects: ProjectNavItem[]
   here: ShellLocation
 }) {
-  if (!workspace) {
+  if (!workspace || here.onProfile) {
     return (
       <Breadcrumb className="min-w-0">
         <BreadcrumbList>

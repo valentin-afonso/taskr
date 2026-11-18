@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound, Outlet } from '@tanstack/react-router'
+import { useEffect } from 'react'
 
 import { listProjectNav } from '#/features/projects/project.functions'
 import { myDueCountQuery } from '#/features/tasks/task.queries'
@@ -6,6 +7,7 @@ import { AppShell } from '#/features/workspaces/components/app-shell'
 import { AppShellSkeleton } from '#/features/workspaces/components/app-shell-skeleton'
 import { getWorkspace, listMyWorkspaces } from '#/features/workspaces/workspace.functions'
 import { workspaceSlugSchema } from '#/features/workspaces/workspace.schemas'
+import { writeLastWorkspace } from '#/lib/last-workspace-cookie'
 
 // `projects`: the sidebar navigation (2026-11-17). In this loader, the router.invalidate() of every action refreshes it.
 // The badge of "My tasks" (D-68) is a query: loaded here for the first render, refetched after every mutation.
@@ -32,6 +34,9 @@ export const Route = createFileRoute('/_authed/w/$workspace')({
 function WorkspaceLayout() {
   const { workspace, workspaces, projects } = Route.useLoaderData()
   const { user, sidebarOpen } = Route.useRouteContext()
+
+  // Remembered for the pages outside a workspace (profile), which keep its sidebar.
+  useEffect(() => writeLastWorkspace(workspace.slug), [workspace.slug])
 
   return (
     <AppShell

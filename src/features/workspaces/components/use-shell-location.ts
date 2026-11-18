@@ -9,7 +9,10 @@ export function useShellLocation() {
   const project = useMatch({ from: '/_authed/w/$workspace/p/$project', shouldThrow: false })
   const overview = useMatch({ from: '/_authed/w/$workspace/p/$project/', shouldThrow: false })
   const tasks = useMatch({ from: '/_authed/w/$workspace/p/$project/tasks/', shouldThrow: false })
+  const profile = useMatch({ from: '/_authed/u/$userId', shouldThrow: false })
   return {
+    // Outside the workspace, though its sidebar is shown (2026-11-18).
+    onProfile: profile !== undefined,
     onWorkspaceHome: home !== undefined,
     onWorkspaceSettings: settings !== undefined,
     onMyTasks: myTasks !== undefined,
