@@ -18,7 +18,7 @@
 
 ---
 
-## Partie A — Décisions validées (D-01 à D-69)
+## Partie A — Décisions validées (D-01 à D-71)
 
 ### D-01 — Tasks et issues : une seule entité, version optionnelle
 - **Statut** : VALIDATED (Q1, option recommandée choisie)
@@ -923,9 +923,42 @@
     retenus.
 - **Choix de détail** (PROPOSED) : P-36.
 
+### D-70 — Profil : sidebar complète, avatar et nom centrés, grid sans carte
+- **Statut** : VALIDATED (2026-11-18, session [profil](../history/2026-11-18-profile-layout.md))
+- **Source** : demande du porteur (« lorsque l'on va sur la page profile, les liens de la sidebar disparaissent […]
+  Il faut que tous les liens restent affichés », puis la mise en page du profil).
+- **Contenu** :
+  - Sur le profil (`/u/$userId`, hors layout du workspace), la sidebar garde **tous ses liens** : Projects, My tasks,
+    Settings du workspace et les projets avec leurs versions, comme dans un workspace.
+  - **Avatar plus grand et nom en dessous, centrés** sur la page.
+  - **Grid centrée, sans bordure de conteneur** (plus de carte autour) ; **sélecteur de projets plus petit et discret**.
+- **Choix de détail** (PROPOSED) : P-37.
+
+### D-71 — Profil : filtre sous la grid, cards « Tasks completed » et « Current streak », radar des types
+- **Statut** : VALIDATED (2026-11-18, session [profil](../history/2026-11-18-profile-layout.md), second tour)
+- **Source** : demande du porteur (select sous la grid à l'opposé de la légende, texte au-dessus retiré, deux cards,
+  chart des types « radial ou radar, à voir »), puis grilling Q1 à Q11 : « oui à tout », « ok implémente tout ».
+- **Contenu** :
+  - Plus de texte au-dessus de la grid (titre « Completed tasks » pour les lecteurs d'écran seulement) ; le **select
+    des projets sous la grid, à gauche**, la légende à droite. Le select filtre la grid, les cards et le chart.
+  - **Card « Tasks completed »** : le total de la grid en grand, « completed in the last year. Credited to the
+    assignee. », et « Only projects you can see are counted. » sur le profil des autres.
+  - **Card « Current streak »** : série en cours en jours, « Longest: N days » en secondaire (BR-170 : aujourd'hui ne
+    casse pas la série tant qu'il n'est pas fini ; fuseau du viewer). Série en cours seule ou record seul : non retenus.
+  - **Card « Completed by type »** : **radar** monochrome (D-66) à 6 axes, glyphe, type et nombre au bout de chaque
+    axe ; à côté, la liste des types par nombre et pourcentage (alternative accessible) ; survol partagé entre les
+    deux. R-71a — radial bar (un anneau extérieur paraît plus grand à valeur égale) ; R-71b — barres horizontales
+    (le porteur voulait du radial) : non retenus.
+  - Type **actuel** de la task, tasks purgées exclues (BR-171) ; R-71c — type figé dans l'événement `completed`
+    (migration et rattrapage) : non retenu.
+  - SVG fait maison, sans dépendance ; comptes par type dans le `db.batch` du profil ; série en règle pure testée.
+  - États : 0 partout si rien, radar vide avec « No completed tasks yet » ; filtre inconnu : grid, cards et chart
+    masqués, message seul.
+- **Choix de détail** (PROPOSED) : P-38.
+
 ---
 
-## Partie B — Propositions (P-01 à P-36) — statut PROPOSED
+## Partie B — Propositions (P-01 à P-38) — statut PROPOSED
 
 > Proposées par Claude (réponses initiales aux 4 questions du brief, puis rédaction du plan). Elles sont incluses
 > dans le plan approuvé globalement, mais **aucune n'a été validée individuellement**. Elles deviennent VALIDATED
@@ -977,6 +1010,8 @@
 | P-34 | Sidebar (D-67) : fond `#FAFAFA` et filet `#E5E5E5`, élément actif blanc avec filet (comme le segment actif du switch de vue), contour de focus à l'intérieur des éléments ; 15rem, 18rem en Sheet mobile, rail 48 px ; workspace par son nom en gras et son rôle (initiale dans un carré à filet dans le rail), personne en cercle ; clés des projets en mono (40 px dans le rail, nom en `sr-only`) ; versions en mono avec les losanges du Gantt (sortie pleine, prévue creuse), version en cours (`nextPlanned`) seule en noir et gras ; versions prévues + 3 dernières sorties + « All versions » ; une version ouvre `/tasks?version=` en gardant la vue ; en-tête de page non collant, fil d'Ariane avec « / », switch de vue en icônes seules sous 640 px ; bandeau démo dans la colonne de contenu ; « Create or join… » masqué pour un visiteur démo ; lien « Taskr » vers `/` retiré ; ⌘B / Ctrl+B dans l'aide « ? » ; cookie `sidebar_state` d'un an, `SameSite=Lax` | Le porteur a fixé le contenu et le composant, pas ces valeurs | Valeurs et gabarit shadcn par défaut (fond gris de l'actif, carré noir du workspace, icône par ligne) | Rester dans le système monochrome de D-66 ; l'élément marquant reste le nom du projet | Implémenté le 2026-11-17 ([session](../history/2026-11-17-sidebar.md)) |
 | P-35 | Chargements lents : rien avant **500 ms**, puis indicateur gardé au moins **400 ms** (router : `defaultPendingMs` / `defaultPendingMinMs` ; le reste : `useDelayedLoading`) ; barre de progression de 2 px en haut de la fenêtre pendant une navigation lente ; skeleton à la forme de chaque page (`pendingComponent`), sauf les tasks et le profil, dont la query string porte les filtres : le skeleton des tasks vient du layout du projet, seulement en arrivant d'un autre chemin ; skeletons différés pour la Sheet d'une task, les commentaires et l'aperçu de release ; chunk du Gantt attendu par le loader | Demande du porteur (2026-11-17) : du loading et des skeletons là où il le faut, seulement si le chargement est trop long, sans rebond | Délais par défaut du router (1 000 / 500 ms) ; skeleton immédiat ; `pendingComponent` sur les tasks (remplace les filtres et le focus à chaque filtre lent) ; suspension dans le `pendingComponent` (ne garde pas la page : état pending publié hors transition) | Sous ~500 ms l'attente se lit comme la réponse au clic ; la durée minimale évite un skeleton de quelques ms ; les filtres et le focus restent en place | Implémenté le 2026-11-17 ([session](../history/2026-11-17-loading.md)) ; §7.7 bis de l'architecture |
 | P-36 | My tasks (D-68) et top contributors (D-69), détails : **fenêtre du top = 30 jours calendaires dans le fuseau du viewer, aujourd'hui compris** (et non `now() - 30 jours`, recommandé en Q15) ; « activité » = tasks **distinctes** touchées sur la fenêtre ; rangs ordinaux (pas d'ex æquo) ; sparkline = complétions par jour ; **badge = tasks ouvertes dues aujourd'hui ou avant, quelle que soit la colonne** (une task en cours due aujourd'hui compte) ; 500 tasks au plus sur la page ; filtre par projet appliqué dans le navigateur, sélecteur affiché à partir de 2 projets ; date en retard en noir et gras (pas de rouge, D-66) ; titre → Sheet `?task=n` au-dessus de la liste ; badge et liste en TanStack Query, invalidés par **toute** mutation (`MutationCache`) ; modèle de démo v2 : 3 tasks fixes du visiteur dans ORB (todo due J-2, todo due J, en cours due J+3) | Le porteur a validé le fond (D-68, D-69), pas ces valeurs | `now() - 30 jours` (la somme de la sparkline ne correspondrait pas au total, et le reste de l'app compte en jours du viewer) ; badge sur les seuls groupes *Overdue* + *Today* (une task en cours due aujourd'hui serait due sans être comptée) ; rouge pour le retard | Total = somme de la courbe ; cohérence avec les grids (D-23) ; badge = « ce qui est dû » | Implémenté le 2026-11-17 ([session](../history/2026-11-17-my-tasks-top-contributors.md)) |
+| P-37 | Profil (D-70), détails : la sidebar est celle du **dernier workspace ouvert** (cookie `last_workspace` d'un an, `SameSite=Lax`, écrit par le navigateur à chaque page de workspace, lu par le serveur), sinon du premier workspace ; le filtre de la grid (`?workspace=`) ne la change pas ; fil d'Ariane « Profile » seul ; aucune entrée active ; avatar de 96 px (initiales en `text-3xl`), « You » sous le nom sur son propre profil ; titre de la grid « N tasks completed in the last year » au-dessus d'elle, à sa largeur ; sélecteur de 28 px, sans bordure ni fond, texte gris, fond gris au survol ; carte « Time zone » centrée, 48rem au plus | Le porteur a fixé le résultat, pas ces moyens ni ces valeurs | Workspace du filtre de la grid (la sidebar changerait avec le filtre) ; workspace de la page précédente seulement (perdu au rechargement ou sur un lien direct) ; premier workspace toujours (on change de contexte en ouvrant son profil) | Le profil s'ouvre depuis un workspace : on y reste ; rendu serveur juste, sans saut | Implémenté le 2026-11-18 ([session](../history/2026-11-18-profile-layout.md)) |
+| P-38 | Profil (D-71), détails : cards côte à côte à partir de 640 px, chiffre en `text-3xl` ; libellés « Tasks completed », « Current streak », « Longest: N days. Days in a row with a completed task. » ; titre de la card du chart « Completed by type », sous-titre « Current type of the tasks completed in the last year. » ; radar de 300 × 250 (rayon 78, 4 anneaux à 25 % d'écart), échelle linéaire sur le maximum, remplissage noir à 10 %, contour de 2 px, points de 8 px cerclés de la couleur de la card, cible de survol de 24 px ; libellés d'axe sur deux lignes (glyphe + type en mono, nombre en gras) ; liste triée par nombre décroissant (égalités dans l'ordre fixe), pourcentages arrondis sur le total du chart ; select sur la ligne de la légende (`controls` de `ContributionGrid`) | Le porteur a validé le fond (D-71), pas ces valeurs | Recharts / chart shadcn (nouvelle dépendance) ; libellés d'axe sur une ligne (trop larges à 320 px) ; échelle racine | Lisible à 320 px ; cohérent avec la grid et la sparkline faites main | Implémenté le 2026-11-18 ([session](../history/2026-11-18-profile-layout.md)) |
 
 ---
 
@@ -1122,3 +1157,6 @@
 | R-69d | Classer aussi les ex-membres crédités | D-69 | Profil peut-être invisible (BR-164), hors de l'équipe |
 | R-69e | Lien « See all » vers un classement complet | D-69 | Pousse à la compétition |
 | R-69f | Stats par type ou délai moyen par personne | D-69 | Définition du délai à trancher dans un tour dédié |
+| R-71a | Radial bar chart des types | D-71 | Un anneau extérieur paraît plus grand qu'un anneau intérieur à valeur égale |
+| R-71b | Barres horizontales des types | D-71 | Le porteur voulait un chart radial ou radar |
+| R-71c | Type figé dans l'événement `completed` | D-71 | Migration et rattrapage pour un écart limité aux tasks purgées |

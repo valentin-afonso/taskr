@@ -204,6 +204,10 @@ compte.
 **Fait** (phase 7) : `$projetsAccessiblesAuViewer` est une sous-requête (`viewerProjectIds`, à côté de
 `resolveProjectAccess`), y compris pour sa propre grid (projets auxquels on a accès **aujourd'hui** ; choix à valider,
 D-59) ; le filtre workspace / projet s'y ajoute (`organization.slug`, `project.key`).
+**Profil, D-71** (2026-11-18) : la répartition par type (BR-171) est une requête de plus dans le même `db.batch`
+(`userTypesQuery`) : mêmes conditions, `INNER JOIN task` (les tasks purgées sortent), `GROUP BY task.type`,
+`COUNT(DISTINCT (task_id, day))` pour compter comme la grid. La série (BR-170) est calculée en TypeScript
+(`streaksOf`) à partir des jours de la grid, sans requête.
 
 ### 3.3 Changelog — VALIDATED (D-13, D-14)
 Versions du projet ; pour chaque version : tasks avec `deleted_at IS NULL`, statut de catégorie `done` et

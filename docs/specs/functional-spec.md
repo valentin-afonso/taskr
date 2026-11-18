@@ -168,6 +168,8 @@
 | BR-167 | Grid projet : tous les événements écrits par une personne comptent (created, updated, status_changed, completed, commented, assigned, version_changed). Les événements système (désassignation automatique, D-42) ne comptent pas ; cocher une sub-task, supprimer ou restaurer une task n'écrit pas d'événement et ne compte pas. | VALIDATED | D-58 (O-12) |
 | BR-168 | Grid user : chaque passage en done compte le jour où il a lieu, au plus une fois par task et par jour. Terminée, rouverte puis terminée un autre jour : deux jours comptés. | VALIDATED | D-58 (O-13) |
 | BR-169 | La page profil `/u/$userId` est visible par soi-même et par qui partage au moins un workspace avec l'utilisateur ; 404 sinon (compte inexistant compris). | VALIDATED | D-58 (O-15) |
+| BR-170 | **Série (streak)** du profil : jours consécutifs avec au moins une task créditée (BR-162, BR-168), dans le fuseau du viewer (BR-165). La série en cours se termine aujourd'hui, ou hier tant qu'aujourd'hui n'en a pas encore. Affichée avec la plus longue série de la fenêtre (BR-166). Même filtre et même confidentialité que la grid (BR-163, BR-164). | VALIDATED | D-71 |
+| BR-171 | **Répartition par type** du profil : les tasks de la grid user (même crédit, fenêtre, filtre et confidentialité, au plus une fois par task et par jour) groupées par leur type **actuel** ; une task purgée (D-22, D-62) n'a plus de type et n'est pas comptée. | VALIDATED | D-71 |
 
 ## 9. Statistiques du projet
 

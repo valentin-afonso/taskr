@@ -375,9 +375,12 @@ Faites en phase 3 : `/w/$ws` (projets), `/w/$ws/p/$KEY` (vue d'ensemble), `/w/$w
 layout du workspace). Le layout du projet n'existe pas encore
 sous la forme `_app` ci-dessous : les pages restent sous `_authed/w/$workspace`.
 Sidebar faite le 2026-11-17 (D-67, P-34) sans changer d'URL : `AppShell` est rendu par les layouts
-`_authed/w/$workspace` (avec `listProjectNav` dans son loader) et `_authed/u/$userId` (sans workspace : sélecteur,
-recherche et compte seulement) ; son état ouvert / replié est lu dans le cookie `sidebar_state` par le `beforeLoad` de
-`_authed`, donc rendu par le serveur.
+`_authed/w/$workspace` (avec `listProjectNav` dans son loader) et `_authed/u/$userId` ; son état ouvert / replié est
+lu dans le cookie `sidebar_state` par le `beforeLoad` de `_authed`, donc rendu par le serveur. Depuis le 2026-11-18
+(D-70, P-37), le profil montre la sidebar complète du **dernier workspace ouvert** : le layout du workspace écrit son
+slug dans le cookie `last_workspace` (`src/lib/last-workspace-cookie.ts`), le loader du profil le lit et charge
+`getWorkspace`, `listProjectNav` et le badge de My tasks en parallèle du profil ; workspace quitté ou cookie absent :
+le premier workspace. `useShellLocation().onProfile` garde le fil d'Ariane « Profile ».
 My tasks faite le 2026-11-17 (D-68) : `/w/$ws/my-tasks?project=KEY` (filtre appliqué dans le navigateur). La liste et
 le badge de la sidebar sont des queries TanStack (`myTaskKeys`) : le loader du workspace charge le badge pour le
 premier rendu, et un `MutationCache` (`src/router.tsx`) invalide les deux après **toute** mutation, car un
@@ -682,6 +685,7 @@ src/
   lib/                        utilitaires isomorphes sans métier : cn, colors, action-result, use-action,
                               use-query-action, use-debounced-value, days (jours YYYY-MM-DD, fuseaux),
                               use-mobile (hook shadcn ; alias `hooks` de components.json), sidebar-cookie,
+                              last-workspace-cookie (dernier workspace ouvert, D-70),
                               loading (délais des indicateurs de chargement), use-delayed-loading
   router.tsx  styles.css  routeTree.gen.ts
   server.ts                   entrée du Worker : fetch de Start + scheduled (cron)
