@@ -693,7 +693,8 @@ src/
     profile/                  page profil et fuseau du viewer (phase 7) : profile.{rules,schemas,functions}.ts
                               (+ test), server/profile.ts (+ test d'intégration), components/ (profile-page,
                               time-zone-card, time-zone-sync)
-    landing/components/       landing-page (bouton « Try the demo » de la phase 9)
+    landing/components/       landing-page (bouton « Try the demo » de la phase 9, footer), hero-grid (fond du
+                              hero en shader WebGL, D-73), landing-features (section features, D-73)
     command/                  palette ⌘K et raccourcis (phase 10) : command.{rules,schemas,functions}.ts (+ test),
                               server/search.ts (+ test d'intégration), components/ (command-center,
                               command-palette, shortcuts-help, command-store)
