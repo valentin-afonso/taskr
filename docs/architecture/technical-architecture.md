@@ -582,6 +582,38 @@ _app (layout protégé : garde d'auth dans beforeLoad, sidebar, sélecteur de wo
   page de task, versions, changelogs, profil, palette, aide) : **0 violation**. Le contraste en thème sombre n'est
   pas vérifié (pas de thème sombre en v1, P-29).
 
+### 7.11 Mobile : sensation d'app native (VALIDATED D-72 ; moyens PROPOSED P-39 ; fait le 2026-11-18)
+- **Seuils** : `md` (768 px) pour la navigation (sidebar au-dessus, barre d'onglets en dessous), `sm` (640 px) pour
+  les dialogs (bottom sheet en dessous). Un téléphone en paysage dépasse `md` : il a la sidebar.
+- **Viewport** (`__root.tsx`) : `viewport-fit=cover` (la page passe sous l'encoche, sinon `env()` vaut 0),
+  `interactive-widget=resizes-content` (Android : le clavier réduit la page) ; zoom autorisé (WCAG 1.4.4), les champs
+  font 16 px sur téléphone, ce qui évite le zoom d'iOS au focus. `theme-color` blanc et `color-scheme: light` (D-66).
+  `manifest.webmanifest` (`standalone`, `start_url` `/w`) et icônes PNG générées depuis le logo (`public/`).
+- **Zones sûres** (`styles.css`) : `--safe-top/right/bottom/left` = `env(safe-area-inset-*)`. `AppShell` : colonne
+  décalée de `--safe-top` et bande opaque fixe dessus (`SafeAreaTop`), marges de page ≥ zones latérales
+  (`--page-gutter`), bas de page = 32 px + `--tab-bar-height` + `--safe-bottom` (`shellMainClass`). Sidebar de bureau
+  élargie de `--safe-left` (paysage). Sheets, dialogs, toasts, barre de progression, landing, pages d'auth et
+  changelog public paddés de la même façon.
+- **Barre d'onglets** (`app-tab-bar.tsx`, `md:hidden`) : Projects, My tasks (badge, même query que la sidebar),
+  Search (⌘K), Menu. `--tab-bar-height` vaut 3.5rem sous `md` quand elle existe (`:root:has([data-slot=tab-bar])`),
+  0 sinon : la page, les toasts et le menu finissent au-dessus. Masquée sur écran tactile quand un champ texte a le
+  focus (règle `:has` dans `styles.css`).
+- **Menu pleine largeur** (`Sidebar`, branche `isMobile` de `sidebar.tsx`) : Dialog Radix **non modal** (la barre
+  d'onglets doit rester utilisable : `onInteractOutside` ignore ses taps), `SidebarInset` `inert` tant qu'il est
+  ouvert ; une navigation le ferme (`AppSidebar`) ; le focus revient à ce qui l'a ouvert (pas de `DialogTrigger`).
+  Les tooltips de la sidebar restent fermés hors du rail : ouverts même masqués, ils prenaient le premier Échap.
+- **En-tête** (`AppTopBar`) : collant sous `md` (`top: var(--safe-top)`), translucide, sur une ligne ; le changelog
+  garde sa colonne collante au-dessus de `md` seulement.
+- **Couche plateforme** (`styles.css`) : pas de surbrillance au toucher, `text-size-adjust: 100%`,
+  `overscroll-behavior: none` sur `html:has([data-slot=sidebar-wrapper])` (l'app, pas les documents publics),
+  `touch-action: manipulation`, pas de sélection du libellé des contrôles, `a:hover` sous `@media (hover: hover)`
+  (les `hover:` de Tailwind v4 le sont déjà). États pressés `active:` (boutons, items de menu et de sidebar) et
+  `pointer-coarse:active:scale-[0.97]` sur les boutons.
+- **Vues** : board colonne par colonne sous `md` (`snap-x snap-mandatory`, coupé pendant un glisser, `activeId`),
+  carte sans sélection ni menu contextuel au toucher ; onglets du projet en bande défilante (`data-slot=tab-strip`,
+  ligne en ombre interne), l'onglet actif centré.
+- **Vérification** (2026-11-18) : voir la [session](../history/2026-11-18-mobile.md).
+
 ## 8. Organisation du code (D-40)
 
 > VALIDATED le 2026-11-14 (D-40). Remplace l'ancienne arborescence cible P-21 (découpage par couche, R-40a).
@@ -609,7 +641,8 @@ src/
       redirect.ts             safeRedirect (+ test)
     workspaces/               workspaces, membres, invitations, onboarding
       components/             layout de l'app (D-67) : app-shell, app-shell-skeleton, app-sidebar, app-top-bar,
-                              user-menu, use-shell-location, workspace-switcher ; onboarding-page, create-workspace-form,
+                              app-tab-bar (barre d'onglets mobile, D-72), user-menu, use-shell-location,
+                              workspace-switcher ; onboarding-page, create-workspace-form,
                               join-workspace-form, invitation-page,
                               workspace-settings-page, members-card, invitations-card, copy-link
       workspace.schemas.ts    schémas Zod partagés (nom, slug) (+ test)
