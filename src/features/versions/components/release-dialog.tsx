@@ -49,7 +49,8 @@ export function ReleaseDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      {/* Scrolls inside itself when taller than the screen (DialogContent). */}
+      <DialogContent className="sm:max-w-xl">
         {open ? (
           <ReleaseForm
             projectRef={projectRef}

@@ -35,6 +35,9 @@ function SheetOverlay({
   )
 }
 
+// Mobile (2026-11-18): the sheets used full width (task, version) cover the screen like a pushed view. They pad
+// their content away from the notch and the home indicator (safe areas), keep their scroll to themselves
+// (overscroll-contain) and move on the curve of the iOS sheets, in 300 ms instead of 500.
 function SheetContent({
   className,
   children,
@@ -51,22 +54,23 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed z-50 flex flex-col gap-4 bg-background shadow-float transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500',
+          'fixed z-50 flex flex-col gap-4 overscroll-contain bg-background shadow-float transition ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:duration-300',
           side === 'right' &&
-            'inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm',
+            'inset-y-0 right-0 h-full w-3/4 border-l pt-(--safe-top) pr-(--safe-right) pb-(--safe-bottom) data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm',
           side === 'left' &&
-            'inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm',
+            'inset-y-0 left-0 h-full w-3/4 border-r pt-(--safe-top) pb-(--safe-bottom) pl-(--safe-left) data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm',
           side === 'top' &&
-            'inset-x-0 top-0 h-auto border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
+            'inset-x-0 top-0 h-auto border-b pt-(--safe-top) data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
           side === 'bottom' &&
-            'inset-x-0 bottom-0 h-auto border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
+            'inset-x-0 bottom-0 h-auto border-t pb-(--safe-bottom) data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
           className,
         )}
         {...props}
       >
         {children}
         {showCloseButton && (
-          <SheetPrimitive.Close className="absolute top-4 right-4 rounded-sm text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none">
+          // A 32 px target (16 px before), the icon where it was: 16 px from the corner of the safe area.
+          <SheetPrimitive.Close className="absolute top-[calc(var(--safe-top)_+_--spacing(2))] right-[calc(var(--safe-right)_+_--spacing(2))] rounded-md p-2 text-muted-foreground transition-colors hover:text-foreground active:bg-accent disabled:pointer-events-none">
             <XIcon className="size-4" />
             <span className="sr-only">Close</span>
           </SheetPrimitive.Close>

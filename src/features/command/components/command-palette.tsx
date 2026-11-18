@@ -102,6 +102,7 @@ export function CommandPalette({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
+        placement="top"
         className="top-[15%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl"
       >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
@@ -354,7 +355,8 @@ function PaletteBody({
           workspace ? 'Search tasks, projects and pages…' : 'Search pages and workspaces…'
         }
       />
-      <CommandList className="max-h-[min(60vh,420px)]">
+      {/* dvh: on Android the software keyboard shrinks it (interactive-widget, __root.tsx). */}
+      <CommandList className="max-h-[min(60dvh,420px)]">
         <CommandEmpty>{searching ? 'Searching…' : 'No results.'}</CommandEmpty>
         {visibleGroups.map((g) => (
           <CommandGroup key={g.heading} heading={g.heading}>
