@@ -53,7 +53,7 @@ export function ProjectListPage({
               <Link
                 to="/w/$workspace/p/$project"
                 params={{ workspace, project: p.key }}
-                className="group flex h-full flex-col gap-2 rounded-lg border bg-card p-4 text-foreground no-underline transition-colors hover:border-foreground"
+                className="group flex h-full flex-col gap-2 rounded-lg border bg-card p-4 text-foreground no-underline transition-colors hover:border-foreground active:border-foreground active:bg-sunken"
               >
                 <div className="flex items-center gap-2">
                   <ProjectKeyBadge projectKey={p.key} />
