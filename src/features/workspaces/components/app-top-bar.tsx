@@ -19,7 +19,12 @@ import {
 import type { WorkspaceSummary } from '#/features/workspaces/components/workspace-switcher'
 
 // Page header (2026-11-17): sidebar toggle, breadcrumb (workspace / project / version) and, on the tasks page, the
-// view switch. Not sticky: the changelog keeps a sticky column at the top of the page.
+// view switch. Not sticky on a desktop: the changelog keeps a sticky column at the top of the page.
+// Phones (2026-11-18): the navigation bar of an app. Sticky below the status bar, translucent, on one line; no sidebar
+// toggle (the "Menu" tab of the tab bar opens the menu).
+export const topBarClass =
+  'z-20 flex min-h-12 items-center gap-x-2 gap-y-1 border-b bg-background/90 px-[max(--spacing(3),var(--safe-left),var(--safe-right))] py-2 backdrop-blur-md max-md:sticky max-md:top-(--safe-top) md:flex-wrap'
+
 export function AppTopBar({
   workspace,
   projects,
@@ -32,13 +37,16 @@ export function AppTopBar({
   const { projectKey, tasksSearch } = here
 
   return (
-    <header className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-2">
-      <SidebarTrigger />
-      <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
+    <header className={topBarClass}>
+      <SidebarTrigger className="max-md:hidden" />
+      <Separator
+        orientation="vertical"
+        className="mr-1 data-[orientation=vertical]:h-4 max-md:hidden"
+      />
       <AppBreadcrumb workspace={workspace} projects={projects} here={here} />
       {workspace && projectKey && tasksSearch ? (
         <TaskViewSwitch
-          className="ml-auto"
+          className="ml-auto shrink-0"
           view={tasksSearch.view ?? 'list'}
           onChange={(view) =>
             navigate({
@@ -86,11 +94,15 @@ function AppBreadcrumb({
   const versionName =
     versionId === 'backlog' ? 'Backlog' : project?.versions.find((v) => v.id === versionId)?.name
   const params = { workspace: workspace.slug }
+  // On a phone the workspace level gives way to the deeper ones (the menu shows the workspace), so that the header
+  // stays on one line.
+  const deeper = here.onMyTasks || project !== undefined
+  const mobileHidden = deeper ? 'max-md:hidden' : undefined
 
   return (
     <Breadcrumb className="min-w-0">
-      <BreadcrumbList>
-        <BreadcrumbItem>
+      <BreadcrumbList className="max-md:flex-nowrap">
+        <BreadcrumbItem className={mobileHidden}>
           {here.onWorkspaceHome ? (
             <BreadcrumbPage>{workspace.name}</BreadcrumbPage>
           ) : (
@@ -103,7 +115,7 @@ function AppBreadcrumb({
         </BreadcrumbItem>
         {here.onMyTasks ? (
           <>
-            <BreadcrumbSeparator />
+            <BreadcrumbSeparator className={mobileHidden} />
             <BreadcrumbItem>
               <BreadcrumbPage>My tasks</BreadcrumbPage>
             </BreadcrumbItem>
@@ -111,7 +123,7 @@ function AppBreadcrumb({
         ) : null}
         {project ? (
           <>
-            <BreadcrumbSeparator />
+            <BreadcrumbSeparator className={mobileHidden} />
             <BreadcrumbItem>
               {here.onProjectOverview ? (
                 <BreadcrumbPage>{project.name}</BreadcrumbPage>

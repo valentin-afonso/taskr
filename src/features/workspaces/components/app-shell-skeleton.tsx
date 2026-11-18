@@ -9,13 +9,18 @@ import {
   SidebarProvider,
 } from '#/components/ui/sidebar'
 import { Skeleton } from '#/components/ui/skeleton'
+import { SafeAreaTop, shellMainClass } from '#/features/workspaces/components/app-shell'
+import { AppTabBarSkeleton } from '#/features/workspaces/components/app-tab-bar'
+import { topBarClass } from '#/features/workspaces/components/app-top-bar'
 import { readSidebarOpen } from '#/lib/sidebar-cookie'
 
 // The app shell (AppShell) while its data loads: another workspace, or a profile (2026-11-17). Same sidebar, in its
-// saved state (expanded or rail), and same page header, so that nothing moves when the real shell replaces it.
+// saved state (expanded or rail), same page header and, on phones, same tab bar (2026-11-18), so that nothing moves
+// when the real shell replaces it.
 export function AppShellSkeleton({ children = <PageSkeleton /> }: { children?: ReactNode }) {
   return (
     <SidebarProvider defaultOpen={readSidebarOpen()}>
+      <SafeAreaTop />
       <Sidebar collapsible="icon">
         <SidebarHeader>
           <Skeleton className="h-12 w-full group-data-[collapsible=icon]:size-8" />
@@ -26,15 +31,16 @@ export function AppShellSkeleton({ children = <PageSkeleton /> }: { children?: R
           ))}
         </SidebarContent>
       </Sidebar>
-      <SidebarInset>
-        <header className="flex min-h-12 items-center gap-3 border-b px-3 py-2">
-          <Skeleton className="size-7" />
+      <SidebarInset className="pt-(--safe-top)">
+        <header className={topBarClass}>
+          <Skeleton className="size-7 max-md:hidden" />
           <Skeleton className="h-4 w-48" />
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 py-8">
+        <main id="main" tabIndex={-1} className={shellMainClass}>
           <LoadingRegion label="Loading the page">{children}</LoadingRegion>
         </main>
       </SidebarInset>
+      <AppTabBarSkeleton />
     </SidebarProvider>
   )
 }

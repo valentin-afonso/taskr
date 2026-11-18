@@ -1,16 +1,9 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 import { PanelLeftIcon } from 'lucide-react'
-import { Slot } from 'radix-ui'
+import { Dialog as DialogPrimitive, Slot } from 'radix-ui'
 import * as React from 'react'
 import { Button } from '#/components/ui/button'
 import { Separator } from '#/components/ui/separator'
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '#/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '#/components/ui/tooltip'
 import { writeSidebarOpen } from '#/lib/sidebar-cookie'
 import { useIsMobile } from '#/lib/use-mobile'
@@ -19,9 +12,10 @@ import { cn } from '#/lib/utils'
 // shadcn Sidebar, restyled (2026-11-17): monochrome, no focus ring (the global outline shows the focus, D-64), the
 // active item white with a hairline like the active segment of the task view switch, a 48 px icon rail when
 // collapsed. The state is kept in a cookie read by the server (#/lib/sidebar-cookie).
-const SIDEBAR_WIDTH = '15rem'
-const SIDEBAR_WIDTH_MOBILE = '18rem'
-const SIDEBAR_WIDTH_ICON = '3rem'
+// Mobile (2026-11-18): below md, a full-width menu above the tab bar of the app shell (see Sidebar). A phone held
+// sideways is past md: the sidebar then widens by the left safe area, its background under the notch.
+const SIDEBAR_WIDTH = 'calc(15rem + var(--safe-left))'
+const SIDEBAR_WIDTH_ICON = 'calc(3rem + var(--safe-left))'
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b'
 
 type SidebarContextProps = {
@@ -152,6 +146,8 @@ function Sidebar({
   collapsible?: 'offcanvas' | 'icon' | 'none'
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  // What had the focus when the mobile menu opened (the "Menu" tab): see onCloseAutoFocus below.
+  const opener = React.useRef<HTMLElement | null>(null)
 
   if (collapsible === 'none') {
     return (
@@ -168,29 +164,52 @@ function Sidebar({
     )
   }
 
+  // Phones (2026-11-18): the navigation opens full width, from the top of the screen down to the tab bar of the app
+  // shell (AppTabBar), which stays visible and usable, as in a native app: its "Menu" tab closes it again, the other
+  // tabs navigate (and navigating closes it, AppSidebar). Not modal for Radix, since the tab bar must stay reachable;
+  // the page behind is made inert instead (SidebarInset).
   if (isMobile) {
     return (
-      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
-        <SheetContent
-          data-sidebar="sidebar"
-          data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
-          style={
-            {
-              '--sidebar-width': SIDEBAR_WIDTH_MOBILE,
-            } as React.CSSProperties
-          }
-          side={side}
-        >
-          <SheetHeader className="sr-only">
-            <SheetTitle>Navigation</SheetTitle>
-            <SheetDescription>Workspace, projects and account.</SheetDescription>
-          </SheetHeader>
-          <div data-slot="sidebar" className="flex h-full w-full flex-col">
+      <DialogPrimitive.Root open={openMobile} onOpenChange={setOpenMobile} modal={false}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Content
+            data-slot="sidebar"
+            data-sidebar="sidebar"
+            data-mobile="true"
+            onOpenAutoFocus={() => {
+              opener.current =
+                document.activeElement instanceof HTMLElement ? document.activeElement : null
+            }}
+            // Without a DialogTrigger, Radix would leave the focus on <body>: it goes back to what opened the menu,
+            // unless it already moved elsewhere (a tab of the tab bar).
+            onCloseAutoFocus={(event) => {
+              event.preventDefault()
+              const active = document.activeElement
+              if (!active || active === document.body || active.closest('[data-mobile=true]')) {
+                opener.current?.focus({ preventScroll: true })
+              }
+            }}
+            onInteractOutside={(event) => {
+              // A tap or a focus in the tab bar is its own business (the "Menu" tab toggles the menu).
+              const target = event.target
+              if (target instanceof Element && target.closest('[data-slot="tab-bar"]')) {
+                event.preventDefault()
+              }
+            }}
+            className={cn(
+              'fixed inset-x-0 top-0 bottom-[calc(var(--tab-bar-height)+var(--safe-bottom))] z-30 flex flex-col bg-sidebar pt-(--safe-top) pr-(--safe-right) pl-(--safe-left) text-sidebar-foreground outline-none',
+              'duration-200 ease-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2',
+              className,
+            )}
+          >
+            <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
+            <DialogPrimitive.Description className="sr-only">
+              Workspace, projects and account.
+            </DialogPrimitive.Description>
             {children}
-          </div>
-        </SheetContent>
-      </Sheet>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
     )
   }
 
@@ -215,7 +234,8 @@ function Sidebar({
       <div
         data-slot="sidebar-container"
         className={cn(
-          'fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex',
+          // dvh: on a tablet, the sidebar follows the browser bar as it shows and hides.
+          'fixed inset-y-0 z-10 hidden h-dvh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex',
           side === 'left'
             ? 'left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]'
             : 'right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]',
@@ -227,7 +247,7 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="flex h-full w-full flex-col bg-sidebar"
+          className="flex h-full w-full flex-col bg-sidebar pt-(--safe-top) pb-(--safe-bottom) pl-(--safe-left)"
         >
           {children}
         </div>
@@ -287,10 +307,14 @@ function SidebarRail({ className, ...props }: React.ComponentProps<'button'>) {
 
 // A div, not a <main>: the layout puts its own <main id="main"> (skip link target) below the page header.
 // min-w-0 lets the wide views (board, Gantt) scroll inside instead of widening the page.
+// Inert under the open mobile menu, which is not a modal dialog (see Sidebar): neither the focus nor a screen reader
+// reaches the page behind it.
 function SidebarInset({ className, ...props }: React.ComponentProps<'div'>) {
+  const { isMobile, openMobile } = useSidebar()
   return (
     <div
       data-slot="sidebar-inset"
+      inert={isMobile && openMobile}
       className={cn('relative flex w-full min-w-0 flex-1 flex-col bg-background', className)}
       {...props}
     />
@@ -335,8 +359,9 @@ function SidebarContent({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="sidebar-content"
       data-sidebar="content"
+      // overscroll-contain: at the end of the list, the page behind does not scroll (mobile menu).
       className={cn(
-        'flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden',
+        'flex min-h-0 flex-1 flex-col gap-2 overflow-auto overscroll-contain group-data-[collapsible=icon]:overflow-hidden',
         className,
       )}
       {...props}
@@ -411,13 +436,15 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<'li'>) {
 
 // In the icon rail, w-8! and h-8! (not size-8!) so that a row can widen itself through tailwind-merge (the project
 // keys are up to 6 characters wide).
+// Mobile menu (`in-data-[mobile=true]`, 2026-11-18): 44 px rows at 16 px, the touch size of a native list; a press
+// shows at once (`active:`), the hover never shows on touch; no long-press callout on these links.
 const sidebarMenuButtonVariants = cva(
-  'peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm text-sidebar-foreground transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:w-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-background data-[active=true]:font-medium data-[active=true]:shadow-[inset_0_0_0_1px_var(--sidebar-border)] data-[state=open]:hover:bg-sidebar-accent [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground data-[active=true]:[&>svg]:text-foreground',
+  'peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm text-sidebar-foreground transition-[width,height,padding] [-webkit-touch-callout:none] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:w-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-background data-[active=true]:font-medium data-[active=true]:shadow-[inset_0_0_0_1px_var(--sidebar-border)] data-[state=open]:hover:bg-sidebar-accent in-data-[mobile=true]:group-has-data-[sidebar=menu-action]/menu-item:pr-10! [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground data-[active=true]:[&>svg]:text-foreground',
   {
     variants: {
       size: {
-        default: 'h-8 text-sm',
-        sm: 'h-7 text-xs',
+        default: 'h-8 text-sm in-data-[mobile=true]:h-11 in-data-[mobile=true]:text-base',
+        sm: 'h-7 text-xs in-data-[mobile=true]:h-10',
         lg: 'h-12 text-sm group-data-[collapsible=icon]:p-0!',
       },
     },
@@ -441,6 +468,10 @@ function SidebarMenuButton({
 } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const Comp = asChild ? Slot.Root : 'button'
   const { isMobile, state } = useSidebar()
+  // The tooltip only labels the icon rail. Elsewhere it stays closed, not merely hidden: an open tooltip, even
+  // hidden, takes the first Escape, which then no longer closes the mobile menu (2026-11-18).
+  const tooltipHidden = state !== 'collapsed' || isMobile
+  const [tooltipOpen, setTooltipOpen] = React.useState(false)
 
   const button = (
     <Comp
@@ -464,14 +495,9 @@ function SidebarMenuButton({
   }
 
   return (
-    <Tooltip>
+    <Tooltip open={!tooltipHidden && tooltipOpen} onOpenChange={setTooltipOpen}>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent
-        side="right"
-        align="center"
-        hidden={state !== 'collapsed' || isMobile}
-        {...tooltip}
-      />
+      <TooltipContent side="right" align="center" hidden={tooltipHidden} {...tooltip} />
     </Tooltip>
   )
 }
@@ -490,9 +516,10 @@ function SidebarMenuAction({
       data-slot="sidebar-menu-action"
       data-sidebar="menu-action"
       className={cn(
-        'absolute top-1 right-1 flex aspect-square w-6 items-center justify-center rounded-sm p-0 text-muted-foreground transition-transform hover:bg-sidebar-accent hover:text-foreground [&>svg]:size-4 [&>svg]:shrink-0',
-        // Increases the hit area of the button on mobile.
+        'absolute top-1 right-1 flex aspect-square w-6 items-center justify-center rounded-sm p-0 text-muted-foreground transition-transform hover:bg-sidebar-accent hover:text-foreground active:bg-sidebar-accent [&>svg]:size-4 [&>svg]:shrink-0',
+        // Increases the hit area of the button on mobile; 32 px, centered in the 44 px rows of the mobile menu.
         'after:absolute after:-inset-1 md:after:hidden',
+        'in-data-[mobile=true]:top-1.5 in-data-[mobile=true]:w-8',
         'peer-data-[size=sm]/menu-button:top-0.5',
         'peer-data-[size=lg]/menu-button:top-3',
         'group-data-[collapsible=icon]:hidden',
@@ -549,7 +576,7 @@ function SidebarMenuSubButton({
       data-size={size}
       data-active={isActive}
       className={cn(
-        'flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0',
+        'flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-muted-foreground [-webkit-touch-callout:none] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent aria-disabled:pointer-events-none aria-disabled:opacity-50 in-data-[mobile=true]:h-10 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0',
         'data-[active=true]:bg-background data-[active=true]:font-medium data-[active=true]:text-foreground data-[active=true]:shadow-[inset_0_0_0_1px_var(--sidebar-border)]',
         size === 'sm' && 'text-xs',
         size === 'md' && 'text-sm',

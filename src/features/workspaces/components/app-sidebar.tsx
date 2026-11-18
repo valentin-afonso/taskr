@@ -28,7 +28,8 @@ import {
 } from '#/features/workspaces/components/workspace-switcher'
 
 // App navigation (2026-11-17), replacing the header links: workspace switcher, search and the workspace pages, the
-// projects and their versions, then the account. Collapses to a 48 px icon rail (⌘B / Ctrl+B); a sheet on phones.
+// projects and their versions, then the account. Collapses to a 48 px icon rail (⌘B / Ctrl+B); on phones, a
+// full-width menu opened by the "Menu" tab of the tab bar (2026-11-18).
 export function AppSidebar({
   user,
   workspace,
@@ -76,7 +77,7 @@ export function AppSidebar({
                   <span>Search</span>
                   <Kbd
                     keys={['Mod', 'K']}
-                    className="ml-auto group-data-[collapsible=icon]:hidden"
+                    className="ml-auto group-data-[collapsible=icon]:hidden in-data-[mobile=true]:hidden"
                   />
                 </SidebarMenuButton>
               </SidebarMenuItem>

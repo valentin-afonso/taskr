@@ -14,7 +14,7 @@ export function DemoBanner({ createdAt }: { createdAt: Date }) {
 
   return (
     <aside aria-label="Demo" className="border-b bg-sunken text-foreground">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-[max(--spacing(4),var(--safe-left),var(--safe-right))] py-2 text-sm">
         <p>
           <span className="font-semibold">Demo sandbox.</span> Private to you, with sample data and
           fictional teammates. It will be deleted{' '}
