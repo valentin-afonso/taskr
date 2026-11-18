@@ -1,5 +1,6 @@
 // Profile page rules: pure functions shared by the server and the page.
 import type { ProfileFilter } from '#/features/profile/profile.schemas'
+import { type TaskType, taskTypes } from '#/features/tasks/task.rules'
 
 export type ProjectOption = {
   key: string
@@ -54,4 +55,12 @@ export function filterValue(filter: ProfileFilter): string {
 export function filterFromValue(value: string): ProfileFilter {
   const [workspace, project] = value.split('/')
   return normalizeFilter({ workspace: workspace || undefined, project: project || undefined })
+}
+
+// Completed tasks by type (D-71): every type, in the fixed order of the radar, 0 when absent.
+export type TypeCount = { type: TaskType; count: number }
+
+export function fillTypeCounts(rows: { type: TaskType; count: number }[]): TypeCount[] {
+  const counts = new Map(rows.map((r) => [r.type, r.count]))
+  return taskTypes.map((type) => ({ type, count: counts.get(type) ?? 0 }))
 }

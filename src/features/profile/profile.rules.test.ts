@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  fillTypeCounts,
   filterFromValue,
   filterValue,
   groupByWorkspace,
@@ -68,5 +69,23 @@ describe('time zone schema (D-23)', () => {
       timeZone: 'UTC',
       onlyIfUnset: false,
     })
+  })
+})
+
+describe('fillTypeCounts (D-71)', () => {
+  it('lists every type in the fixed order, with zeros for the missing ones', () => {
+    expect(
+      fillTypeCounts([
+        { type: 'test', count: 2 },
+        { type: 'feat', count: 5 },
+      ]),
+    ).toEqual([
+      { type: 'feat', count: 5 },
+      { type: 'fix', count: 0 },
+      { type: 'perf', count: 0 },
+      { type: 'chore', count: 0 },
+      { type: 'style', count: 0 },
+      { type: 'test', count: 2 },
+    ])
   })
 })

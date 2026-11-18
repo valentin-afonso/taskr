@@ -16,6 +16,16 @@ const typeStyles: Record<TaskType, { icon: LucideIcon; glyph: string; strong: bo
   test: { icon: FlaskConical, glyph: 'text-teal-600', strong: false },
 }
 
+// The glyph of each type alone, for monochrome uses (radar of the profile, D-71).
+export const taskTypeIcons: Record<TaskType, LucideIcon> = {
+  feat: typeStyles.feat.icon,
+  fix: typeStyles.fix.icon,
+  perf: typeStyles.perf.icon,
+  chore: typeStyles.chore.icon,
+  style: typeStyles.style.icon,
+  test: typeStyles.test.icon,
+}
+
 // Conventional Commits type (D-13), shown as written in a commit message: a square code token, where tags are pills.
 export function TaskTypeBadge({ type }: { type: TaskType }) {
   const { icon: Icon, glyph, strong } = typeStyles[type]

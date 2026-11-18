@@ -160,3 +160,29 @@ export function rankContributors(input: {
     you: you && you.rank > topContributorCount ? you : null,
   }
 }
+
+// Streaks of the profile (D-71): runs of consecutive days with at least one completion, in the viewer's calendar.
+// The current run ends today, or yesterday while today has none yet (the day is not over). Both are counted within
+// the days given (the grid's year).
+export type Streaks = { current: number; longest: number }
+
+export function streaksOf(days: ActivityDay[], today: Day): Streaks {
+  const active = new Set(days.filter((d) => d.count > 0).map((d) => d.day))
+
+  let current = 0
+  let day = active.has(today) ? today : addDays(today, -1)
+  while (active.has(day)) {
+    current += 1
+    day = addDays(day, -1)
+  }
+
+  let longest = 0
+  for (const start of active) {
+    // Only count from the first day of a run.
+    if (active.has(addDays(start, -1))) continue
+    let length = 0
+    while (active.has(addDays(start, length))) length += 1
+    longest = Math.max(longest, length)
+  }
+  return { current, longest }
+}

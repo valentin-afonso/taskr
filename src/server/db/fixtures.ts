@@ -103,6 +103,7 @@ export function createFixtures() {
         position?: string
         dueDate?: string
         deletedAt?: Date
+        type?: (typeof task.$inferInsert)['type']
       } = {},
     ) {
       counter += 1

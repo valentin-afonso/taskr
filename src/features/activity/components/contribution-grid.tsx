@@ -1,4 +1,12 @@
-import { type FocusEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '#/components/ui/hover-card'
 import {
@@ -40,12 +48,15 @@ export function ContributionGrid({
   activity,
   unit,
   label,
+  controls,
 }: {
   activity: Activity
   // What a day counts, singular and plural: ['task', 'tasks'].
   unit: [string, string]
   // Accessible name of the grid.
   label: string
+  // Shown under the grid, on the side opposite to the legend (the project filter of the profile, D-71).
+  controls?: ReactNode
 }) {
   const grid = useMemo(() => buildActivityGrid(activity), [activity])
   const last = useMemo(() => lastPosition(grid.weeks), [grid])
@@ -205,8 +216,9 @@ export function ContributionGrid({
           </svg>
         </div>
       </div>
-      <div className="flex items-center justify-end text-xs text-muted-foreground">
-        <span aria-hidden className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        {controls}
+        <span aria-hidden className="ml-auto flex items-center gap-1">
           Less
           {([0, 1, 2, 3, 4] as const).map((level) => (
             <svg key={level} width={cell} height={cell} aria-hidden>

@@ -35,7 +35,7 @@ import {
 import { workspaceManagerRoles } from '#/features/workspaces/workspace.rules'
 import { type Day, todayIn } from '#/lib/days'
 import { db } from '#/server/db/client'
-import { member, projectMember, taskEvent, user } from '#/server/db/schema'
+import { member, projectMember, task, taskEvent, user } from '#/server/db/schema'
 
 // Calendar day (YYYY-MM-DD) of a timestamp in a time zone.
 export const dayIn = (column: AnyPgColumn, timeZone: string) =>
@@ -87,6 +87,32 @@ export function userActivityQuery(input: {
     )
     .groupBy(sql`1`)
     .orderBy(sql`1`)
+}
+
+// Completed tasks of the user grid by type (D-71): same credit, window and scope as userActivityQuery, counted the
+// same way (at most once per task and day), so the totals match. The type is the task's current one; a purged task
+// (D-22, its events kept by D-62) has no row left and is not counted.
+export function userTypesQuery(input: {
+  viewerId: string
+  targetId: string
+  timeZone: string
+  window: ActivityWindow
+  scope?: SQL
+}) {
+  const taskDays = sql<number>`count(distinct (${taskEvent.taskId}, ${dayIn(taskEvent.createdAt, input.timeZone)}))::int`
+  return db
+    .select({ type: task.type, count: taskDays.mapWith(Number) })
+    .from(taskEvent)
+    .innerJoin(task, eq(task.id, taskEvent.taskId))
+    .where(
+      and(
+        eq(taskEvent.type, 'completed'),
+        eq(taskEvent.creditedUserId, input.targetId),
+        gte(taskEvent.createdAt, startOfDayIn(input.window.start, input.timeZone)),
+        inArray(taskEvent.projectId, viewerProjectIds(input.viewerId, input.scope)),
+      ),
+    )
+    .groupBy(task.type)
 }
 
 // Activity trend of the project cards (2026-11-17): the measure of the project grid (D-58), per project and rolling

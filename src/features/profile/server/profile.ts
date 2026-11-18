@@ -2,9 +2,14 @@
 import { and, eq, exists, isNull, type SQL, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 
-import { activityOf, activityWindow } from '#/features/activity/activity.rules'
-import { userActivityQuery } from '#/features/activity/server/activity'
-import { groupByWorkspace, isKnownFilter, normalizeFilter } from '#/features/profile/profile.rules'
+import { activityOf, activityWindow, streaksOf } from '#/features/activity/activity.rules'
+import { userActivityQuery, userTypesQuery } from '#/features/activity/server/activity'
+import {
+  fillTypeCounts,
+  groupByWorkspace,
+  isKnownFilter,
+  normalizeFilter,
+} from '#/features/profile/profile.rules'
 import type { GetProfileInput } from '#/features/profile/profile.schemas'
 import { viewerProjectList } from '#/features/projects/server/project-access'
 import { fail } from '#/lib/action-result'
@@ -48,7 +53,8 @@ export async function findProfile(viewerId: string, timeZone: string, input: Get
       ),
   )
 
-  const [people, projects, days] = await db.batch([
+  const activityInput = { viewerId, targetId: input.userId, timeZone, window, scope }
+  const [people, projects, days, types] = await db.batch([
     db
       .select({
         id: user.id,
@@ -60,7 +66,8 @@ export async function findProfile(viewerId: string, timeZone: string, input: Get
       .where(eq(user.id, input.userId))
       .limit(1),
     viewerProjectList(viewerId, targetInWorkspace),
-    userActivityQuery({ viewerId, targetId: input.userId, timeZone, window, scope }),
+    userActivityQuery(activityInput),
+    userTypesQuery(activityInput),
   ])
 
   const [target] = people
@@ -77,6 +84,9 @@ export async function findProfile(viewerId: string, timeZone: string, input: Get
     filter,
     knownFilter: isKnownFilter(workspaces, filter),
     activity: activityOf(window, days),
+    // D-71: the cards and the radar under the grid, with the same filter.
+    streaks: streaksOf(days, window.end),
+    types: fillTypeCounts(types),
   }
 }
 

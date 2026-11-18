@@ -11,6 +11,7 @@ import { findProfile, saveTimeZone } from './profile'
 const f = createFixtures()
 const people = { me: '', teammate: '', stranger: '' }
 const slugs = { shared: '', mine: '' }
+const projects = { sha: '' }
 
 beforeAll(async () => {
   people.me = await f.user('profile-me')
@@ -27,7 +28,7 @@ beforeAll(async () => {
   await f.member(shared.id, people.teammate, 'member')
   await f.member(mine.id, people.me, 'owner')
   await f.member(theirs.id, people.stranger, 'owner')
-  await f.project(shared.id, 'SHA')
+  projects.sha = await f.project(shared.id, 'SHA')
   await f.project(shared.id, 'SHB')
   await f.project(mine.id, 'MIN')
   await f.project(theirs.id, 'THE')
@@ -73,6 +74,48 @@ describe('profile visibility (O-15)', () => {
     // A project without its workspace is ignored.
     const ignored = await findProfile(people.me, 'UTC', { userId: people.me, project: 'MIN' })
     expect(ignored).toMatchObject({ filter: {}, knownFilter: true })
+  })
+})
+
+describe('streaks and types (D-71)', () => {
+  it('counts the completions by type and the streak, with the grid filter', async () => {
+    const done = await f.status(projects.sha, 'done')
+    const feat = await f.task(projects.sha, done, { type: 'feat' })
+    const fix = await f.task(projects.sha, done, { type: 'fix' })
+    const day = 24 * 60 * 60 * 1000
+    const now = Date.now()
+    const complete = (taskId: string, at: number) =>
+      f.event(projects.sha, taskId, 'completed', {
+        actorId: people.teammate,
+        creditedUserId: people.teammate,
+        createdAt: new Date(at),
+      })
+    // feat twice on the same day: once (BR-168). fix today and yesterday. A purged task (no row left): no type.
+    await complete(feat, now)
+    await complete(feat, now)
+    await complete(fix, now)
+    await complete(fix, now - day)
+    await complete(crypto.randomUUID(), now - 3 * day)
+
+    const profile = await findProfile(people.me, 'UTC', {
+      userId: people.teammate,
+      workspace: slugs.shared,
+      project: 'SHA',
+    })
+    expect(profile?.activity.total).toBe(4)
+    expect(profile?.streaks).toEqual({ current: 2, longest: 2 })
+    expect(profile?.types.filter((t) => t.count > 0)).toEqual([
+      { type: 'feat', count: 1 },
+      { type: 'fix', count: 2 },
+    ])
+
+    const other = await findProfile(people.me, 'UTC', {
+      userId: people.teammate,
+      workspace: slugs.shared,
+      project: 'SHB',
+    })
+    expect(other?.streaks).toEqual({ current: 0, longest: 0 })
+    expect(other?.types.every((t) => t.count === 0)).toBe(true)
   })
 })
 

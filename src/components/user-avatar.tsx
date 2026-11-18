@@ -10,10 +10,21 @@ export function initialsOf(name: string): string {
 
 // A person, shown by their initials (there are no profile pictures in v1). The name is read by screen readers and
 // shown on hover.
-export function UserAvatar({ name, className }: { name: string; className?: string }) {
+// `size` other than 'sm' lets `fallbackClassName` set the size of the initials (large avatar of the profile page).
+export function UserAvatar({
+  name,
+  className,
+  size = 'sm',
+  fallbackClassName,
+}: {
+  name: string
+  className?: string
+  size?: 'sm' | 'default' | 'lg'
+  fallbackClassName?: string
+}) {
   return (
-    <Avatar size="sm" title={name} className={cn('shrink-0', className)}>
-      <AvatarFallback className="font-medium">
+    <Avatar size={size} title={name} className={cn('shrink-0', className)}>
+      <AvatarFallback className={cn('font-medium', fallbackClassName)}>
         <span aria-hidden>{initialsOf(name)}</span>
         <span className="sr-only">{name}</span>
       </AvatarFallback>

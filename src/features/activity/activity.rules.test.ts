@@ -10,6 +10,7 @@ import {
   fillTrend,
   gridWeeks,
   rankContributors,
+  streaksOf,
   trendStart,
   trendWeeks,
 } from './activity.rules'
@@ -170,5 +171,36 @@ describe('rankContributors (D-69)', () => {
     expect(
       rankContributors({ people, completions: [], touched: [], today, viewerId: 'ada' }),
     ).toEqual({ top: [], you: null })
+  })
+})
+
+describe('streaksOf (D-71)', () => {
+  const today = '2026-11-18'
+  const on = (...offsets: number[]) => offsets.map((o) => ({ day: addDays(today, o), count: 1 }))
+
+  it('counts the run ending today', () => {
+    expect(streaksOf(on(0, -1, -2, -4), today)).toEqual({ current: 3, longest: 3 })
+  })
+
+  it('keeps the run ending yesterday while today has no completion yet', () => {
+    expect(streaksOf(on(-1, -2), today)).toEqual({ current: 2, longest: 2 })
+  })
+
+  it('is broken by a day without completion before yesterday', () => {
+    expect(streaksOf(on(-2, -3, -10, -11, -12, -13), today)).toEqual({ current: 0, longest: 4 })
+  })
+
+  it('ignores days with a zero count and handles no activity', () => {
+    expect(streaksOf([{ day: today, count: 0 }], today)).toEqual({ current: 0, longest: 0 })
+    expect(streaksOf([], today)).toEqual({ current: 0, longest: 0 })
+  })
+
+  it('does not depend on the order of the days', () => {
+    expect(streaksOf(on(-5, 0, -1, -6, -7), today)).toEqual({ current: 2, longest: 3 })
+  })
+
+  it('counts runs across a month and a year boundary', () => {
+    const days = ['2025-12-30', '2025-12-31', '2026-01-01'].map((day) => ({ day, count: 2 }))
+    expect(streaksOf(days, '2026-01-01')).toEqual({ current: 3, longest: 3 })
   })
 })
