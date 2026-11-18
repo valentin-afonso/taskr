@@ -42,6 +42,9 @@ uniform float u_pointerAmount;
 // Box around the text of the hero (left, top, right, bottom): no activity under it, whatever the screen.
 uniform vec4 u_shield;
 uniform float u_soft;
+// Phone and portrait tablet: no activity behind the header, fading in from x to y (device pixels from the top).
+// Wide screen: (-2, -1), which leaves everything as it is.
+uniform vec2 u_header;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -73,7 +76,7 @@ void main() {
   // Dense around the focus, empty towards the text; faded under the top edge and towards the bottom.
   float field = 1.0 - smoothstep(0.0, u_radius, distance(center, u_focus));
   float away = length(max(max(u_shield.xy - center, center - u_shield.zw), 0.0));
-  float clear = smoothstep(0.0, u_soft, away);
+  float clear = smoothstep(0.0, u_soft, away) * smoothstep(u_header.x, u_header.y, center.y);
   field *= clear;
   float fade = smoothstep(0.0, u_top, center.y)
     * (1.0 - smoothstep(u_resolution.y * 0.72, u_resolution.y, center.y));
@@ -141,14 +144,21 @@ export function HeroGrid({ className }: { className?: string }) {
       pointerAmount: uniform('u_pointerAmount'),
       shield: uniform('u_shield'),
       soft: uniform('u_soft'),
+      header: uniform('u_header'),
     }
     const text = area.querySelector<HTMLElement>('[data-hero-text]')
+    const header = area.querySelector<HTMLElement>('header')
+    // The page around the hero, safe areas included: a phone in landscape pads them on its sides, so the canvas is
+    // narrower than the screen, while the layout's md: breakpoint is on the screen (2026-11-18). On a desktop the
+    // safe areas are 0 and both have the same width.
+    const page = area.parentElement ?? area
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const start = performance.now()
     // The mouse, in CSS pixels from the top left of the canvas: where it is, and where the light is (it follows).
     const pointer = { x: 0, y: 0, shownX: 0, shownY: 0, inside: false, amount: 0 }
     let dpr = 1
+    let wide = true
     let frame = 0
     let last = 0
     let visible = false
@@ -171,10 +181,14 @@ export function HeroGrid({ className }: { className?: string }) {
       gl.uniform1f(u.cell, step - Math.max(1, Math.round(gapPx * dpr)))
       // Wide landscape screen: the text is on the left, the activity gathers on the right. Phone and portrait
       // tablet: the text fills the width at the bottom of the first screen, the activity sits between it and the
-      // header. Same rule as the layout (md:landscape: in landing-page.tsx).
-      const wide = canvas.clientWidth >= 768 && canvas.clientWidth > canvas.clientHeight
+      // header (focus set by shield(), which measures both). Same rule as the layout (md:landscape: in
+      // landing-page.tsx).
+      wide = page.clientWidth >= 768 && page.clientWidth > canvas.clientHeight
       gl.uniform1f(u.top, (wide ? 48 : 80) * dpr)
-      gl.uniform2f(u.focus, width * (wide ? 0.82 : 0.62), height * (wide ? 0.4 : 0.22))
+      if (wide) {
+        gl.uniform2f(u.focus, width * 0.82, height * 0.4)
+        gl.uniform2f(u.header, -2, -1)
+      }
       gl.uniform1f(u.radius, wide ? Math.max(width * 0.5, 520 * dpr) : height * 0.5)
       gl.uniform1f(u.soft, 72 * dpr)
       shield()
@@ -201,6 +215,15 @@ export function HeroGrid({ className }: { className?: string }) {
           for (const r of lines.getClientRects()) add(r)
         }
         for (const el of text.querySelectorAll('a, button, iframe')) add(el.getBoundingClientRect())
+      }
+      if (!wide) {
+        // Phone and portrait tablet (2026-11-18): the header's buttons stay on calm cells, and the activity is
+        // centered in the band left between the header and the text (under the notch on a phone, the header is
+        // taller by the safe area).
+        const headerBottom = header ? header.getBoundingClientRect().bottom - origin.top : 0
+        const textTop = box.top === Infinity ? origin.height : box.top - origin.top
+        gl.uniform2f(u.header, headerBottom * dpr, (headerBottom + 24) * dpr)
+        gl.uniform2f(u.focus, canvas.width * 0.62, ((headerBottom + textTop) / 2) * dpr)
       }
       if (box.left === Infinity) {
         gl.uniform4f(u.shield, -1e5, -1e5, -1e5, -1e5)

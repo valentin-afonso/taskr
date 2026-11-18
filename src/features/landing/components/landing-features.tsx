@@ -65,7 +65,9 @@ export function LandingFeatures() {
       <ul className="mt-10 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
         {features.map((feature) => (
           <li key={feature.title} className="flex flex-col border-t pt-6">
-            <div aria-hidden className="flex h-14 items-end">
+            {/* The fixed height lines the specimens up across a row of columns. Phone: one column, nothing to line
+              up, so each specimen sits at the same distance under its rule (2026-11-18). */}
+            <div aria-hidden className="flex h-14 items-end max-sm:h-auto">
               {feature.specimen}
             </div>
             <h3 className="mt-5 text-base font-semibold">{feature.title}</h3>

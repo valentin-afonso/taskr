@@ -261,6 +261,15 @@ pre code {
     -webkit-user-select: none;
     user-select: none;
   }
+  /* Touch screen (2026-11-18): a button rendered as a link (Sign in, Get started) is a control too; a long press on
+     it neither selects its label nor opens the link preview. */
+  @media (pointer: coarse) {
+    a[data-slot='button'] {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+  }
 }
 
 /* Keyboard focus (WCAG AA, D-64): one visible outline for every focusable element, black on white (21:1).
