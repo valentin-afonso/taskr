@@ -26,7 +26,7 @@ export function ProfilePage({
   return (
     <div className="flex flex-col items-center gap-10">
       <header className="flex flex-col items-center gap-3 text-center">
-        <UserAvatar name={user.name} size="lg" className="size-24" fallbackClassName="text-3xl" />
+        <UserAvatar name={user.name} size="lg" className="size-24" fallbackClassName="text-xl" />
         <div className="flex flex-col items-center gap-0.5">
           <h1 className="text-2xl font-semibold">{user.name}</h1>
           {isMe ? <span className="text-sm text-muted-foreground">You</span> : null}
